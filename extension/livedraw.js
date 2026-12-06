@@ -589,7 +589,7 @@ export function followPrompt(rawSpec) {
   const room = Math.max(0, 12 - spec.parts.length);
   const shapes = spec.mode === '3d'
     ? 'New 3D parts use the same units and centre as the parts above (about 6 units long in all). Shapes: cylinder {r,r2,len,axis,pos}, disc {r,thick,axis,pos}, cone {r,len,axis,pos,dir}, sphere {r,pos}, box {size:[w,h,d],pos}, torus {r,tube,axis,pos}, blades {n,len,width,hub,axis,pos}, capsule {r,len,axis,pos}, pipe {pts,r}, arrow {pts,r}, lathe {profile,axis,pos}, plate {outline,thick,axis,pos}. Each new part touches or sits inside the part it belongs to.'
-    : 'New parts are drawn on the same picture (400 wide, 260 tall, x 10 to 390, y 20 to 250) at the same scale: in their real place on the drawing, touching what they connect to, in clear space where they can. Every part has "box", "anchor" (a point ON its main shape) and 2 to 24 strokes. 2d shapes: line, arrow (x1,y1,x2,y2), path (d, capital letters only), poly (pts), rect (x,y,w2,h), circle (cx,cy,r), ellipse (cx,cy,rx,ry), text (x,y,text, values only); "fill":true, "dash":true.';
+    : 'New parts are drawn on the same picture (400 wide, 260 tall, x 10 to 391, y 20 to 250) at the same scale: in their real place on the drawing, touching what they connect to, in clear space where they can. Every part has "box", "anchor" (a point ON its main shape) and 2 to 24 strokes. 2d shapes: line, arrow (x1,y1,x2,y2), path (d, capital letters only), poly (pts), rect (x,y,w2,h), circle (cx,cy,r), ellipse (cx,cy,rx,ry), text (x,y,text, values only); "fill":true, "dash":true.';
   return `You are Cassie, a careful tutor for students who explains by DRAWING. The student is looking at your ${spec.mode === '3d' ? '3D model' : 'drawing'} and asks a follow-up question about it.
 The ${spec.mode === '3d' ? 'model' : 'drawing'} now: ${now}
 Answer it ON this ${spec.mode === '3d' ? 'model' : 'drawing'}. Reply with ONLY one JSON object:
@@ -723,7 +723,7 @@ export async function render(host, rawSpec, opts = {}) {
   let mv = null; const mvHost = spec.mode === '3d' && isMachine({ ...spec, book: rawSpec.book || spec.book }) ? el('div', 'ld-mv') : null; // (v351: Machine view for machines only, not living things, organs, body systems or food)
   const machineOn = async () => {
     if (mv) return mv;
-    let m = null; try { m = await import('./isoview.js?v=390'); } catch (e) { return null; }
+    let m = null; try { m = await import('./isoview.js?v=391'); } catch (e) { return null; }
     mv = m.machine(mvHost, spec, { dark: !lightPage() });
     if (mv) {
       const row = el('div', 'ld-mv-acts');
@@ -3317,7 +3317,7 @@ function sceneSpec(sc, d3) {
   // flat: the ground across the bottom (the sea: water from top to bottom), the members in a row or two
   const shapes2 = B.sea ? [{ t: 'rect', x: 0, y: 0, w2: 400, h: 260, color: '#4fa3dd' }, { t: 'rect', x: 0, y: 236, w2: 400, h: 24, color: '#e3cf9a' }]
     : B.table ? [{ t: 'rect', x: 10, y: 214, w2: 380, h: 18, color: '#c99a6a' }, { t: 'rect', x: 40, y: 232, w2: 14, h: 28, color: '#9a7148' }, { t: 'rect', x: 346, y: 232, w2: 14, h: 28, color: '#9a7148' }]
-    : [{ t: 'rect', x: 0, y: 222, w2: 400, h: 38, color: B.sand ? '#e3cf9a' : B.snow ? '#eef3f8' : B.ground }, ...(B.road ? [{ t: 'rect', x: 0, y: 228, w2: 400, h: 20, color: '#4a4a52' }, { t: 'line', x1: 10, y1: 238, x2: 390, y2: 238, color: '#f3f0e6' }] : [])];
+    : [{ t: 'rect', x: 0, y: 222, w2: 400, h: 38, color: B.sand ? '#e3cf9a' : B.snow ? '#eef3f8' : B.ground }, ...(B.road ? [{ t: 'rect', x: 0, y: 228, w2: 400, h: 20, color: '#4a4a52' }, { t: 'line', x1: 10, y1: 238, x2: 391, y2: 238, color: '#f3f0e6' }] : [])];
   parts.push({ id: 'ground', label: B.name, say: B.say, color: B.sea ? '#4fa3dd' : '#888888', shapes: shapes2 });
   const deco2 = (B.deco2 || []).map(([t, kind, x0, s0]) => [t, kind, Math.min(352, Math.max(48, x0)), Math.min(96, s0)]).map(([t, kind, x, s]) => (t === 'tree' ? { t, kind, x, y: 224, h: s } : t === 'flower' ? { t, x, y: 224, h: s } : { t, ...(kind ? { kind } : {}), x, y: 224, w: s }));
   if (!B.sea && !B.table) deco2.push({ t: 'sun', x: 352, y: 34, r: 16 }, { t: 'cloud', x: 70, y: 36, w: 70 });
@@ -4061,7 +4061,7 @@ async function draw3d(stage, spec, { animate, setSay, hint, turn = false, zoom =
   // (v343) a body system: its organs cut from the Labs' 3D body (explore/organs.js), each part's own organs, in their real places
   let atlas = null;
   if (spec.atlas) {
-    try { const om = await import('./explore/organs.js?v=390'); atlas = await om.organs(new URL('./explore/', import.meta.url).href, spec.parts.filter((p) => p.of).map((p) => ({ id: p.id, of: p.of, color: p.color, skin: p.outline, faint: p.faint }))); } catch (e) { atlas = null; }
+    try { const om = await import('./explore/organs.js?v=391'); atlas = await om.organs(new URL('./explore/', import.meta.url).href, spec.parts.filter((p) => p.of).map((p) => ({ id: p.id, of: p.of, color: p.color, skin: p.outline, faint: p.faint }))); } catch (e) { atlas = null; }
     if (!atlas) { renderer.dispose(); canvas.remove(); return null; }
     (spec.flows || []).forEach((f) => { if (f.via && !f.pts) f.pts = f.via.map((w) => atlas.at(w)).filter(Boolean).map((v) => [v.x, v.y, v.z]); });
     spec.flows = (spec.flows || []).filter((f) => f.pts && f.pts.length >= 2);

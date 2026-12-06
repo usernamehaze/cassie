@@ -6925,6 +6925,33 @@ function addTextDownload(bubble, text, { title = '', want = '' } = {}) {
   if (want) addFileCard(bubble, text, docTitle, SAVE_FORMATS.find((x) => x.key === want));
 }
 
+// (v391) A file of what she just said: "make it as pdf", "save that as a word file", "can I download this as txt",
+// "pdf please". Only when the message is about the answer on screen (it, this, that, the answer, the questions above...
+// or just the format), not "make a pdf about volcanoes", which is a new answer, written then saved.
+const FILE_OF_LAST_RE = /\b(?:it|this|that|these|those|them|everything|all|above|the\s+(?:answer|reply|response|whole\s+thing|questions?|notes?|reviewer|quiz|list|lesson|summary|text|content|explanation|steps?|table|practice\s+questions?)|your\s+(?:answer|reply|notes?|list))\b/i;
+function lastAnswerFile(text) {
+  const X = window.CassieExport, t = String(text || '').trim();
+  if (!X || t.length > 160) return false;
+  const want = X.wantedFormat(t) || (/^\s*(?:pdf|docx?|word|txt)\s*(?:file|version|copy)?\s*(?:please|pls|po)?[.!?]*\s*$/i.test(t) ? (/pdf/i.test(t) ? 'pdf' : /txt/i.test(t) ? 'txt' : 'docx') : '');
+  if (!want || (want === 'png' && !/\b(?:png|jpe?g|image\s+file)\b/i.test(t))) return false;
+  const rest = t.replace(/\b(?:pdf|docx?|word|ms|txt|text|png|jpe?g|file|version|format|copy|document|doc|as|into|in|to|an?|make|create|give|export|save|download|send|generate|turn|me|can|could|you|u|i|please|pls|po|kindly|now)\b/gi, '').replace(/[^a-z0-9]+/gi, ' ').trim();
+  if (rest && !FILE_OF_LAST_RE.test(t)) return false; // ("make a pdf about volcanoes": something new to write first)
+  const last = [...state.messages].reverse().find((m) => m.role === 'assistant' && m.content && !/^\[I (?:drew|sent|made)/.test(m.content) && !/^```cassie-draw/.test(String(m.display || '')));
+  if (!last || String(last.content).length < 40) return false;
+  const f = SAVE_FORMATS.find((x) => x.key === want); if (!f) return false;
+  liveShowClose(false); clearFollowups();
+  state.messages.push({ role: 'user', content: t }); touchChat(); save();
+  renderMessage('user', t);
+  promptInput.value = ''; autoGrow();
+  const say = `Here is my last answer as a ${f.label} file.`;
+  state.messages.push({ role: 'assistant', content: say }); save();
+  const bubble = renderMessage('assistant', say);
+  if (bubble) addFileCard(bubble, String(last.content), X.titleOf(String(last.content), (curChat() && curChat().title) || ''), f);
+  track('feature', 'file-of-last:' + want);
+  scrollToBottom();
+  return true;
+}
+
 // The file the student asked for, made right away and shown as a card.
 const FILE_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h9l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h5"/></svg>';
 function addFileCard(bubble, text, docTitle, f) {
@@ -7406,6 +7433,9 @@ async function handleSend(text, opts = {}) {
     return liveDrawReply(text, LIVE_3D_RE.test(text), sent);
   }
   if (!images.length && !docs.length && !opts.mode && !doc && !opts.noDraw) { const said = liveTypoFix(text); if (said !== text && (liveDrawRequest(said) || liveShowWords(said) || isDrawChat()) && !liveDrawRequest(text) && !liveShowWords(text)) text = said; } // (v332: a typo in a drawing request)
+  // (v391) "make it as pdf", "save this as word", "download it as a text file": the file of her last answer, made at once
+  // (never "How should I show it?", and no AI needed: it is her own answer, as it is on the screen)
+  if (!images.length && !docs.length && !opts.mode && !doc && lastAnswerFile(text)) return;
   if (!images.length && !docs.length && !opts.mode) {
     liveShowClose(false); // (a new message closes an open "How should I show it?")
   if (!opts.noDraw && !doc && LIVE_BACK_3D_RE.test(text.trim()) && liveLastDrawn() && canChat()) return liveDrawReply(text, true); // (v315: "make it 3D": the drawing on screen, in 3D)
@@ -7882,7 +7912,7 @@ const LIVE_DRAW_RE = /\b(?:illustrations?|diagrams?|drawings?|sketch(?:es)?|pict
    for is something to write or study (a reviewer, a quiz, notes, the steps, the answer...), nor for a sum or a graph. */
 const SHOW_WORDS = 'draw|illustrate|render|depict|trace|pen|pencil|delineate|portray|sketch|draft|outline|rough\\s+out|block\\s+out|doodle|jot\\s+down|map\\s+out|diagram|create|originate|invent|conceive|craft|devise|formulate|generate|pioneer|build|construct|assemble|erect|fabricate|engineer|forge|put\\s+together|establish|make|produce|manufacture|fashion|shape|mold|mould|prepare|compose|synthesi[sz]e|show|display|exhibit|demonstrate|present|reveal|showcase|expose|highlight';
 const SHOW_WORDS_RE = new RegExp(`^\\s*(?:(?:(?:can|could|would|will)\\s+(?:you|u)|please|pls|plz|kindly|i\\s+(?:want|need|would\\s+like|'d\\s+like)(?:\\s+you)?(?:\\s+to)?|help\\s+me(?:\\s+to)?|let'?s|try\\s+to|cassie,?|hey\\s+cassie,?)\\s+)*(?:${SHOW_WORDS})\\b`, 'i');
-const SHOW_NOT_RE = /\b(?:reviewers?|quiz(?:zes)?|tests?|exams?|notes?|summary|summaries|essays?|paragraphs?|flash\s*cards?|cards|plans?|schedules?|timetables?|lists?|tables?|steps?|solutions?|answers?|codes?|programs?|scripts?|functions?|letters?|poems?|story|stories|emails?|reports?|presentations?|slides?|speech(?:es)?|sentences?|questions?|thesis|resume|cv|bibliograph\w*|citations?|references?|your\s+work|my\s+work|calculations?|proofs?|formulas?|examples?|recipes?|budgets?|lessons?|study\s+guides?|reading|research|mnemonics?|acronyms?|songs?|jokes?|titles?|captions?|passwords?|accounts?|decisions?|mistakes?|arguments?|claims?|hypothes[ie]s|conclusions?|introductions?|intro|reflections?|journal|prayers?|slogans?|tagline|outline\s+of\s+my|my\s+(?:essay|paper|report|thesis|speech))\b/i;
+const SHOW_NOT_RE = /\b(?:pdfs?|docx?|word\s+(?:files?|docs?|documents?)|files?|documents?|downloads?|printables?|txt|reviewers?|quiz(?:zes)?|tests?|exams?|notes?|summary|summaries|essays?|paragraphs?|flash\s*cards?|cards|plans?|schedules?|timetables?|lists?|tables?|steps?|solutions?|answers?|codes?|programs?|scripts?|functions?|letters?|poems?|story|stories|emails?|reports?|presentations?|slides?|speech(?:es)?|sentences?|questions?|thesis|resume|cv|bibliograph\w*|citations?|references?|your\s+work|my\s+work|calculations?|proofs?|formulas?|examples?|recipes?|budgets?|lessons?|study\s+guides?|reading|research|mnemonics?|acronyms?|songs?|jokes?|titles?|captions?|passwords?|accounts?|decisions?|mistakes?|arguments?|claims?|hypothes[ie]s|conclusions?|introductions?|intro|reflections?|journal|prayers?|slogans?|tagline|outline\s+of\s+my|my\s+(?:essay|paper|report|thesis|speech))\b/i;
 function liveShowWords(text) {
   const t = String(text || '').trim();
   if (t.length < 4 || t.length > 300 || !SHOW_WORDS_RE.test(t) || SHOW_NOT_RE.test(t) || LIVE_MATH_RE.test(t) || LIVE_PIC_RE.test(t)) return false;
@@ -9920,7 +9950,7 @@ async function openExplore(cell, ret, system = null) {
   try {
     if (!exploreMod) {
       islandShow('reading', 'Opening the 3D cell…');
-      exploreMod = await import('./explore/cell3d.js?v=390');
+      exploreMod = await import('./explore/cell3d.js?v=391');
       islandRest();
     }
     if (!exploreMod.supported()) {
@@ -9980,7 +10010,7 @@ async function openLabs(lab, more = {}) {
   try {
     if (!labsMod) {
       islandShow('reading', 'Opening Learn…');
-      labsMod = await import('./labs/labs.js?v=390');
+      labsMod = await import('./labs/labs.js?v=391');
       islandRest();
     }
     labsMod.open({
