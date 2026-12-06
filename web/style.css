@@ -402,6 +402,13 @@ button.sidebar-section { min-height: 40px; } /* (v233: the Study tools toggle is
 .highlight-popover-body ul, .highlight-popover-body ol { margin: var(--sp-2, 8px) 0 var(--sp-2, 8px); padding-left: var(--sp-5, 24px); }
 .bubble li,
 .highlight-popover-body li { margin: 2px 0; }
+/* (v390) answers with maths breathe: steps apart, room above and below a fraction, a little space round each formula */
+.bubble ol > li + li, .bubble ul > li + li,
+.highlight-popover-body ol > li + li, .highlight-popover-body ul > li + li { margin-top: var(--sp-3, 12px); }
+.bubble li:has(math), .bubble p:has(math),
+.highlight-popover-body li:has(math), .highlight-popover-body p:has(math) { line-height: 1.85; }
+.bubble math:not([display="block"]), .highlight-popover-body math:not([display="block"]) { margin: 0 .15em; }
+.bubble math[display="block"], .highlight-popover-body math[display="block"] { margin: var(--sp-2, 8px) 0; }
 .bubble p.md-label,
 .highlight-popover-body p.md-label { margin: var(--sp-3, 12px) 0 var(--sp-1, 4px); }
 .bubble p.md-label:first-child,
@@ -4309,7 +4316,8 @@ html.lg-refract.native .tabbar { background: linear-gradient(var(--lg-tint), var
 @keyframes ldPulse { 50% { opacity: .35; } }
 .ld-state { font-size: .74rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .ld-title { flex-basis: 100%; font-size: 1.05rem; }
-.ld-stage { position: relative; width: 100%; aspect-ratio: 400 / 260; border-radius: 16px; overflow: hidden; background: color-mix(in srgb, var(--bg) 70%, var(--surface)); border: 1px solid var(--lg-line, var(--border)); color: var(--text); }
+/* (v390) never taller than the chat can show above the ask box: on a laptop its bottom was hidden under the box */
+.ld-stage { position: relative; width: 100%; aspect-ratio: 400 / 260; max-height: max(220px, calc(100dvh - 330px)); border-radius: 16px; overflow: hidden; background: color-mix(in srgb, var(--bg) 70%, var(--surface)); border: 1px solid var(--lg-line, var(--border)); color: var(--text); }
 .ld-svg { display: block; width: 100%; height: 100%; }
 .ld-part { cursor: pointer; transition: opacity .25s ease; }
 .ld-part.dim { opacity: .2; }

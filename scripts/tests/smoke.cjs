@@ -13063,10 +13063,10 @@ test('for the little ones (Nursery and Kindergarten): Trace letters accepts a tr
   const small = async () => page.$$eval('.lab-view:not([hidden]) .kid-btn, .lab-view:not([hidden]) .kid-thing', (bs) => bs.filter((x) => { const r = x.getBoundingClientRect(); return r.width < 64 || r.height < 64; }).map((x) => x.className + ' ' + (x.getAttribute('aria-label') || '')));
   // the glyph's path on screen, worked out the same way the lab lays it out
   const path = (glyph) => page.evaluate(async (g) => {
-    const { GLYPHS, samples } = await import('./labs/kids.js');
-    const c = document.querySelector('.lab-view:not([hidden]) .kid-trace'), r = c.getBoundingClientRect(), s = Math.min(r.width, r.height) * 0.72;
-    const pts = samples(GLYPHS[g], { x: (r.width - s * 0.9) / 2, y: (r.height - s) / 2, s });
-    return { pts: pts.map((p) => ({ x: r.left + p.x, y: r.top + p.y, s: p.s })), box: { x: r.left + (r.width - s * 0.9) / 2, y: r.top + (r.height - s) / 2, s } };
+    const { glyphOf, samples } = await import('./labs/kids.js');
+    const c = document.querySelector('.lab-view:not([hidden]) .kid-trace'), r = c.getBoundingClientRect(), G = glyphOf(g), s = Math.min(r.height * 0.72, (r.width * 0.86) / G.w);
+    const pts = samples(G.strokes, { x: (r.width - s * G.w) / 2, y: (r.height - s) / 2, s });
+    return { pts: pts.map((p) => ({ x: r.left + p.x, y: r.top + p.y, s: p.s })), box: { x: r.left + (r.width - s * G.w) / 2, y: r.top + (r.height - s) / 2, s } };
   }, glyph);
 
   // 1. Trace letters: A, followed with the finger, counts and Cassie cheers
@@ -13074,7 +13074,7 @@ test('for the little ones (Nursery and Kindergarten): Trace letters accepts a tr
   await page.waitForSelector('.lab-view:not([hidden])[data-lab="trace-letters"] .kid-trace');
   await page.waitForTimeout(300);
   expect(await page.$eval('.lab-stage', (s) => s.dataset.glyph) === 'A', 'starts on A');
-  expect((await page.evaluate(() => window.__said)).includes('A'), 'Cassie says A: ' + await page.evaluate(() => window.__said));
+  expect((await page.evaluate(() => window.__said)).includes('Ay. Ay, as in apple.'), 'Cassie says the letter A by its name: ' + await page.evaluate(() => window.__said));
   expect(await page.locator('.lab-view:not([hidden]) .lab-ask:visible, .lab-view:not([hidden]) .lab-quiz:visible').count() === 0, 'no Ask or Quiz to read for the little ones');
   const A = await path('A');
   let stroke = -1;
@@ -13082,7 +13082,7 @@ test('for the little ones (Nursery and Kindergarten): Trace letters accepts a tr
   await page.mouse.up();
   await page.waitForFunction(() => document.querySelector('.lab-stage').dataset.done === '1', null, { timeout: 3000 }).catch(() => {});
   expect(await page.$eval('.lab-stage', (s) => s.dataset.done) === '1', 'a traced A is accepted: ' + await page.$eval('.lab-stage', (s) => s.dataset.progress + '%'));
-  expect((await page.evaluate(() => window.__said)).some((t) => /^A! .*great job/i.test(t)), 'Cassie says A and cheers: ' + await page.evaluate(() => window.__said));
+  expect((await page.evaluate(() => window.__said)).some((t) => /^Ay! .*great job/i.test(t)), 'Cassie says A and cheers: ' + await page.evaluate(() => window.__said));
   // 2. the next letter, scribbled over: not accepted
   await page.click('.kid-btn[aria-label="Next one"]');
   await page.waitForFunction(() => document.querySelector('.lab-stage').dataset.glyph === 'B');
@@ -19269,4 +19269,100 @@ test('v385: storage full: pictures inside the oldest chats are let go so the cha
   });
   expect(r.words && r.pics.join() === 'Pic 2', 'the new chat is saved, the two oldest pictures let go: ' + JSON.stringify(r));
   await ctx.close();
+});
+
+test('v390 the little ones and the chat: tracing is the child’s own line (nothing draws itself; off the dots or out of order does nothing; each stroke from its start); letters are said by name (Y is "Why", W "Double you", I "Eye", never "one"); numbers trace and count to 100 (rows of ten, never under 48px); the arrow keys go next and back in a lab; Shapes waits for Cassie to finish before the next one; a drawing taller than the chat shows from its title with the drawing whole above the ask box; \left( \right) in a line is plain brackets', async (b) => {
+  const { ctx, page, errors } = await open(b, { book: true, lite: 'off', device: 'Desktop Chrome', viewport: { width: 1640, height: 846 }, state: { groqKey: 'gsk_test', theme: 'dark' }, fakeGroq: () => ({ text: 'Words.' }), setup: async (c) => {
+    await c.addInitScript(() => {
+      window.__said = []; window.__hold = null;
+      let cv;
+      // her voice, caught: a line is "done" only when the test lets it finish (window.__hold)
+      Object.defineProperty(window, 'CassieVoice', { configurable: true, get: () => cv, set: (v) => { cv = v; v.speak = (t) => { window.__said.push(t); let fin; const done = new Promise((r) => { fin = r; }); if (window.__hold) window.__hold.push(fin); else fin({ status: 'done' }); return { stop() { fin({ status: 'stopped' }); }, done }; }; } });
+    });
+  } });
+  try {
+    const said = () => page.evaluate(() => window.__said);
+    const st = () => page.$eval('.lab-view:not([hidden]) .lab-stage', (x) => ({ glyph: x.dataset.glyph, done: x.dataset.done, progress: +x.dataset.progress }));
+    const path = (g) => page.evaluate(async (g) => {
+      const { glyphOf, samples } = await import('./labs/kids.js');
+      const c = document.querySelector('.lab-view:not([hidden]) .kid-trace'), r = c.getBoundingClientRect(), G = glyphOf(g), s = Math.min(r.height * 0.72, (r.width * 0.86) / G.w);
+      return samples(G.strokes, { x: (r.width - s * G.w) / 2, y: (r.height - s) / 2, s }).map((p) => ({ x: r.left + p.x, y: r.top + p.y, s: p.s }));
+    }, g);
+    const trace = async (pts) => { let k = -1; for (const p of pts) { if (p.s !== k) { if (k >= 0) await page.mouse.up(); await page.mouse.move(p.x, p.y); await page.mouse.down(); k = p.s; } else await page.mouse.move(p.x, p.y, { steps: 2 }); } await page.mouse.up(); };
+
+    // 1. letters by name, and the arrow keys
+    await page.evaluate(() => openLabs('trace-letters'));
+    await page.waitForSelector('.lab-view:not([hidden])[data-lab="trace-letters"] .kid-trace');
+    const names = await page.evaluate(async () => { const k = await import('./labs/kids.js'); return ['Y', 'W', 'I', 'A'].map(k.letterName); });
+    expect(names.join() === 'Why,Double you,Eye,Ay', 'letters said by name: ' + names);
+    await page.click('.lab-view:not([hidden]) .kid-trace', { position: { x: 5, y: 5 } }); // (focus off the buttons, as after a tap on the drawing)
+    await page.keyboard.press('ArrowRight');
+    expect((await st()).glyph === 'B', 'the right arrow goes to the next letter: ' + JSON.stringify(await st()));
+    await page.keyboard.press('ArrowLeft'); await page.keyboard.press('ArrowLeft');
+    expect((await st()).glyph === 'Z', 'the left arrow goes back (from A to Z): ' + JSON.stringify(await st()));
+    expect((await said()).some((t) => /^Zee\. Zee, as in zebra\.$/.test(t)), 'Z is said as Zee: ' + (await said()).slice(-2));
+    for (let k = 0; k < 2; k++) await page.keyboard.press('ArrowLeft');
+    expect((await st()).glyph === 'X' && (await said()).some((t) => /^Why\. Why, as in yo-yo\.$/.test(t)), 'Y said as Why: ' + (await said()).slice(-3));
+
+    // 2. tracing: the A's second stroke first does nothing; skipping to the end of a stroke does nothing; nothing drawn for her
+    await page.keyboard.press('ArrowRight'); await page.keyboard.press('ArrowRight'); await page.keyboard.press('ArrowRight'); // X, Y, Z, A
+    expect((await st()).glyph === 'A', 'back on A: ' + JSON.stringify(await st()));
+    const A = await path('A');
+    await trace(A.filter((p) => p.s === 1)); // (the crossbar, before the first stroke)
+    expect((await st()).progress === 0, 'tracing the second stroke first does nothing: ' + JSON.stringify(await st()));
+    const s0 = A.filter((p) => p.s === 0), last = s0[s0.length - 1];
+    await page.mouse.move(last.x, last.y); await page.mouse.down(); await page.mouse.move(last.x + 3, last.y - 3); await page.mouse.up();
+    expect((await st()).progress === 0, 'a tap on the end of a stroke does nothing: ' + JSON.stringify(await st()));
+    const half = s0.slice(0, Math.floor(s0.length / 2));
+    await trace(half);
+    const p1 = (await st()).progress;
+    expect(p1 > 10 && p1 < 55 && (await st()).done !== '1', 'half the first stroke: only that much is traced (not finished for her): ' + p1);
+    await page.click('.kid-btn[aria-label="Trace it again"]');
+    await trace(A);
+    expect((await st()).done === '1', 'the whole A traced in order is accepted: ' + JSON.stringify(await st()));
+
+    // 3. numbers to 100: 100 is the last, said "one hundred", its three digits traced
+    await page.evaluate(() => openLabs('trace-numbers'));
+    await page.waitForSelector('.lab-view:not([hidden])[data-lab="trace-numbers"] .kid-trace');
+    await page.click('.lab-view:not([hidden]) .kid-btn[aria-label="Back one"]');
+    expect((await st()).glyph === '100' && (await said()).at(-1) === 'one hundred', 'numbers run to 100, said one hundred: ' + JSON.stringify(await st()) + (await said()).at(-1));
+    const words = await page.evaluate(async () => { const k = await import('./labs/kids.js'); return [13, 21, 40, 99].map(k.numberWord); });
+    expect(words.join() === 'thirteen,twenty one,forty,ninety nine', 'number words: ' + words);
+    await trace(await path(100));
+    expect((await st()).done === '1', '100 traced: ' + JSON.stringify(await st()));
+
+    // 4. count to 100: rows of ten, every one at least 48px
+    await page.evaluate(() => openLabs('count'));
+    await page.waitForSelector('.lab-view:not([hidden])[data-lab="count"] .kid-thing');
+    await page.click('.kid-range[aria-label="Count up to 100"]');
+    const cnt = await page.evaluate(() => { const t = [...document.querySelectorAll('.lab-view:not([hidden]) .kid-thing')], rows = [...document.querySelectorAll('.lab-view:not([hidden]) .kid-ten')];
+      return { n: t.length, rows: rows.map((r) => r.children.length), small: t.filter((x) => { const r = x.getBoundingClientRect(); return r.width < 48 || r.height < 48; }).length }; });
+    expect(cnt.n >= 50 && cnt.n <= 100 && cnt.rows.slice(0, -1).every((k) => k === 10) && !cnt.small, 'up to 100: 50 to 100 things in rows of ten, none under 48px: ' + JSON.stringify(cnt));
+    await page.keyboard.press('ArrowRight');
+    expect((await said()).at(-1) === 'Let\'s count! Tap each one.', 'the right arrow deals a new set (More)');
+
+    // 5. shapes: the next one waits for her to finish her cheer
+    await page.evaluate(() => { window.__hold = []; openLabs('shapes'); });
+    await page.waitForSelector('.lab-view:not([hidden])[data-lab="shapes"] .kid-shape');
+    const want = await page.$eval('.lab-stage', (x) => x.dataset.want), [colour, shape] = want.split(' ');
+    await page.click(`.lab-view:not([hidden]) .kid-shape[data-shape="${shape}"][data-colour="${colour}"]`);
+    await page.waitForTimeout(2600);
+    expect(await page.$eval('.lab-stage', (x) => x.dataset.want) === want && /^Yes!/.test((await said()).at(-1)), 'while she is still cheering, the same shapes stay');
+    await page.evaluate(() => { window.__hold.splice(0).forEach((f) => f({ status: 'done' })); window.__hold = null; });
+    await page.waitForFunction(() => /^Tap the /.test(window.__said.at(-1)), null, { timeout: 3000 }).catch(() => {});
+    expect(/^Tap the /.test((await said()).at(-1)), 'once she has finished, the next one: ' + (await said()).slice(-2));
+    await page.evaluate(() => closeLabs && closeLabs()).catch(() => {});
+
+    // 6. \left( \right) in a line of words are plain brackets
+    const mm = await page.evaluate(() => { MATH_STASH = []; pullMath('We know $\\tan \\left( \\beta \\right) = 0.838$ here.'); return MATH_STASH[0] || ''; });
+    expect(mm && !/stretchy="true"/.test(mm), 'tan(β) without tall brackets: ' + mm.slice(0, 200));
+
+    // 7. a drawing taller than the chat: shown from its title, the drawing whole above the ask box
+    await page.evaluate(() => { document.querySelector('.labs') && (document.querySelector('.labs').hidden = true); document.documentElement.classList.remove('labs-open'); chatLog.innerHTML = ''; state.messages = []; liveDrawReply('show me the circulatory system in 3d', true); });
+    await page.waitForSelector('#chat-log .ld .ld-live.off', { state: 'attached', timeout: 120000 });
+    await page.waitForTimeout(600);
+    const v = await page.evaluate(() => { const r = (s) => document.querySelector(s).getBoundingClientRect(); return { card: r('#chat-log .ld').top, title: r('#chat-log .ld-title').top, stage: [r('#chat-log .ld-stage').top, r('#chat-log .ld-stage').bottom], bar: r('.topbar').bottom, ask: r('.composer').top, tall: r('#chat-log .ld').height > chatLog.clientHeight }; });
+    expect(v.tall && v.title >= v.bar && v.stage[1] <= v.ask, 'the drawing whole between the top bar and the ask box: ' + JSON.stringify(v));
+    expect(!errors.length, 'page errors: ' + errors.join(' | '));
+  } finally { await ctx.close(); }
 });

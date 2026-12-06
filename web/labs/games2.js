@@ -18,7 +18,7 @@ function oneByOne(stage, { items, choicesFor, cls = '', onRight, onWrong, onDone
   const card = el('div', 'ob-card'); card.setAttribute('role', 'img');
   const opts = el('div', 'ob-choices'); opts.setAttribute('role', 'group'); opts.setAttribute('aria-label', 'Choose one');
   const line = el('p', 'ob-say');
-  const next = el('button', 'ob-next', 'Next'); next.type = 'button'; next.hidden = true;
+  const next = el('button', 'ob-next', 'Next'); next.type = 'button'; next.hidden = true; next.dataset.key = 'next';
   board.append(count, card, opts, line, next);
   let i = 0, solved = false;
   function show() {
