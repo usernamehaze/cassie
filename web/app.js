@@ -1914,6 +1914,20 @@ function scrollToBottom() {
   chatLog.scrollTop = chatLog.scrollHeight;
   requestAnimationFrame(keepMascotClear);
 }
+// (v390) a drawing taller than the chat (the drawing, its words, its steps) is shown from its top, the drawing whole
+// under the title and its words below it, instead of scrolled to its end with the drawing gone above; one that fits
+// is shown whole at the bottom as before
+function showDrawing(box) {
+  if (!box || !box.isConnected) { scrollToBottom(); return; }
+  const log = chatLog.getBoundingClientRect(), b = box.getBoundingClientRect(), cs = getComputedStyle(chatLog);
+  // (the chat runs under the see-through top bar: the card starts below the bar, its title readable)
+  const bar = document.querySelector('.topbar, .app-top, header.top, #topbar, .mobile-top');
+  const top = Math.max(log.top + parseFloat(cs.paddingTop || '0'), bar && bar.offsetParent !== null ? bar.getBoundingClientRect().bottom : 0);
+  const room = log.bottom - parseFloat(cs.paddingBottom || '0') - top;
+  if (b.height <= room - 16) { scrollToBottom(); return; }
+  chatLog.scrollTop += b.top - top - 12;
+  requestAnimationFrame(keepMascotClear);
+}
 // Offline: a calm note at the top that says what still works (it goes away when the internet is back)
 const offlineNote = document.getElementById('offline-note');
 // (v347) the whole note for a few seconds, then a small "You're offline" pill that keeps out of the way (a tap opens it
@@ -1969,6 +1983,9 @@ let MATH_STASH = [];
 function pullMath(text) {
   const B = window.CassieBoard; if (!B || !B.texToMathML) return text;
   const keep = (tex, display) => {
+    // (v390) \left( \right) in a line of words drew tall brackets round plain things like tan(β), which crowded the
+    // lines: in a line they are ordinary brackets (a fraction inside still gets its own height)
+    if (!display) tex = tex.replace(/\\(?:left|right)\s*(\\[{}]|[()[\]|.])/g, (all, c) => (c === '.' ? '' : c));
     let m = ''; try { m = B.texToMathML(tex, display); } catch (e) { return null; }
     return m ? `\u0003${MATH_STASH.push(m) - 1}\u0003` : null;
   };
@@ -3016,8 +3033,8 @@ const onPhoneHome = () => !!(window.CassieNative && document.documentElement.cla
 const LESSON_LEVELS = { pre: 'Nursery and Kindergarten', elem: 'Elementary', jhs: 'Junior High', shs: 'Senior High', college: 'College and board exams' };
 // [title, one line, what it opens, strand (Senior High)]
 const LESSONS = {
-  pre: [['Trace letters', 'Trace A to Z with your finger', 'lab:trace-letters'], ['Trace numbers', 'Trace 0 to 10', 'lab:trace-numbers'],
-    ['Count with me', 'Tap and count up to 10', 'lab:count'], ['Shapes and colours', 'Tap the one Cassie names', 'lab:shapes']],
+  pre: [['Trace letters', 'Trace A to Z with your finger', 'lab:trace-letters'], ['Trace numbers', 'Trace 0 to 100', 'lab:trace-numbers'],
+    ['Count with me', 'Tap and count up to 100', 'lab:count'], ['Shapes and colours', 'Tap the one Cassie names', 'lab:shapes']],
   elem: [['Read with Cassie', 'A short story, a little at a time, to read aloud', 'ask:Read with me: tell me a short story for my grade, one small part at a time (3 or 4 easy sentences). After each part, ask me one easy question about it, then wait for me.'],
     ['Phonics and spelling', 'A spelling quiz at your level', 'quiz:phonics and spelling for my grade'], ['Times tables', 'Practise multiplying', 'quiz:the times tables from 2 to 12'],
     ['Fractions', 'Run the Fraction Diner', 'lab:diner'], ['Science labs for kids', 'Mix colours, swing a pendulum and more', 'labs:learn']],
@@ -8175,7 +8192,7 @@ function liveDrawPlain(container, body) {
     flat: async (spec) => { const r = await liveDrawBook(spec.q || spec.title, false); return r ? JSON.parse(r.text) : null; }, // (v347: 3D not loadable offline: the same thing flat)
     canOther: (spec) => spec.mode !== '3d', // (v315: a flat drawing can be built in 3D; a 3D model has no "See it flat")
     onOther: (spec) => liveDrawReply(spec.mode === '3d' ? 'Show it flat' : 'Show it in 3D', spec.mode !== '3d', null, { subject: spec.q || spec.title, other: true }),
-  })).then((ok) => { box.classList.remove('ld-loading'); if (!ok) box.innerHTML = '<p class="ld-say">This drawing could not be shown.</p>'; liveDrawListen(box); scrollToBottom(); setTimeout(keepMascotClear, 300); })
+  })).then((ok) => { box.classList.remove('ld-loading'); if (!ok) box.innerHTML = '<p class="ld-say">This drawing could not be shown.</p>'; liveDrawListen(box); showDrawing(box); setTimeout(keepMascotClear, 300); })
     .catch((e) => {
       // (v355) say what really happened, and offer to try again right here (no reopening the chat)
       box.classList.remove('ld-loading');
@@ -12058,6 +12075,9 @@ function frMascot3d(host) {
   if (flat && (window.CASSIE_LITE || reduceMotion())) flat.pause(); // (Lite mode or Reduce Motion: drawn once, no movement, not even a blink)
   host.dataset.mascot = want3d ? 'waiting' : '2d';
   if (!want3d) return;
+  // (v390) a slow phone or connection: the flat Cassie shows after a moment instead of an empty card, and
+  // gives way to the 3D one when its first frame is drawn
+  setTimeout(() => { if (host.isConnected && host.dataset.mascot === 'waiting' && flat) flat.reveal(false); }, 1200);
   const noThreeD = () => { host.dataset.mascot = '2d'; if (flat) flat.reveal(true); };
   fr3dLoad().then((m) => {
     if (!host.isConnected) return;

@@ -54,7 +54,25 @@ const GLYPHS = {
   9: [arc(0.5, 0.3, 0.3, 0.3, 0, 360, 24), [[0.8, 0.3], [0.75, 1]]],
   10: [[[0.12, 0.2], [0.28, 0], [0.28, 1]], arc(0.68, 0.5, 0.25, 0.5, -90, 270, 28)],
 };
-const NUMBER_WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+// the words for 0 to 100, said the way a child hears them
+const ONES = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'];
+const TENS = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'];
+const numberWord = (n) => (n < 20 ? ONES[n] : n === 100 ? 'one hundred' : TENS[Math.floor(n / 10)] + (n % 10 ? ' ' + ONES[n % 10] : ''));
+// each letter's name spelled the way it is said (a voice reads a lone "I" as the number one, "Y" as "ee"),
+// and a word that starts with it
+const LETTER_SAY = { A: ['Ay', 'apple'], B: ['Bee', 'ball'], C: ['See', 'cat'], D: ['Dee', 'dog'], E: ['Ee', 'egg'], F: ['Eff', 'fish'], G: ['Jee', 'goat'],
+  H: ['Aitch', 'hat'], I: ['Eye', 'igloo'], J: ['Jay', 'jam'], K: ['Kay', 'kite'], L: ['Ell', 'lion'], M: ['Em', 'moon'], N: ['En', 'nest'], O: ['Oh', 'orange'],
+  P: ['Pee', 'pig'], Q: ['Cue', 'queen'], R: ['Are', 'rabbit'], S: ['Ess', 'sun'], T: ['Tee', 'tiger'], U: ['You', 'umbrella'], V: ['Vee', 'van'],
+  W: ['Double you', 'whale'], X: ['Ex', 'x-ray'], Y: ['Why', 'yo-yo'], Z: ['Zee', 'zebra'] };
+const letterName = (c) => (LETTER_SAY[c] ? LETTER_SAY[c][0] : String(c));
+
+// a number's strokes: its digits side by side (0 to 100), in a box as tall as a letter
+function glyphOf(item) {
+  if (typeof item === 'string') return { strokes: GLYPHS[item], w: 0.9 };
+  const ds = String(item).split(''), pitch = 0.72, size = 0.68;
+  const strokes = ds.flatMap((d, j) => GLYPHS[d].map((st) => st.map(([x, y]) => [j * pitch + x * size, y])));
+  return { strokes, w: (ds.length - 1) * pitch + size };
+}
 
 // a glyph's strokes, sampled every few pixels along the path, in writing order
 function samples(strokes, box) {
@@ -70,120 +88,163 @@ function samples(strokes, box) {
   return out;
 }
 
-/* ---------- Trace: a big dotted letter; follow it with a finger, in order; 80% of the path counts ---------- */
-function traceLab(id, name, list, spoken) {
+/* ---------- Trace: a big dotted letter or number. Nothing draws itself: the line on the screen is the
+   child's own finger, and each dot lights up only when the finger passes over it, in writing order.
+   Every stroke has to be traced to the end, each from its green starting dot. ---------- */
+function traceLab(id, name, list, spoken, short) {
+  const letters = list === LETTERS;
   return {
     id, name, subject: 'kids', levels: ['pre'],
-    blurb: `Trace ${list === LETTERS ? 'the letters A to Z' : 'the numbers 0 to 10'} with your finger. Cassie says each one aloud and cheers when you finish.`,
+    blurb: `Trace ${letters ? 'the letters A to Z' : 'the numbers 0 to 100'} with your finger. Cassie says each one aloud and cheers when you finish.`,
     words: 'trace tracing letters numbers alphabet handwriting nursery kindergarten preschool little ones',
-    icon: list === LETTERS ? '<path d="M10 40L24 8l14 32M15 29h18"/>' : '<path d="M14 14l8-6v32M28 14a6 6 0 1 1 9 5L28 40h12"/>',
-    about: 'Cassie draws each letter or number as dots, in the order it is written. Follow the dots with your finger from the start: once you have traced most of it (80% of the path, in order), it counts. Scribbles do not count, so it really is practice.',
+    icon: letters ? '<path d="M10 40L24 8l14 32M15 29h18"/>' : '<path d="M14 14l8-6v32M28 14a6 6 0 1 1 9 5L28 40h12"/>',
+    about: 'Cassie draws each letter or number as dots, in the order it is written. Start on the green dot and follow the dots with your finger: each dot lights up when your finger goes over it. Only your own line is drawn, and every stroke has to be traced to its end, so it really is practice. The arrow keys go to the next or the one before.',
     mount({ stage, panel }) {
-      let i = 0, cur = 0, done = false, pts = [], trail = [], box = null, total = 0;
+      let i = 0, cur = 0, done = false, pts = [], ink = [], box = null, total = 0, g = null, down = false;
       stage.classList.add('kid-stage');
       const cv = canvas(stage, draw);
       cv.c.classList.add('kid-trace'); cv.c.setAttribute('role', 'img');
       const bar = el('div', 'kid-row'); panel.appendChild(bar);
-      kidButton(bar, PREV, 'Back one', () => go(i - 1));
+      kidButton(bar, PREV, 'Back one', () => go(i - 1)).dataset.key = 'prev';
       kidButton(bar, SPEAK, 'Say it again', () => say(spoken(list[i])));
       kidButton(bar, '↺', 'Trace it again', () => go(i));
-      kidButton(bar, NEXT, 'Next one', () => go(i + 1));
+      kidButton(bar, NEXT, 'Next one', () => go(i + 1)).dataset.key = 'next';
+      const sizeFor = (w, h) => Math.min(h * 0.72, (w * 0.86) / g.w);
       function layout() {
-        const s = Math.min(cv.w, cv.h) * 0.72;
-        box = { x: (cv.w - s * 0.9) / 2, y: (cv.h - s) / 2, s };
-        pts = samples(GLYPHS[list[i]], box); total = pts.length;
+        g = glyphOf(list[i]);
+        const s = sizeFor(cv.w, cv.h);
+        box = { x: (cv.w - s * g.w) / 2, y: (cv.h - s) / 2, s };
+        pts = samples(g.strokes, box); total = pts.length;
       }
       function go(k) {
-        i = (k + list.length) % list.length; cur = 0; done = false; trail = [];
+        i = (k + list.length) % list.length; cur = 0; done = false; ink = []; down = false;
         layout(); show(); say(spoken(list[i]));
         cv.redraw();
       }
       function show() { cv.c.setAttribute('aria-label', `Trace ${list[i]}`); stage.dataset.glyph = String(list[i]); stage.dataset.done = done ? '1' : ''; stage.dataset.progress = String(Math.round((cur / Math.max(1, total)) * 100)); }
       function draw(ctx, w, h) {
-        if (!box || Math.abs(box.s - Math.min(w, h) * 0.72) > 1) { const keep = total ? cur / total : 0; layout(); cur = Math.round(keep * total); }
-        const lw = Math.max(10, box.s * 0.07);
+        if (!box || Math.abs(box.s - sizeFor(w, h)) > 1) {
+          // (the window changed size: everything is measured again, and the line drawn so far moves with it)
+          const old = box; layout();
+          if (old) ink = ink.map((p) => ({ ...p, x: box.x + ((p.x - old.x) / old.s) * box.s, y: box.y + ((p.y - old.y) / old.s) * box.s }));
+        }
+        const lw = Math.max(10, box.s * 0.07), dot = Math.max(4, lw * 0.3);
         ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-        // the dotted guide
-        ctx.save(); ctx.setLineDash([2, lw * 0.9]); ctx.lineWidth = lw * 0.55; ctx.strokeStyle = 'rgba(242,242,244,.55)';
-        GLYPHS[list[i]].forEach((s) => { ctx.beginPath(); s.forEach(([x, y], k) => (k ? ctx.lineTo(box.x + x * box.s, box.y + y * box.s) : ctx.moveTo(box.x + x * box.s, box.y + y * box.s))); ctx.stroke(); });
-        ctx.restore();
-        // where to start
+        // the dots: still to trace (grey), traced (gold once finished, green till then)
+        for (let k = 0; k < total; k += 2) {
+          const p = pts[k];
+          ctx.fillStyle = k < cur ? (done ? '#ffcf5a' : '#7fe0a8') : 'rgba(242,242,244,.55)';
+          ctx.beginPath(); ctx.arc(p.x, p.y, k < cur ? dot * 1.15 : dot, 0, Math.PI * 2); ctx.fill();
+        }
+        // where to go next: a ring on the next dot, bigger at the start of a stroke
         const nx = pts[Math.min(cur, total - 1)];
-        if (!done && nx) { ctx.fillStyle = '#7fe0a8'; ctx.beginPath(); ctx.arc(nx.x, nx.y, lw * 0.75, 0, Math.PI * 2); ctx.fill(); }
-        // what's traced so far, bright
-        ctx.strokeStyle = done ? '#ffcf5a' : '#7fb2ff'; ctx.lineWidth = lw;
-        let last = -1;
-        for (let k = 0; k < Math.min(cur, total); k++) { const p = pts[k]; if (p.s !== last) { if (last >= 0) ctx.stroke(); ctx.beginPath(); ctx.moveTo(p.x, p.y); last = p.s; } else ctx.lineTo(p.x, p.y); }
-        if (last >= 0) ctx.stroke();
-        // the finger's own line, faint
-        ctx.strokeStyle = 'rgba(242,242,244,.25)'; ctx.lineWidth = lw * 0.35; ctx.beginPath();
-        trail.forEach((p, k) => (k && !p.start ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y))); ctx.stroke();
+        if (!done && nx) {
+          const first = cur === 0 || pts[cur - 1].s !== nx.s;
+          ctx.strokeStyle = '#7fe0a8'; ctx.lineWidth = Math.max(3, lw * 0.22);
+          ctx.beginPath(); ctx.arc(nx.x, nx.y, first ? lw * 0.85 : lw * 0.6, 0, Math.PI * 2); ctx.stroke();
+        }
+        // the child's own line: bright where it is on the dots, faint where it wandered off
+        ctx.lineWidth = lw * 0.8;
+        for (let k = 1; k < ink.length; k++) {
+          const a = ink[k - 1], b = ink[k];
+          if (b.start) continue;
+          ctx.strokeStyle = b.on ? (done ? '#ffcf5a' : '#7fb2ff') : 'rgba(242,242,244,.22)';
+          ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+        }
         if (done) { ctx.fillStyle = '#ffcf5a'; const r = box.s * 0.06, cx = w / 2, cy = Math.max(box.s * 0.14, box.y - 6) - r * 0.6; ctx.beginPath(); for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + (k * Math.PI) / 5, rr = k % 2 ? r * 0.45 : r; ctx.lineTo(cx + rr * Math.cos(a), cy + rr * Math.sin(a)); } ctx.closePath(); ctx.fill(); } // (a drawn star, not a text glyph)
       }
-      // the finger moves on along the path only near the next few dots: in order, not anywhere
+      const tol = () => box.s * 0.075;
+      // the finger moves the tracing on only when it is over the next dot or the one or two after it: no
+      // skipping ahead, no jumping to another stroke, nothing done for the child
       function follow(p) {
-        if (done) return;
-        const tol = box.s * 0.1, win = 10;
+        if (done) return false;
         let best = -1;
-        for (let k = cur; k < Math.min(total, cur + win); k++) if (Math.hypot(p.x - pts[k].x, p.y - pts[k].y) <= tol) best = k;
+        for (let k = cur; k < Math.min(total, cur + 3); k++) {
+          if (k > cur && pts[k].s !== pts[cur].s) break; // (a new stroke starts from its own first dot)
+          if (Math.hypot(p.x - pts[k].x, p.y - pts[k].y) <= tol()) best = k;
+        }
         if (best >= 0) cur = best + 1;
-        if (cur >= total * 0.8) {
+        if (cur >= total) {
           done = true; cur = total;
-          say(`${spoken(list[i])}! You did it! Great job!`);
+          say(`${short(list[i])}! You did it! Great job!`);
           if (!still()) stage.classList.add('kid-cheer'), setTimeout(() => stage.classList.remove('kid-cheer'), 700);
         }
         show();
+        return best >= 0;
       }
-      cv.c.addEventListener('pointerdown', (e) => { e.preventDefault(); try { cv.c.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ } const p = at(cv.c, e); trail.push({ ...p, start: true }); follow(p); cv.redraw(); });
-      cv.c.addEventListener('pointermove', (e) => { if (!e.buttons && e.pointerType === 'mouse') return; if (!cv.c.hasPointerCapture || !cv.c.hasPointerCapture(e.pointerId)) return; const p = at(cv.c, e); trail.push(p); if (trail.length > 600) trail.shift(); follow(p); cv.redraw(); });
+      const onPath = (p) => pts.some((q) => Math.hypot(p.x - q.x, p.y - q.y) <= tol() * 1.3);
+      function add(p, start) {
+        const moved = follow(p);
+        ink.push({ ...p, start, on: moved || onPath(p) });
+        if (ink.length > 4000) ink.shift();
+        cv.redraw();
+      }
+      cv.c.addEventListener('pointerdown', (e) => { e.preventDefault(); try { cv.c.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ } down = true; add(at(cv.c, e), true); });
+      cv.c.addEventListener('pointermove', (e) => {
+        if (!down) return;
+        // (fast fingers: the points the browser grouped together are all followed, so a quick stroke still counts)
+        const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+        (evs.length ? evs : [e]).forEach((ev) => add(at(cv.c, ev), false));
+      });
+      const up = () => { down = false; };
+      cv.c.addEventListener('pointerup', up); cv.c.addEventListener('pointercancel', up); cv.c.addEventListener('lostpointercapture', up);
       go(0);
       return { state: () => `tracing ${list[i]}: ${done ? 'finished' : Math.round((cur / total) * 100) + '% traced'}`, destroy: () => { hush(); cv.destroy(); } };
     },
   };
 }
 const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
-const NUMBERS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
-const traceLetters = traceLab('trace-letters', 'Trace letters', LETTERS, (c) => `${c}`);
-const traceNumbers = traceLab('trace-numbers', 'Trace numbers', NUMBERS, (n) => NUMBER_WORDS[n]);
+const NUMBERS = Array.from({ length: 101 }, (_, n) => n);
+const traceLetters = traceLab('trace-letters', 'Trace letters', LETTERS, (c) => `${letterName(c)}. ${letterName(c)}, as in ${LETTER_SAY[c][1]}.`, letterName);
+const traceNumbers = traceLab('trace-numbers', 'Trace numbers', NUMBERS, numberWord, numberWord);
 
 /* ---------- Count with me: tap each one and Cassie counts aloud ---------- */
 const THINGS = [['apple', '#ff7a7a', '<circle cx="24" cy="27" r="14"/><path d="M24 13c0-4 2-6 5-7" fill="none" stroke="#3f7a4a" stroke-width="3" stroke-linecap="round"/>'],
   ['star', '#ffcf5a', '<path d="M24 6l5.5 11.5 12.5 1.5-9.3 8.6 2.5 12.4L24 33.8 12.8 40l2.5-12.4L6 19l12.5-1.5z"/>'],
   ['fish', '#7fb2ff', '<path d="M8 24c6-9 18-11 26-4l8-6v20l-8-6c-8 7-20 5-26-4z"/><circle cx="16" cy="22" r="2" fill="#1b1b1d"/>'],
   ['ball', '#c4a0ff', '<circle cx="24" cy="24" r="15"/><path d="M9 24h30M24 9c6 5 6 25 0 30M24 9c-6 5-6 25 0 30" fill="none" stroke="#1b1b1d" stroke-width="2" opacity=".35"/>']];
+const RANGES = [10, 20, 50, 100];
 const countLab = {
   id: 'count', name: 'Count with me', subject: 'kids', levels: ['pre'],
-  blurb: 'Tap each apple, star or fish and Cassie counts with you, up to 10.',
-  words: 'count counting numbers one to ten nursery kindergarten preschool little ones',
+  blurb: 'Tap each apple, star or fish and Cassie counts with you, up to 10, 20, 50 or 100.',
+  words: 'count counting numbers one to ten twenty fifty hundred nursery kindergarten preschool little ones',
   icon: '<circle cx="14" cy="24" r="6"/><circle cx="34" cy="24" r="6"/><path d="M14 38v4M34 38v4M24 8v6"/>',
-  about: 'Cassie puts out 1 to 10 things. Tap each one and she says the next number. When every one is tapped she says how many there are, then tap More for a new set.',
+  about: 'Pick how far to count: up to 10, 20, 50 or 100. Cassie puts out that many things or fewer, in rows of ten. Tap each one and she says the next number. When every one is tapped she says how many there are, then tap More for a new set.',
   mount({ stage, panel }) {
-    let n = 4, tapped = 0, round = 0;
+    let n = 4, tapped = 0, round = 0, upTo = 10;
     stage.classList.add('kid-stage');
     const field = el('div', 'kid-field'); stage.appendChild(field);
     const bar = el('div', 'kid-row'); panel.appendChild(bar);
-    kidButton(bar, SPEAK, 'Say it again', () => say(tapped >= n ? `${NUMBER_WORDS[n]}! You counted ${NUMBER_WORDS[n]}!` : `Let's count! Tap each one.`));
-    kidButton(bar, 'More', 'More to count', () => deal());
-    function deal() {
-      if (round++) n = 1 + Math.floor(Math.random() * 10);
+    kidButton(bar, SPEAK, 'Say it again', () => say(tapped >= n ? `${numberWord(n)}! You counted ${numberWord(n)}!` : `Let's count! Tap each one.`));
+    kidButton(bar, 'More', 'More to count', () => deal()).dataset.key = 'next';
+    const ranges = el('div', 'kid-row kid-ranges'); ranges.setAttribute('role', 'group'); ranges.setAttribute('aria-label', 'How far to count'); panel.appendChild(ranges);
+    const rangeBtns = RANGES.map((r) => {
+      const b = kidButton(ranges, `Up to ${r}`, `Count up to ${r}`, () => { upTo = r; rangeBtns.forEach((x, k) => x.setAttribute('aria-pressed', String(RANGES[k] === r))); deal(true); });
+      b.classList.add('kid-range'); b.setAttribute('aria-pressed', String(r === upTo)); return b;
+    });
+    function deal(fresh) {
+      if (round++ || fresh) n = upTo <= 10 ? 1 + Math.floor(Math.random() * 10) : Math.ceil(upTo / 2) + Math.floor(Math.random() * (upTo - Math.ceil(upTo / 2) + 1));
       tapped = 0; field.innerHTML = '';
+      field.classList.toggle('kid-many', n > 20);
       const [kind, color, art] = THINGS[round % THINGS.length];
+      let row = null;
       for (let k = 0; k < n; k++) {
+        if (k % 10 === 0) { row = el('div', 'kid-ten'); field.appendChild(row); } // (rows of ten: easier to count, and to see how many tens)
         const b = el('button', 'kid-thing'); b.type = 'button'; b.setAttribute('aria-label', kind);
         b.innerHTML = `<svg viewBox="0 0 48 48" aria-hidden="true" fill="${color}">${art}</svg><span class="kid-num" aria-hidden="true"></span>`;
         b.addEventListener('click', () => {
           if (b.dataset.n) return; // (each one counts once)
           tapped++; b.dataset.n = String(tapped); b.querySelector('.kid-num').textContent = tapped; b.setAttribute('aria-label', `${kind} ${tapped}`);
-          say(tapped >= n ? `${NUMBER_WORDS[tapped]}! You counted ${NUMBER_WORDS[n]}! Great job!` : NUMBER_WORDS[tapped]);
+          say(tapped >= n ? `${numberWord(tapped)}! You counted ${numberWord(n)}! Great job!` : numberWord(tapped));
           stage.dataset.counted = String(tapped);
         });
-        field.appendChild(b);
+        row.appendChild(b);
       }
       stage.dataset.n = String(n); stage.dataset.counted = '0';
       say(`Let's count! Tap each one.`);
     }
     deal();
-    return { state: () => `counting: ${tapped} of ${n} tapped`, destroy: () => { hush(); } };
+    return { state: () => `counting up to ${upTo}: ${tapped} of ${n} tapped`, destroy: () => { hush(); } };
   },
 };
 
@@ -198,15 +259,15 @@ const shapesLab = {
   icon: '<circle cx="15" cy="16" r="8"/><rect x="26" y="8" width="15" height="15" rx="2"/><path d="M24 26l10 16H14z"/>',
   about: 'Four pictures, and Cassie says one of them aloud. Tap it! A wrong tap is fine: Cassie says what that one is, and you try again.',
   mount({ stage, panel }) {
-    let want = null, timer = 0;
+    let want = null, timer = 0, turn = 0;
     stage.classList.add('kid-stage');
     const field = el('div', 'kid-field kid-shapes'); stage.appendChild(field);
     const bar = el('div', 'kid-row'); panel.appendChild(bar);
     kidButton(bar, SPEAK, 'Say it again', () => want && say(`Tap the ${want.colour} ${want.shape}.`));
-    kidButton(bar, 'Next', 'A new one', () => deal());
+    kidButton(bar, 'Next', 'A new one', () => deal()).dataset.key = 'next';
     const pick = (o) => o[Math.floor(Math.random() * o.length)];
     function deal() {
-      clearTimeout(timer); field.innerHTML = '';
+      clearTimeout(timer); turn++; field.innerHTML = '';
       const shapes = Object.keys(SHAPES), colours = Object.keys(COLOURS), used = new Set(), opts = [];
       while (opts.length < 4) { const o = { shape: pick(shapes), colour: pick(colours) }, k = o.shape + o.colour; if (!used.has(k) && !opts.some((x) => x.shape === o.shape && x.colour === o.colour)) { used.add(k); opts.push(o); } }
       want = pick(opts);
@@ -215,7 +276,13 @@ const shapesLab = {
         b.dataset.shape = o.shape; b.dataset.colour = o.colour;
         b.innerHTML = `<svg viewBox="0 0 48 48" aria-hidden="true" fill="${COLOURS[o.colour]}" stroke="#1b1b1d" stroke-width="1.5">${SHAPES[o.shape]}</svg>`;
         b.addEventListener('click', () => {
-          if (o === want) { b.classList.add('kid-yes'); say(`Yes! The ${o.colour} ${o.shape}! Great job!`); stage.dataset.right = String((+stage.dataset.right || 0) + 1); timer = setTimeout(deal, 1600); }
+          if (o === want) {
+            if (b.classList.contains('kid-yes')) return;
+            b.classList.add('kid-yes'); stage.dataset.right = String((+stage.dataset.right || 0) + 1);
+            // the next one comes only once she has finished saying it (a short pause after), never in the middle
+            const mine = ++turn;
+            say(`Yes! The ${o.colour} ${o.shape}! Great job!`).then(() => { if (mine === turn) timer = setTimeout(deal, 700); });
+          }
           else say(`That is the ${o.colour} ${o.shape}. Try again!`);
         });
         field.appendChild(b);
@@ -224,9 +291,9 @@ const shapesLab = {
       say(`Tap the ${want.colour} ${want.shape}.`);
     }
     deal();
-    return { state: () => `finding the ${want.colour} ${want.shape}`, destroy: () => { clearTimeout(timer); hush(); } };
+    return { state: () => `finding the ${want.colour} ${want.shape}`, destroy: () => { clearTimeout(timer); turn++; hush(); } };
   },
 };
 
 export const KIDS = [traceLetters, traceNumbers, countLab, shapesLab];
-export { GLYPHS, samples };
+export { GLYPHS, samples, glyphOf, numberWord, letterName };

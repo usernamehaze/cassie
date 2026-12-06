@@ -155,7 +155,7 @@ export function helper({ view, name, described, ask, format, speak, quiz, onMark
       w.innerHTML = `<b>${ok ? 'Right!' : `Not quite. The answer is ${esc(q.o[q.a])}.`}</b>${q.why ? ' ' + esc(q.why) : ''}`;
       const last = i === list.length - 1;
       const next = el('button', 'tut-btn tut-next hp-next', last ? 'See my score' : 'Next question');
-      next.type = 'button';
+      next.type = 'button'; next.dataset.key = 'next';
       next.addEventListener('click', () => { i += 1; if (last) done(); else ask1(); });
       card.appendChild(next);
       next.focus({ preventScroll: true });

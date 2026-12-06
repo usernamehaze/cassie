@@ -21,9 +21,16 @@ export const errorWordsFor = (e, key) => (window.CassieErrors ? window.CassieErr
 // (v285) the games and the little ones' labs speak in Cassie's own studio voice (Jessica, ElevenLabs), as
 // everywhere else; a new line stops the one before. With no voice left she types: the words are on screen.
 let sayNow = null, toldOnce = false;
+// Returns a promise that settles when she has finished the line (or at once with no voice), so a lab can
+// wait for her before it moves on.
 export function sayAloud(t) {
   hush();
-  try { const v = window.CassieVoice; if (!v || !t) return; v.unlock && v.unlock(); sayNow = v.speak(String(t), { onText: () => { if (!toldOnce) { toldOnce = true; v.notice(); } } }); } catch (e) { /* the words are on screen */ } // (the line that she types now: once, not at every tap)
+  try {
+    const v = window.CassieVoice; if (!v || !t) return Promise.resolve();
+    v.unlock && v.unlock();
+    sayNow = v.speak(String(t), { onText: () => { if (!toldOnce) { toldOnce = true; v.notice(); } } }); // (the line that she types now: once, not at every tap)
+    return Promise.resolve(sayNow && sayNow.done).catch(() => {});
+  } catch (e) { return Promise.resolve(); } // (the words are on screen)
 }
 export function hush() { try { if (sayNow) sayNow.stop(); } catch (e) { /* nothing playing */ } sayNow = null; }
 export const esc = (t) => String(t).replace(/[<&>"]/g, (c) => ({ '<': '&lt;', '&': '&amp;', '>': '&gt;', '"': '&quot;' }[c]));
