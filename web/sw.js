@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cassie-v389';
+const CACHE_NAME = 'cassie-v390';
 const ASSETS = [
   './',
   'index.html',
