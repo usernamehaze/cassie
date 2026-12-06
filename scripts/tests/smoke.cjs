@@ -19366,3 +19366,27 @@ test('v390 the little ones and the chat: tracing is the child’s own line (noth
     expect(!errors.length, 'page errors: ' + errors.join(' | '));
   } finally { await ctx.close(); }
 });
+
+test('v391 "make it as pdf" after an answer: the PDF of that answer, made at once (no "How should I show it?", no AI); "save this as word" and "pdf please" too; "make a pdf about volcanoes" is a new answer, not her last one', async (b) => {
+  const asked = [];
+  const { ctx, page, errors } = await open(b, { device: 'Desktop Chrome', viewport: { width: 1280, height: 800 }, state: { groqKey: 'gsk_test', theme: 'dark' }, fakeGroq: (body) => { asked.push(1); return { text: 'Volcanoes form where magma rises through the crust. '.repeat(4) }; } });
+  try {
+    const ANSWER = '**Practice questions**\n\n1. Explain how a family’s emphasis on grades can shape a student.\n\n*Answer:* The emphasis creates extrinsic motivation and can bring performance anxiety.';
+    const run = (q) => page.evaluate(async ([q, A]) => {
+      chatLog.innerHTML = ''; state.messages = [{ role: 'user', content: 'practice questions please' }, { role: 'assistant', content: A }];
+      await handleSend(q);
+      await new Promise((r) => setTimeout(r, 900));
+      const card = document.querySelector('#chat-log .file-card');
+      return { card: card ? card.querySelector('b').textContent : '', ready: card ? !card.querySelector('.fc-btn').disabled : false, pop: !!document.querySelector('.ld-pop:not([hidden])'), last: state.messages.at(-1).content };
+    }, [q, ANSWER]);
+    for (const [q, ext] of [['make it as pdf', 'pdf'], ['save this as a word file', 'docx'], ['pdf please', 'pdf'], ['can you make the questions into a pdf', 'pdf'], ['download it as txt', 'txt']]) {
+      const r = await run(q);
+      expect(r.card.endsWith('.' + ext) && r.ready && !r.pop && /as a .* file/.test(r.last), `"${q}": the ${ext} of her last answer at once: ` + JSON.stringify(r));
+    }
+    expect(!asked.length, 'no AI was asked for a file of her own answer');
+    expect(await page.evaluate(() => !liveShowWords('make it as pdf') && !liveShowWords('make a pdf of the notes')), 'a file is never "How should I show it?"');
+    const n = await page.evaluate(() => lastAnswerFile('make a pdf about volcanoes'));
+    expect(!n, '"make a pdf about volcanoes" is a new answer, not a file of the last one');
+    expect(!errors.length, 'page errors: ' + errors.join(' | '));
+  } finally { await ctx.close(); }
+});
