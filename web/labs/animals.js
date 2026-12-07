@@ -262,7 +262,7 @@ function mammal(o) {
 }
 const MORE = {
   pig: mammal({ name: 'Pig', size: 'About 1.5 m long and 90 cm tall', skin: '#eebaa9',
-    F: { x0: -1.8, x1: 1.15, yc: 1.42, ry: 0.6, rz: 0.55, head: [2.0, 1.45], hr: 0.3, neck: [[2.45, 1.16], [1.9, 1.28], [1.35, 1.38]], ca: 1.3 },
+    F: { x0: -1.35, x1: 1.0, yc: 1.42, ry: 0.6, rz: 0.55, head: [1.58, 1.36], hr: 0.28, neck: [[2.05, 1.08], [1.7, 1.18], [1.3, 1.32]], ca: 1.3 },
     facts: { stomach: 'One simple stomach, like ours: pigs eat plants and meat, so their insides are a lot like a human’s.', heart: 'So like a human heart in size and shape that pig heart valves are used to repair human hearts.', brain: 'Pigs are clever: they can learn their names, solve puzzles and recognise themselves in a mirror.', lungs: 'Pigs cannot sweat much, so they pant and roll in mud to keep cool.', gullet: 'Pigs root with their strong, flat snout and eat almost anything.' } }),
   dog: mammal({ name: 'Dog', size: 'About 1 m long and 57 cm tall (a Labrador)', skin: '#c89650',
     F: { x0: -1.5, x1: 0.95, yc: 1.95, ry: 0.5, rz: 0.42, head: [1.78, 2.9], hr: 0.22, neck: [[2.3, 2.7], [1.7, 2.72], [1.3, 2.45], [0.95, 2.1]], ca: 0.5 },
@@ -282,6 +282,30 @@ const MORE = {
 };
 MORE.cat.parts.find((p) => p.id === 'caecum').name = 'Caecum (small)';
 Object.assign(ANIMALS, MORE);
+// The Blender bodies of the cow and horse were reshaped from photos; move their insides to fit.
+function refit(A, fx, fy, kx, over) {
+  const pt = (q) => [fx(q[0]), fy(q[1]), q[2]];
+  const bl = (o) => B(pt(o.c), [o.s[0] * kx, o.s[1], o.s[2]]);
+  A.body = A.body.map(bl); A.limbs = A.limbs.map((l) => l.map(pt));
+  A.parts = A.parts.map((p) => {
+    const q = { ...p };
+    if (q.tube) q.tube = q.tube.map(pt);
+    if (q.blobs) q.blobs = q.blobs.map(bl);
+    return over[p.id] ? { ...q, ...over[p.id] } : q;
+  });
+}
+refit(ANIMALS.cow, (x) => x, (y) => y + 0.3, 1, {
+  brain: { blobs: [B([2.12, 2.82, 0], [0.18, 0.12, 0.13])] },
+  gullet: { tube: [[2.62, 2.02, 0.05], [2.25, 2.45, 0.05], [1.7, 2.6, 0.08], [1.2, 2.5, 0.15], [0.6, 2.5, 0.25]] },
+  trachea: { tube: [[2.58, 2.0, 0], [2.2, 2.5, 0], [1.6, 2.62, 0], [1.15, 2.55, 0]] },
+  cord: { tube: [[2.0, 2.92, 0], [1.6, 3.0, 0], [0, 3.06, 0], [-1.7, 2.9, 0]] },
+});
+refit(ANIMALS.horse, (x) => (x + 0.3) * 0.815 - 0.3, (y) => y + 0.15, 0.815, {
+  brain: { blobs: [B([1.98, 3.92, 0], [0.16, 0.1, 0.12])] },
+  gullet: { tube: [[2.45, 3.3, 0.06], [2.02, 3.58, 0.06], [1.7, 3.38, 0.08], [1.4, 3.0, 0.1], [1.05, 2.62, 0.12], [0.62, 2.5, 0.15], [0.35, 2.42, 0.15]] },
+  trachea: { tube: [[2.4, 3.25, 0], [1.98, 3.52, 0], [1.64, 3.28, 0], [1.32, 2.9, 0], [0.92, 2.66, 0]] },
+  cord: { tube: [[1.9, 3.92, 0], [1.7, 3.7, 0], [1.42, 3.36, 0], [1.08, 3.0, 0], [0.6, 2.98, 0], [0, 3.02, 0], [-1.5, 2.95, 0]] },
+});
 ANIMALS.chicken = { ...ANIMALS.bird, name: 'Chicken', size: 'About 40 cm tall (a hen)', skin: '#b5773a', breathe: 'Lungs with air sacs', heartTxt: '4 chambers',
   parts: ANIMALS.bird.parts.map((p) => ({ ...p, fact: { gizzard: 'A hen swallows grit (small stones) that stay in the gizzard and grind her food, as she has no teeth.', gullet: 'Food is stored in the crop, a pouch at the bottom of the neck; you can see it bulge after a hen eats.', heart: 'Beats about 300 times a minute.', airsacs: 'Nine air sacs push air through the lungs, like in all birds, even though chickens can only flutter.', intestine: 'Longer than a sparrow’s, as a hen eats seeds and plants.', kidneys: 'Waste comes out as white paste with the droppings, saving water.' }[p.id] || p.fact })) };
 // where an animal's parts are, flat (for the side view and its taps)
