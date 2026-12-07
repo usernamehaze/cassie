@@ -139,19 +139,78 @@ const ANIMALS = {
       { id: 'kidneys', name: 'Kidneys', sys: 'nerve', col: '#7a2a3a', blobs: [B([-0.75, 2.55, 0.28], [0.22, 0.1, 0.12]), B([-0.85, 2.55, -0.28], [0.22, 0.1, 0.12])], fact: 'A cow’s kidneys are lumpy, made of many small lobes, and clean the blood.' },
     ],
   },
+  horse: {
+    name: 'Horse', size: 'About 2.4 m long and 1.6 m tall at the shoulder', skin: '#84482a', pull: 1.25,
+    body: [B([-0.2, 2.35, 0], [1.7, 0.72, 0.65]), B([1.8, 3.1, 0], [0.5, 0.45, 0.3]), B([2.5, 3.2, 0], [0.55, 0.22, 0.2])],
+    limbs: [[[1.0, 2.0, 0.38], [1.08, 1.06, 0.38], [1.18, 0.16, 0.38]], [[-1.25, 2.0, 0.42], [-1.05, 1.55, 0.42], [-1.5, 1.08, 0.4], [-1.38, 0.16, 0.4]], [[-1.75, 2.5, 0], [-2.05, 1.3, 0]]], limbR: [0.12, 0.14, 0.1],
+    parts: [
+      { id: 'gullet', name: 'Gullet', sys: 'dig', col: '#e8a3a3', tube: [[2.45, 3.15, 0.06], [1.95, 3.0, 0.08], [1.55, 2.55, 0.1], [1.0, 2.4, 0.15], [0.62, 2.3, 0.15]], r: 0.06, fact: 'A one way street: a band of muscle at the stomach end shuts so tightly that a horse almost never can be sick.' },
+      { id: 'stomach', name: 'Stomach', sys: 'dig', col: '#f0b28a', blobs: [B([0.5, 2.2, 0.15], [0.32, 0.27, 0.25])], fact: 'Small for such a big animal, about the size of a rugby ball, so a horse grazes little and often, up to 16 hours a day.' },
+      { id: 'liver', name: 'Liver', sys: 'dig', col: '#8a3b2b', blobs: [B([0.78, 2.35, -0.3], [0.22, 0.45, 0.32])], fact: 'Makes bile, which flows straight into the gut: a horse has no gall bladder.' },
+      { id: 'intestine', name: 'Small intestine', sys: 'dig', col: '#e6c08f', tube: coil(-0.1, 1.95, -0.22, 0.22, 5, 1.0), r: 0.06, fact: 'About 20 m long. Sugars, fats and proteins are taken in here.' },
+      { id: 'caecum', name: 'Caecum', sys: 'dig', col: '#d9a36e', blobs: [B([-0.75, 1.95, 0.34], [0.55, 0.25, 0.22])], fact: 'A huge fermenting vat at the start of the large intestine, where microbes break down grass. A cow ferments its food before the stomach; a horse does it after.' },
+      { id: 'colon', name: 'Large colon', sys: 'dig', col: '#c98f6a', tube: [[-0.6, 1.85, 0.42], [0.3, 1.8, 0.42], [0.5, 2.0, 0.36], [-0.2, 2.12, 0.44], [-1.3, 2.22, 0.1], [-1.72, 2.32, 0]], r: 0.1, fact: 'Big loops that fold back on themselves. More fermenting happens here, and water is taken back.' },
+      { id: 'trachea', name: 'Windpipe', sys: 'air', col: '#f0c4c4', tube: [[2.4, 3.2, 0], [2.0, 3.05, 0], [1.6, 2.6, 0], [1.1, 2.45, 0]], r: 0.07, fact: 'A horse breathes only through its nose, never its mouth.' },
+      { id: 'lungs', name: 'Lungs', sys: 'air', col: '#f2a0b0', blobs: [B([0.85, 2.6, 0.28], [0.5, 0.4, 0.24]), B([0.85, 2.6, -0.28], [0.5, 0.4, 0.24])], fact: 'Huge. A galloping horse takes one breath with every stride and moves over 1,000 litres of air a minute.' },
+      { id: 'diaphragm', name: 'Diaphragm', sys: 'air', col: '#d98080', see: 0.5, blobs: [B([0.32, 2.35, 0], [0.06, 0.68, 0.6])], fact: 'The sheet of muscle that pulls air into the lungs. When a horse gallops, its guts swing against it like a piston and help it breathe.' },
+      { id: 'heart', name: 'Heart: 4 chambers', sys: 'blood', col: '#d23a3a', blobs: [B([1.0, 2.0, 0.05], [0.24, 0.27, 0.22])], fact: 'About 4 kg, ten times a human heart. It beats about 36 times a minute at rest and over 200 when racing.' },
+      { id: 'artery', name: 'Arteries', sys: 'blood', col: '#ff5a5a', tube: [[1.0, 2.15, 0], [0.8, 2.8, 0], [-0.5, 2.86, 0], [-1.6, 2.62, 0]], r: 0.06, fact: 'The aorta carries oxygen rich blood from the heart along the back to the body and the legs.' },
+      { id: 'vein', name: 'Veins', sys: 'blood', col: '#5a8cff', tube: [[-1.6, 2.0, -0.1], [-0.5, 1.9, -0.46], [0.85, 1.95, -0.05]], r: 0.06, fact: 'Bring blood back. The hoof squeezes blood back up the leg with every step, like a second heart.' },
+      { id: 'brain', name: 'Brain', sys: 'nerve', col: '#e9c7c0', blobs: [B([2.12, 3.45, 0], [0.16, 0.1, 0.12])], fact: 'About the size of a large grapefruit, with big parts for movement and balance.' },
+      { id: 'cord', name: 'Spinal cord', sys: 'nerve', col: '#f3e6c8', tube: [[2.0, 3.38, 0], [1.6, 2.95, 0], [1.0, 2.86, 0], [0, 2.92, 0], [-1.6, 2.84, 0]], r: 0.045, fact: 'Inside the backbone, from the brain to the tail.' },
+      { id: 'kidneys', name: 'Kidneys', sys: 'nerve', col: '#7a2a3a', blobs: [B([-0.55, 2.78, 0.26], [0.2, 0.1, 0.13]), B([-0.65, 2.78, -0.26], [0.2, 0.1, 0.13])], fact: 'One is heart shaped and one is bean shaped. They clean the blood.' },
+    ],
+  },
+  shark: {
+    name: 'Shark', size: 'About 2 m long (a reef shark)', skin: '#66747f', pull: 1,
+    body: [B([0.1, 0.6, 0], [2.5, 0.62, 0.48]), B([-2.9, 0.9, 0], [0.5, 0.75, 0.05]), B([-0.2, 1.5, 0], [0.4, 0.4, 0.04])],
+    parts: [
+      { id: 'gills', name: 'Gills: 5 slits', sys: 'air', col: '#e0525a', arches: [1.32, 0.09, 5, 0.22, 0.86, 0.22, 0.36], blobs: [0, 1, 2, 3, 4].flatMap((i) => [B([1.32 + 0.09 * i, 0.55, 0.3], [0.035, 0.3, 0.06]), B([1.32 + 0.09 * i, 0.55, -0.3], [0.035, 0.3, 0.06])]), fact: 'Five slits on each side with no cover. Many sharks must keep swimming so water flows over their gills.' },
+      { id: 'heart', name: 'Heart: 2 chambers', sys: 'blood', col: '#d23a3a', blobs: [B([1.2, 0.2, 0], [0.16, 0.13, 0.12])], fact: 'Like a fish’s: one atrium and one ventricle, pumping blood to the gills, and from there to the body.' },
+      { id: 'artery', name: 'Arteries', sys: 'blood', col: '#ff5a5a', tube: [[1.2, 0.25, 0], [1.45, 0.4, 0], [1.5, 0.78, 0], [0.5, 0.9, 0], [-2.2, 0.66, 0]], r: 0.04, fact: 'From the heart to the gills, then on round the body.' },
+      { id: 'vein', name: 'Veins', sys: 'blood', col: '#5a8cff', tube: [[-2.2, 0.45, 0.04], [0, 0.22, 0.05], [1.1, 0.16, 0]], r: 0.04, fact: 'Bring blood back to the heart.' },
+      { id: 'liver', name: 'Liver', sys: 'dig', col: '#c9a06a', blobs: [B([0.2, 0.45, 0], [1.1, 0.22, 0.38])], fact: 'Enormous and full of oil, up to a quarter of the shark’s weight. Oil is lighter than water, so it helps the shark float: sharks have no swim bladder.' },
+      { id: 'stomach', name: 'Stomach', sys: 'dig', col: '#f0b28a', tube: [[1.05, 0.62, 0.12], [0.3, 0.6, 0.14], [-0.3, 0.5, 0.12], [-0.15, 0.36, 0.06]], r: 0.11, fact: 'A J shaped stomach. Some sharks can turn it inside out through the mouth to throw up things they should not have eaten.' },
+      { id: 'valve', name: 'Spiral valve intestine', sys: 'dig', col: '#e6c08f', blobs: [B([-0.7, 0.45, 0], [0.35, 0.14, 0.14])], fact: 'A short intestine with a spiral shelf inside, like a staircase, that slows the food down so it can be taken in.' },
+      { id: 'rectal', name: 'Rectal gland', sys: 'dig', col: '#a87a4a', blobs: [B([-1.05, 0.5, 0], [0.1, 0.05, 0.05])], fact: 'A small gland that gets rid of extra salt from the seawater.' },
+      { id: 'brain', name: 'Brain', sys: 'nerve', col: '#e9c7c0', blobs: [B([2.15, 0.7, 0], [0.15, 0.07, 0.08])], fact: 'Small, but with very large parts for smell: a shark can smell blood a long way off.' },
+      { id: 'cord', name: 'Spinal cord', sys: 'nerve', col: '#f3e6c8', tube: [[2.0, 0.8, 0], [0, 0.98, 0], [-2.3, 0.66, 0]], r: 0.035, fact: 'Inside a backbone made of cartilage, not bone: a shark’s whole skeleton is cartilage, like your ears.' },
+      { id: 'senses', name: 'Electric sense pores', sys: 'nerve', col: '#f6e08a', blobs: [-1, 1].flatMap((s) => [B([2.45, 0.55, 0.1 * s], [0.03, 0.03, 0.03]), B([2.35, 0.62, 0.15 * s], [0.03, 0.03, 0.03]), B([2.3, 0.48, 0.17 * s], [0.03, 0.03, 0.03])]), fact: 'Jelly filled pores on the snout feel the tiny electric signals of a heartbeat, even of a fish hiding in the sand.' },
+      { id: 'kidneys', name: 'Kidneys', sys: 'nerve', col: '#7a2a3a', blobs: [B([-0.3, 0.92, 0.07], [0.9, 0.05, 0.05]), B([-0.3, 0.92, -0.07], [0.9, 0.05, 0.05])], fact: 'Long and thin under the backbone. A shark keeps a chemical called urea in its blood so seawater does not draw its water out.' },
+    ],
+  },
+  snake: {
+    name: 'Snake', size: 'About 1.5 m long (a young python)', skin: '#a8885a', pull: 0.7,
+    body: [], bodyTube: [[-3.4, 0.2, 0], [-1.5, 0.2, 0], [0, 0.2, 0], [2.0, 0.2, 0], [3.6, 0.2, 0]], bodyR: 0.2,
+    parts: [
+      { id: 'gullet', name: 'Gullet', sys: 'dig', col: '#e8a3a3', tube: [[3.3, 0.18, -0.05], [2.4, 0.2, -0.06], [1.4, 0.2, -0.07]], r: 0.05, fact: 'Very long and stretchy. The jaws are joined by stretchy ligaments, so a snake can swallow prey wider than its head, whole.' },
+      { id: 'liver', name: 'Liver', sys: 'dig', col: '#8a3b2b', blobs: [B([0.9, 0.2, -0.07], [0.6, 0.08, 0.09])], fact: 'Long and thin to fit the body, like every snake organ.' },
+      { id: 'stomach', name: 'Stomach', sys: 'dig', col: '#f0b28a', blobs: [B([0.05, 0.2, -0.04], [0.38, 0.09, 0.1])], fact: 'Strong acid can digest a whole animal, bones and all, over several days.' },
+      { id: 'intestine', name: 'Intestine', sys: 'dig', col: '#e6c08f', tube: [[-0.35, 0.2, 0], [-0.6, 0.15, 0.06], [-0.85, 0.23, -0.05], [-1.1, 0.15, 0.04], [-1.4, 0.2, 0]], r: 0.05, fact: 'Takes in the digested food. A python may eat only a few times a year.' },
+      { id: 'trachea', name: 'Windpipe', sys: 'air', col: '#f0c4c4', tube: [[3.3, 0.22, 0.02], [2.6, 0.23, 0.04], [2.3, 0.24, 0.05]], r: 0.03, fact: 'Its opening can slide forward in the mouth, so the snake can keep breathing while it swallows a big meal.' },
+      { id: 'lung', name: 'Lung: just one', sys: 'air', col: '#f2a0b0', blobs: [B([1.5, 0.25, 0.06], [0.85, 0.09, 0.09])], fact: 'Most snakes have only one working lung, the right one, long and thin. The left one is tiny or missing.' },
+      { id: 'airsac', name: 'Air sac', sys: 'air', col: '#bfe6ff', see: 0.55, blobs: [B([0.25, 0.26, 0.07], [0.45, 0.07, 0.07])], fact: 'The back part of the lung is a thin bag that stores air but does not take in oxygen.' },
+      { id: 'heart', name: 'Heart: 3 chambers', sys: 'blood', col: '#d23a3a', blobs: [B([2.3, 0.17, 0], [0.12, 0.08, 0.08])], fact: 'Two atria and one ventricle, with a ridge inside that keeps most of the blood apart. It can slide along a little when a big meal goes past.' },
+      { id: 'artery', name: 'Arteries', sys: 'blood', col: '#ff5a5a', tube: [[2.3, 0.21, 0], [1.0, 0.31, 0], [-1.4, 0.29, 0]], r: 0.03, fact: 'Carry blood out to the long body.' },
+      { id: 'vein', name: 'Veins', sys: 'blood', col: '#5a8cff', tube: [[-1.4, 0.12, 0.02], [1.0, 0.12, 0.02], [2.2, 0.15, 0]], r: 0.03, fact: 'Bring blood back to the heart.' },
+      { id: 'brain', name: 'Brain', sys: 'nerve', col: '#e9c7c0', blobs: [B([3.3, 0.26, 0], [0.1, 0.05, 0.07])], fact: 'Small. A snake smells with its tongue: it flicks scent onto an organ in the roof of its mouth.' },
+      { id: 'cord', name: 'Spinal cord', sys: 'nerve', col: '#f3e6c8', tube: [[3.2, 0.33, 0], [0, 0.36, 0], [-1.45, 0.35, 0]], r: 0.022, fact: 'Runs through a backbone of 200 to 400 vertebrae, each with a pair of ribs.' },
+      { id: 'kidneys', name: 'Kidneys', sys: 'nerve', col: '#7a2a3a', blobs: [B([-0.9, 0.27, 0.08], [0.2, 0.04, 0.05]), B([-1.15, 0.27, -0.08], [0.2, 0.04, 0.05])], fact: 'Long, and one sits further forward than the other so they fit in the narrow body.' },
+    ],
+  },
 };
 // where an animal's parts are, flat (for the side view and its taps)
 export function animalParts(kind) { return ANIMALS[kind].parts.map((p) => ({ id: p.id, name: p.name, sys: p.sys })); }
 
 const animalBodyLab = {
   id: 'animal-body', name: 'Animal bodies 3D', subject: 'biology', levels: ['elem', 'hs'], three: true,
-  topic: 'animal organ systems compared: digestion, breathing, circulation and nerves in a frog, a fish, a bird, an earthworm, a rat and a cow; vertebrates and invertebrates; mammals and the diaphragm; the cow’s four part stomach',
-  blurb: 'A frog, a fish, a bird, an earthworm, a rat and a cow, inside and out. Show each system, tap any organ, pull them apart.',
-  words: 'animal body organs dissection frog fish bird earthworm worm rat mouse cow mammal diaphragm rumen ruminant caecum gills lungs air sacs heart chambers gizzard crop digestion breathing circulation vertebrate invertebrate zoology',
+  topic: 'animal organ systems compared: digestion, breathing, circulation and nerves in a frog, a fish, a bird, an earthworm, a rat, a cow, a horse, a shark and a snake; vertebrates and invertebrates; mammals and the diaphragm; the cow’s four part stomach',
+  blurb: 'Nine animals, from an earthworm to a horse, inside and out. Show each system, tap any organ, pull them apart.',
+  words: 'animal body organs dissection frog fish bird earthworm worm rat mouse cow horse shark snake reptile mammal diaphragm rumen ruminant caecum cartilage spiral valve gills lungs air sacs heart chambers gizzard crop digestion breathing circulation vertebrate invertebrate zoology',
   icon: '<ellipse cx="22" cy="26" rx="15" ry="9"/><circle cx="36" cy="20" r="5"/><circle cx="37" cy="19" r="1"/><path d="M12 33l-5 6M20 35l-2 7M30 33l3 6"/><circle cx="24" cy="25" r="3"/>',
   tries: ['Count the chambers in a frog’s heart', 'Find where a fish takes oxygen from the water', 'Find the bird’s air sacs'],
   hints: ['Pick Frog, then tap the heart (under Heart and blood). The name says how many chambers.', 'Pick Fish and look under Breathing: the red, feathery parts behind the head.', 'Pick Bird and tap the pale blue balloons under Breathing.'],
-  about: 'The models are simplified: each organ is in roughly its real place and size, so you can compare animals, not count every part. Real animals have more organs (the spleen, the pancreas, the reproductive organs) and more blood vessels than shown.\nThe frog, the fish, the bird, the rat and the cow are vertebrates, with a backbone and a spinal cord. The rat and the cow are mammals: fur, milk for their young, and a diaphragm for breathing. The cow eats grass, so it has a stomach in four parts and microbes to digest it. The earthworm is an invertebrate: its nerve cord runs along its belly.\nBreathing is done five different ways here: gills (fish), simple lungs plus the skin (frog), lungs with air sacs (bird), lungs worked by a diaphragm (rat, cow) and the skin alone (earthworm).',
+  about: 'The models are simplified: each organ is in roughly its real place and size, so you can compare animals, not count every part. Real animals have more organs (the spleen, the pancreas, the reproductive organs) and more blood vessels than shown.\nEvery animal here but the earthworm is a vertebrate, with a backbone and a spinal cord (the shark’s skeleton is cartilage). The rat, the cow and the horse are mammals: fur, milk for their young, and a diaphragm for breathing. The cow and the horse both eat grass and need microbes to digest it: the cow keeps them in a four part stomach, the horse in its huge caecum and colon. The earthworm is an invertebrate: its nerve cord runs along its belly.\nBreathing is done in many ways here: gills (fish, shark), simple lungs plus the skin (frog), lungs with air sacs (bird), lungs worked by a diaphragm (rat, cow, horse), one long lung (snake) and the skin alone (earthworm).',
   mount({ stage, panel, api }) {
     let kind = 'frog', pulled = false, picked = '', R3 = null, dead = false, seeIn = true;
     const on = { dig: 1, air: 1, blood: 1, nerve: 1 };
@@ -195,7 +254,7 @@ const animalBodyLab = {
     cv.c.addEventListener('click', (e) => { if (R3) return; const r = cv.c.getBoundingClientRect(), id = hitFlat(e.clientX - r.left, e.clientY - r.top); if (id) pick(id); });
     if (webglOk()) import('./animals3d.js').then((m) => m.animal3d(stage, (id) => pick(id), { ANIMALS, PULL, calm })).then((r) => { if (dead) { r.destroy(); return; } R3 = r; cv.c.style.display = 'none'; R3.skin(seeIn); R3.show(kind); R3.systems(on); R3.pullApart(pulled); }).catch(() => { /* the side view stays */ });
 
-    const pickA = seg(group(panel, 'Animal'), { options: [['frog', 'Frog'], ['fish', 'Fish'], ['bird', 'Bird'], ['worm', 'Worm'], ['rat', 'Rat'], ['cow', 'Cow']], value: kind, onChange: (v) => { kind = v; picked = ''; info.innerHTML = ''; if (R3) { R3.show(kind); R3.systems(on); R3.pullApart(pulled); } report(); } });
+    const pickA = seg(group(panel, 'Animal'), { options: [['frog', 'Frog'], ['fish', 'Fish'], ['bird', 'Bird'], ['worm', 'Worm'], ['rat', 'Rat'], ['cow', 'Cow'], ['horse', 'Horse'], ['shark', 'Shark'], ['snake', 'Snake']], value: kind, onChange: (v) => { kind = v; picked = ''; info.innerHTML = ''; if (R3) { R3.show(kind); R3.systems(on); R3.pullApart(pulled); } report(); } });
     pickA.el.querySelectorAll('button').forEach((b) => { b.style.paddingLeft = b.style.paddingRight = '6px'; });
     seg(group(panel, 'Skin'), { options: [['see', 'See inside'], ['on', 'Skin on']], value: 'see', onChange: (v) => { seeIn = v === 'see'; if (R3) R3.skin(seeIn); } });
     const g = group(panel, 'Show (tap to hide)');
@@ -218,9 +277,9 @@ const animalBodyLab = {
     }
     function report() {
       const A = ANIMALS[kind];
-      const breathe = { frog: 'Lungs and skin', fish: 'Gills', bird: 'Lungs with air sacs', worm: 'Skin only', rat: 'Lungs and a diaphragm', cow: 'Lungs and a diaphragm' }[kind];
-      const heart = { frog: '3 chambers', fish: '2 chambers', bird: '4 chambers', worm: '5 pairs of arches', rat: '4 chambers', cow: '4 chambers' }[kind];
-      st.set([['Animal', A.name], ['Backbone', kind === 'worm' ? 'No (invertebrate)' : 'Yes (vertebrate)'], ['Breathes with', breathe], ['Heart', heart], ['Real size', A.size]]);
+      const breathe = { frog: 'Lungs and skin', fish: 'Gills', bird: 'Lungs with air sacs', worm: 'Skin only', rat: 'Lungs and a diaphragm', cow: 'Lungs and a diaphragm', horse: 'Lungs and a diaphragm', shark: 'Gills (5 slits a side)', snake: 'One long lung' }[kind];
+      const heart = { frog: '3 chambers', fish: '2 chambers', bird: '4 chambers', worm: '5 pairs of arches', rat: '4 chambers', cow: '4 chambers', horse: '4 chambers', shark: '2 chambers', snake: '3 chambers' }[kind];
+      st.set([['Animal', A.name], ['Backbone', kind === 'worm' ? 'No (invertebrate)' : kind === 'shark' ? 'Yes, made of cartilage' : 'Yes (vertebrate)'], ['Breathes with', breathe], ['Heart', heart], ['Real size', A.size]]);
       cv.redraw();
     }
     report();
