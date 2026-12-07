@@ -3423,13 +3423,17 @@ test('v382 a math problem is solved on Cassie\'s board: real notation, steps wri
       const flat = (src) => { const x = document.createElement('div'); x.innerHTML = window.CassieBoard.texToMathML(src, true); return x.textContent.replace(/ /g, ' ').replace(/\s+/g, ' ').trim(); };
       const words = ['x = 5 or x = 3', String.raw`x = 5 \text{or} x = 3`, String.raw`x = 2 \quad\text{or}\quad x = 3`, 'x^2 + 2xy = 15 and x + y = 4', '(5, -1) or (3, 1)'].map(flat);
       const vars = (() => { const x = document.createElement('div'); x.innerHTML = window.CassieBoard.texToMathML('ax + by = c', true); return [...x.querySelectorAll('mi')].map((m) => m.textContent).join(''); })();
-      return { words, vars, n: boards.length, steps: b0.querySelectorAll('.cbs-step').length, answer: !!b0.querySelector('.cbs-answer math'), check: (b0.querySelector('.cbs-check') || {}).textContent || '', leftover, frac, integral, orText, asked, prompt: buildSystemPrompt({ tutor: true }) };
+      // (v393) a "why" note with math written bare, no $…$, shows the math drawn, not its TeX; plain words stay words
+      const note = (t) => { const x = document.createElement('div'); window.CassieBoard.wordsWithMath(x, t); return { tex: /\\[a-z]/.test(x.textContent), m: x.querySelectorAll('math').length, text: x.textContent }; };
+      const notes = [String.raw`Integrate by parts: u = x^2, dv = e^x dx, so we get \int 2x e^x dx.`, String.raw`Use \(\frac{a}{b}\) here`, 'Add the two equations and solve for y.', 'Take x as a number in the set.'].map(note);
+      return { notes, words, vars, n: boards.length, steps: b0.querySelectorAll('.cbs-step').length, answer: !!b0.querySelector('.cbs-answer math'), check: (b0.querySelector('.cbs-check') || {}).textContent || '', leftover, frac, integral, orText, asked, prompt: buildSystemPrompt({ tutor: true }) };
     });
     expect(r.n === 2, 'two problems, two boards: ' + r.n);
     expect(r.steps === 2 && r.answer, 'steps and the answer are on the board');
     expect(/Check/.test(r.check), 'the answer is checked: ' + r.check);
     expect(!r.leftover.length && r.frac && r.integral, 'LaTeX becomes real notation (single backslashes too): ' + r.leftover.join(' | '));
     expect(r.orText.includes(' or '), 'words in the math keep their spaces: ' + JSON.stringify(r.orText));
+    expect(!r.notes[0].tex && r.notes[0].m >= 1 && /^Integrate by parts:/.test(r.notes[0].text) && !r.notes[1].tex && r.notes[1].m === 1 && r.notes[2].m === 0 && r.notes[3].m === 0, 'a why note shows its math drawn, not raw TeX, and plain sentences stay words: ' + JSON.stringify(r.notes));
     expect(/5 or x/.test(r.words[0]) && /5 or x/.test(r.words[1]) && /2 or x/.test(r.words[2]) && /15 and x/.test(r.words[3]) && /\) or \(/.test(r.words[4]), 'a bare "or"/"and", or \\text{or}, is a word with a space each side, not the letters o r: ' + JSON.stringify(r.words));
     expect(r.vars === 'axbyc', 'single letters are still variables: ' + r.vars);
     expect(/^Explain step 1 /.test(r.asked), 'a step can be asked about: ' + r.asked);
