@@ -22,6 +22,7 @@ the eye's choroid layer). These four model files are shared under the same licen
 The brain's two hemispheres, `skin.glb`, `airplane.glb`, `bicycle.glb` and `dragon.glb` are Cassie's own,
 built from shapes in Blender.
 
-The nine Labs animals (`animal-frog.glb`, `animal-fish.glb`, `animal-bird.glb`, `animal-worm.glb`,
-`animal-rat.glb`, `animal-cow.glb`, `animal-horse.glb`, `animal-shark.glb`, `animal-snake.glb`) are Cassie's own too,
+The sixteen Labs animals (`animal-frog.glb`, `animal-fish.glb`, `animal-bird.glb`, `animal-worm.glb`,
+`animal-rat.glb`, `animal-cow.glb`, `animal-horse.glb`, `animal-shark.glb`, `animal-snake.glb`, `animal-pig.glb`,
+`animal-dog.glb`, `animal-cat.glb`, `animal-sheep.glb`, `animal-goat.glb`, `animal-rabbit.glb`, `animal-chicken.glb`) are Cassie's own too,
 built in Blender by `scripts/blender/animals.py` (bodies from metaballs, painted, then packed with `pack.mjs`).

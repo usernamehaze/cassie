@@ -325,7 +325,7 @@ async function animal3d(stage, onPick, { ANIMALS, PULL, calm }) {
   /* ---------- the Blender made outsides: their materials made see-through, with fine detail ---------- */
   const details = {};
   function detail(k) {
-    const type = { rat: 'fur', cow: 'fur', horse: 'fur', fish: 'scales', snake: 'scales', shark: 'fine', bird: 'feather', frog: 'warts', worm: 'fine' }[k] || 'fine';
+    const type = { rat: 'fur', cow: 'fur', horse: 'fur', dog: 'fur', cat: 'fur', rabbit: 'fur', goat: 'fur', sheep: 'warts', fish: 'scales', snake: 'scales', shark: 'fine', bird: 'feather', chicken: 'feather', frog: 'warts', worm: 'fine' }[k] || 'fine';
     if (details[type]) return details[type];
     const n = noise2(17), W = 256;
     const t = tex(W, W, (ctx, w, h) => {

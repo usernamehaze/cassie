@@ -116,7 +116,7 @@ def metabody(name, chains, step, res=None, faces=70000):
         k = sum(ref[i] * d[i] for i in range(3)); up = norm(tuple(ref[i] - d[i] * k for i in range(3))); side = cross(d, up)
         m = Matrix((T(*d), T(*side), T(*up))).transposed()
         e = mb.elements.new(type='ELLIPSOID'); e.co = Vector(T(*p)); e.rotation = m.to_quaternion()
-        a = min(r); e.radius = 1 / 0.785; e.size_x = a; e.size_y = r[0]; e.size_z = r[1]; e.stiffness = 4.0
+        a = min(r); e.radius = 1 / 0.81; e.size_x = a; e.size_y = r[0]; e.size_z = r[1]; e.stiffness = 4.0
         rmin = min(rmin, a)
     for chain in chains:
         P = [c[0] for c in chain]; R = [c[1] if isinstance(c[1], tuple) else (c[1], c[1]) for c in chain]
@@ -126,9 +126,9 @@ def metabody(name, chains, step, res=None, faces=70000):
             d = tuple((b[j] - a[j]) / L for j in range(3)); t = 0.0
             while t < L:
                 u = t / L; r = tuple(R[i][j] + (R[i + 1][j] - R[i][j]) * u for j in range(2))
-                put(tuple(a[j] + d[j] * t for j in range(3)), d, r); t += 0.35 * min(r)
+                put(tuple(a[j] + d[j] * t for j in range(3)), d, r); t += 0.25 * min(r)
             put(b, d, R[i + 1])
-    mb.resolution = res or max(rmin * 0.55, 0.006)
+    mb.resolution = res or max(rmin * 0.35, 0.005)
     bpy.context.view_layer.update()
     for o in bpy.context.view_layer.objects: o.select_set(False)
     ob.select_set(True); bpy.context.view_layer.objects.active = ob
@@ -136,15 +136,21 @@ def metabody(name, chains, step, res=None, faces=70000):
     me = ob.data
     if len(me.polygons) > faces:
         dm = ob.modifiers.new("thin", "DECIMATE"); dm.ratio = faces / len(me.polygons)
-    sm_ = ob.modifiers.new("relax", "SMOOTH"); sm_.factor = 0.5; sm_.iterations = 2
+    sm_ = ob.modifiers.new("relax", "SMOOTH"); sm_.factor = 0.5; sm_.iterations = 10
     bake(ob)
     print(name, "faces", len(ob.data.polygons), "res", round(mb.resolution, 4))
     return ob
 
-def skinmesh(name, chains, mat, painter, sub=2, relax=(0.5, 6), extra=1, uv=True, step=0.14, vox=0, meta=True, faces=70000):
+def skinmesh(name, chains, mat, painter, sub=2, relax=(0.5, 6), extra=1, uv=True, step=0.14, vox=0, meta=True, faces=70000, bump=None):
     """chains: lists of (Cassie point, radius or (side, up)); chains that share a point are joined smoothly."""
     if meta:
         ob = metabody(name, chains, step, faces=faces); ob.data.materials.append(mat)
+        if bump:
+            # push the surface in or out (a fleece's curls), along each point's normal
+            for v in ob.data.vertices:
+                P = (v.co.x, v.co.z, -v.co.y); N = (v.normal.x, v.normal.z, -v.normal.y); k = bump(P, N)
+                if k: v.co += v.normal * k
+            ob.data.update()
         if uv: uv_world(ob)
         paint(ob, painter)
         return ob
@@ -262,6 +268,21 @@ def strands(name, roots, mat, colour, length_fn, r=0.025, seed=1):
         me = o.data; me.color_attributes.new("Col", 'FLOAT_COLOR', 'POINT'); col = me.color_attributes["Col"]
         for v in me.vertices: col.data[v.index].color = (*lin(mixc(colour, tuple(x * 1.35 for x in colour), random.random() * 0.5)), 1.0)
     return obs
+
+def ear(name, base, tip, width, side, mat, inner, outer, cup=0.25, shape='leaf', droop=(0, 0, 0)):
+    """An ear: a cupped sheet from base to tip, `width` across along `side`; leaf shaped or pointed; droop bends the tip."""
+    ax = sub3(tip, base); nrm = norm(cross(ax, side)); rows = []
+    for k in range(9):
+        t = k / 8
+        w = width * (math.sin(math.pi * (0.12 + 0.88 * t)) ** 0.7 if shape == 'leaf' else max(0.02, (1 - t) ** 0.85))
+        c = add3(lerp3(base, tip, t), droop, t * t)
+        rows.append([add3(add3(c, side, (j / 6 - 0.5) * w), nrm, cup * w * ((j / 6 - 0.5) * 2) ** 2) for j in range(7)])
+    return sheet(name, rows, mat, lambda t, u, p: mixc(inner, outer, sm(0.25, 0.5, abs(u - 0.5)) * 0.8 + 0.2 * t))
+
+def hooves(name, xs, y, z, r, mat):
+    for s in (1, -1):
+        for x in xs:
+            lathe(f"{name} {x} {s}", [(0, r * 0.75), (r * 0.6, r * 0.85), (r * 1.0, r * 0.72), (r * 1.05, 0.001)], T(x, y, z * s), (0, 0, -1), mat, None, seg=20)
 
 def mirror(ch, s):
     return [((p[0], p[1], p[2] * s), r) for (p, r) in ch]
@@ -426,10 +447,11 @@ def rat():
             cone(f"whisker {s} {dy}", (2.1, 0.57, 0.08 * s), (1.92 + dx, 0.55 + dy, 0.62 * s), 0.006, wm, seg=5, bulge=0.3)
 
 def cow():
-    spine = [((-1.95, 2.25, 0), (0.5, 0.55)), ((-1.4, 2.16, 0), (0.72, 0.82)), ((-0.3, 2.06, 0), (0.8, 0.9)), ((0.6, 2.1, 0), (0.75, 0.86)), ((1.15, 2.2, 0), (0.6, 0.8)), ((1.75, 2.42, 0), 0.42), ((2.15, 2.52, 0), 0.32), ((2.42, 2.55, 0), (0.27, 0.3)), ((2.72, 2.3, 0), 0.24), ((2.96, 1.98, 0), (0.2, 0.17)), ((3.06, 1.86, 0), (0.17, 0.13))]
+    spine = [((-1.95, 2.25, 0), (0.5, 0.55)), ((-1.4, 2.16, 0), (0.72, 0.82)), ((-0.3, 2.06, 0), (0.8, 0.9)), ((0.6, 2.1, 0), (0.75, 0.86)), ((1.15, 2.2, 0), (0.6, 0.8)), ((1.75, 2.42, 0), 0.42), ((2.15, 2.52, 0), 0.34), ((2.42, 2.56, 0), (0.3, 0.32)), ((2.64, 2.3, 0), (0.27, 0.28)), ((2.8, 2.06, 0), (0.25, 0.21)), ((2.86, 1.98, 0), (0.23, 0.17))]
+    jaw = [((2.42, 2.56, 0), 0.3), ((2.45, 2.28, 0), (0.24, 0.2)), ((2.62, 2.1, 0), (0.18, 0.15))]
     tail = [((-1.95, 2.25, 0), 0.08), ((-2.1, 2.3, 0.01), 0.06), ((-2.12, 2.1, 0.02), 0.05), ((-2.13, 1.6, 0.03), 0.04), ((-2.15, 1.15, 0.05), 0.035), ((-2.16, 1.0, 0.05), 0.09), ((-2.16, 0.82, 0.05), 0.05)]
     udder = [((-0.3, 2.06, 0), 0.4), ((-0.85, 1.6, 0), 0.32), ((-1.0, 1.32, 0), 0.3), ((-1.0, 1.18, 0), (0.32, 0.25))]
-    ch = [spine, tail, udder]
+    ch = [spine, tail, udder, jaw]
     for xt in (-1.15, -0.85):
         for s in (1, -1): ch.append([((-1.0, 1.18, 0), 0.2), ((xt, 1.0, 0.14 * s), 0.045), ((xt, 0.82, 0.14 * s), 0.032)])
     for s in (1, -1):
@@ -439,7 +461,7 @@ def cow():
         x, y, z = P
         if x < -2.0 and y < 1.12: return (30, 28, 28)
         if -1.5 < x < -0.5 and y < 1.38 and abs(z) < 0.5: return (232, 176, 166)
-        if x > 2.92: return (214, 168, 162)
+        if x > 2.84 and y < 2.2: return (214, 168, 162)
         c = (242, 238, 230)
         c = mixc(c, (30, 28, 28), sm(0.88, 1.0, y) * sm(0.0, 0.14, fbm((x * 0.55 + 3.1, y * 0.55, z * 0.55 + 1.7), 3)))
         return tuple(v * (0.92 + 0.12 * (fbm((x * 6, y * 6, z * 6), 2) + 0.5)) for v in c)
@@ -449,16 +471,15 @@ def cow():
     for s in (1, -1):
         for x in (1.24, -1.5):
             lathe(f"hoof {x} {s}", [(0, 0.11), (0.08, 0.12), (0.15, 0.1), (0.16, 0.001)], T(x, 0.16, 0.4 * s), (0, 0, -1), hoof, None, seg=20)
-        rows = [[(2.34 + u * 0.16, 2.6 + (0.04 * (u * 2) ** 2), (0.2 + t * 0.32) * s + 0) for u in (-0.5, -0.25, 0, 0.25, 0.5)] for t in (0, 0.25, 0.5, 0.75, 1.0)]
-        rows = [[(p[0] * (1 - 0.15 * (k / 4) * abs(u - 2) / 2) + 0.0, p[1] - 0.06 * (k / 4), p[2]) for u, p in enumerate(r)] for k, r in enumerate(rows)]
-        sheet(f"ear {s}", rows, em, lambda t, u, p: (30, 28, 28) if t > 0.15 else (230, 220, 215))
-        cone(f"horn {s}", (2.32, 2.72, 0.18 * s), (2.4, 2.92, 0.38 * s), 0.05, solid("horn", '#e6dcc0', 0.4, coat=0.3), seg=12, bulge=0.4)
-        eye(f"cow eye {s}", (2.6, 2.42, 0.22 * s), 0.07, (0.3, 0.1, s), '#1a120c', (0.7, 0.55))
-        ball2(f"nostril {s}", T(3.12, 1.9, 0.08 * s), 0.03, solid("nostril", '#3a2a2a', 0.5))
+        ear(f"ear {s}", (2.34, 2.66, 0.24 * s), (2.3, 2.6, 0.64 * s), 0.24, (1, 0, 0), em, (225, 190, 185), (30, 28, 28), cup=0.3, droop=(0, -0.06, 0))
+        cone(f"horn {s}", (2.36, 2.8, 0.2 * s), (2.44, 3.02, 0.44 * s), 0.055, solid("horn", '#e6dcc0', 0.4, coat=0.3), seg=12, bulge=0.4)
+        eye(f"cow eye {s}", (2.5, 2.5, 0.29 * s), 0.07, (0.3, 0.1, s), '#1a120c', (0.7, 0.55))
+        ball2(f"nostril {s}", T(3.04, 2.0, 0.09 * s), 0.035, solid("nostril", '#3a2a2a', 0.5))
 
 def horse():
-    spine = [((-1.72, 2.48, 0), (0.42, 0.55)), ((-1.25, 2.38, 0), (0.5, 0.68)), ((-0.2, 2.32, 0), (0.52, 0.7)), ((0.7, 2.36, 0), (0.48, 0.72)), ((1.12, 2.42, 0), (0.42, 0.66)), ((1.5, 2.8, 0), (0.34, 0.56)), ((1.82, 3.2, 0), (0.25, 0.42)), ((2.08, 3.52, 0), (0.2, 0.24)), ((2.35, 3.42, 0), (0.2, 0.24)), ((2.7, 3.06, 0), (0.17, 0.19)), ((2.94, 2.82, 0), (0.15, 0.16)), ((3.02, 2.76, 0), (0.12, 0.12))]
-    ch = [spine]
+    spine = [((-1.72, 2.48, 0), (0.42, 0.55)), ((-1.25, 2.38, 0), (0.5, 0.68)), ((-0.2, 2.32, 0), (0.52, 0.7)), ((0.7, 2.36, 0), (0.48, 0.72)), ((1.12, 2.42, 0), (0.42, 0.66)), ((1.5, 2.8, 0), (0.34, 0.56)), ((1.82, 3.2, 0), (0.25, 0.42)), ((2.08, 3.52, 0), (0.21, 0.26)), ((2.34, 3.4, 0), (0.22, 0.3)), ((2.62, 3.1, 0), (0.18, 0.22)), ((2.84, 2.88, 0), (0.17, 0.19)), ((2.92, 2.8, 0), (0.15, 0.15))]
+    jaw = [((2.34, 3.4, 0), 0.2), ((2.3, 3.18, 0), (0.2, 0.18)), ((2.5, 3.0, 0), (0.14, 0.13))]  # the deep, round cheek and jaw
+    ch = [spine, jaw]
     for s in (1, -1):
         ch.append(mirror([((1.12, 2.42, 0), 0.36), ((1.05, 1.78, 0.34), 0.19), ((1.08, 1.06, 0.38), 0.1), ((1.09, 0.82, 0.38), 0.08), ((1.1, 0.38, 0.38), 0.075), ((1.18, 0.16, 0.38), 0.07)], s))
         ch.append(mirror([((-1.25, 2.38, 0), 0.36), ((-1.25, 1.95, 0.36), (0.28, 0.38)), ((-1.05, 1.55, 0.42), 0.2), ((-1.5, 1.08, 0.4), 0.11), ((-1.55, 0.9, 0.4), 0.08), ((-1.45, 0.38, 0.4), 0.075), ((-1.38, 0.16, 0.4), 0.07)], s))
@@ -477,8 +498,8 @@ def horse():
     for s in (1, -1):
         for x in (1.2, -1.36):
             lathe(f"hoof {x} {s}", [(0, 0.085), (0.1, 0.1), (0.16, 0.11), (0.17, 0.001)], T(x, 0.17, 0.38 * s), (0, 0, -1), hoof, None, seg=20)
-        eye(f"horse eye {s}", (2.42, 3.4, 0.17 * s), 0.065, (0.25, 0.1, s), '#1a120c', (0.7, 0.5))
-        ball2(f"nostril {s}", T(3.06, 2.8, 0.07 * s), 0.035, solid("nostril", '#1e1612', 0.5))
+        eye(f"horse eye {s}", (2.36, 3.46, 0.2 * s), 0.065, (0.25, 0.1, s), '#1a120c', (0.7, 0.5))
+        ball2(f"nostril {s}", T(3.03, 2.84, 0.075 * s), 0.035, solid("nostril", '#1e1612', 0.5))
     # the mane, along the crest of the neck, falling to one side, and a forelock; the tail
     mane = []
     for k in range(80):
@@ -543,7 +564,181 @@ def snake():
     cone("tongue", (3.62, 0.18, 0), (3.85, 0.17, 0), 0.012, tg, seg=6, bulge=0.4)
     for s in (1, -1): cone(f"tongue tip {s}", (3.85, 0.17, 0), (3.94, 0.18, 0.04 * s), 0.008, tg, seg=6)
 
-KINDS = {'frog': frog, 'fish': fish, 'bird': bird, 'worm': worm, 'rat': rat, 'cow': cow, 'horse': horse, 'shark': shark, 'snake': snake}
+# (v398) the domestic animals. Each body's measurements match its organs in web/labs/animals.js (MORE: F).
+def whiskers(at, s, n=5, L=0.5, col='#eeeae4'):
+    wm = solid("whisker", col, 0.4)
+    for k in range(n):
+        dy = (k - (n - 1) / 2) * 0.1
+        cone(f"whisker {s} {k}", at, (at[0] - 0.12 - abs(dy) * 0.3, at[1] + dy, at[2] + L * s), 0.005, wm, seg=5, bulge=0.3)
+
+def pig():
+    spine = [((-1.85, 1.45, 0), (0.3, 0.3)), ((-1.6, 1.45, 0), (0.5, 0.56)), ((-1.0, 1.45, 0), (0.6, 0.65)), ((0.0, 1.4, 0), (0.62, 0.67)), ((0.8, 1.42, 0), (0.58, 0.63)), ((1.3, 1.48, 0), (0.5, 0.56)), ((1.75, 1.45, 0), (0.42, 0.44)), ((2.12, 1.32, 0), (0.29, 0.29)), ((2.42, 1.2, 0), (0.2, 0.19)), ((2.54, 1.18, 0), (0.19, 0.18))]
+    jowl = [((1.75, 1.45, 0), 0.4), ((1.8, 1.15, 0), (0.36, 0.26))]
+    tail = [((-1.85, 1.45, 0), 0.06), ((-2.05, 1.55, 0), 0.045), ((-2.15, 1.65, 0.1), 0.04), ((-2.08, 1.72, 0.18), 0.035), ((-2.0, 1.64, 0.14), 0.03), ((-2.04, 1.58, 0.06), 0.025)]
+    ch = [spine, jowl, tail]
+    for s in (1, -1):
+        ch.append(mirror([((0.8, 1.42, 0), 0.4), ((0.86, 0.92, 0.34), 0.2), ((0.88, 0.46, 0.34), 0.11), ((0.9, 0.16, 0.34), 0.09)], s))
+        ch.append(mirror([((-1.0, 1.45, 0), 0.4), ((-1.05, 1.0, 0.36), (0.26, 0.32)), ((-1.12, 0.5, 0.36), 0.11), ((-1.05, 0.16, 0.36), 0.09)], s))
+    def pf(P, N):
+        x, y, z = P
+        if x > 2.62: return (214, 128, 128)
+        c = mixc((240, 196, 182), (226, 168, 152), sm(0.0, 0.8, N[1]))
+        if y < 0.5: c = mixc(c, (214, 150, 140), 0.4)
+        return tuple(v * (0.94 + 0.1 * (fbm((x * 4, y * 4, z * 4), 3) + 0.5)) for v in c)
+    skinmesh("pig body", ch, SKIN("pig", roughness=0.55, sheen=0.3), pf)
+    hooves("hoof", (0.9, -1.05), 0.16, 0.34, 0.11, solid("hoof", '#5a4a44', 0.35, coat=0.3))
+    em = FIN("pig ears", roughness=0.6, sheen=0.3)
+    for s in (1, -1):
+        ear(f"ear {s}", (1.78, 1.84, 0.2 * s), (2.02, 2.16, 0.4 * s), 0.38, norm((1, 0, -0.4 * s)), em, (236, 178, 164), (228, 164, 148), cup=0.22, droop=(0.18, -0.18, 0.02 * s))
+        eye(f"pig eye {s}", (2.1, 1.5, 0.255 * s), 0.045, (0.4, 0.2, s), '#3a2416', (0.7, 0.7))
+        ball2(f"nostril {s}", T(2.73, 1.2, 0.065 * s), 0.028, solid("nostril", '#5a2a2a', 0.5))
+
+def dog():
+    spine = [((-1.62, 2.02, 0), (0.24, 0.24)), ((-1.35, 2.0, 0), (0.42, 0.46)), ((-0.7, 1.98, 0), (0.4, 0.44)), ((0.1, 1.98, 0), (0.46, 0.56)), ((0.65, 2.0, 0), (0.46, 0.6)), ((1.05, 2.22, 0), (0.38, 0.46)), ((1.4, 2.6, 0), (0.29, 0.33)), ((1.64, 2.9, 0), (0.25, 0.27)), ((1.86, 2.92, 0), (0.24, 0.25)), ((2.08, 2.82, 0), (0.17, 0.17)), ((2.34, 2.74, 0), (0.14, 0.13)), ((2.46, 2.72, 0), (0.11, 0.1))]
+    jaw = [((1.86, 2.92, 0), 0.22), ((1.95, 2.72, 0), (0.17, 0.13)), ((2.3, 2.63, 0), (0.1, 0.07))]
+    tail = [((-1.62, 2.02, 0), 0.1), ((-1.9, 2.08, 0), 0.08), ((-2.3, 1.9, 0.0), 0.065), ((-2.6, 1.55, 0.02), 0.045), ((-2.72, 1.28, 0.03), 0.025)]
+    ch = [spine, jaw, tail]
+    for s in (1, -1):
+        ch.append(mirror([((0.65, 2.0, 0), 0.3), ((0.75, 1.55, 0.3), (0.18, 0.22)), ((0.72, 0.95, 0.3), 0.105), ((0.74, 0.3, 0.3), 0.078), ((0.8, 0.12, 0.3), 0.08), ((0.92, 0.06, 0.3), (0.1, 0.065))], s))
+        ch.append(mirror([((-1.35, 2.0, 0), 0.3), ((-1.3, 1.55, 0.32), (0.23, 0.28)), ((-1.08, 1.05, 0.32), 0.13), ((-1.45, 0.6, 0.32), 0.08), ((-1.4, 0.16, 0.32), 0.075), ((-1.28, 0.06, 0.32), (0.1, 0.065))], s))
+    def pf(P, N):
+        x, y, z = P
+        c = mixc((236, 206, 150), (204, 150, 82), sm(-0.3, 0.5, N[1] + (y - 1.9) * 0.6))
+        return tuple(v * (0.93 + 0.12 * (fbm((x * 3, y * 3, z * 3), 3) + 0.5)) for v in c)
+    skinmesh("dog body", ch, SKIN("dog", roughness=0.8, sheen=0.7), pf)
+    em = FIN("dog ears", roughness=0.8, sheen=0.6)
+    for s in (1, -1):
+        ear(f"ear {s}", (1.66, 3.1, 0.27 * s), (1.8, 2.64, 0.4 * s), 0.34, norm((1, 0, 0)), em, (176, 122, 62), (160, 108, 52), cup=0.15)
+        eye(f"dog eye {s}", (2.04, 2.98, 0.15 * s), 0.05, (0.8, 0.1, 0.45 * s), '#3a2210', (0.72, 0.72))
+        for k in range(4):
+            ball2(f"toe {s} {k}", T(1.03, 0.03, 0.3 * s + (k - 1.5) * 0.045), 0.02, solid("claw", '#2a2420', 0.4))
+    ball2("dog nose", T(2.55, 2.74, 0), 0.085, solid("dog nose", '#1c1816', 0.3, coat=0.8))
+
+def cat():
+    spine = [((-1.45, 1.62, 0), (0.22, 0.22)), ((-1.25, 1.6, 0), (0.34, 0.38)), ((-0.5, 1.55, 0), (0.33, 0.37)), ((0.3, 1.56, 0), (0.35, 0.42)), ((0.75, 1.66, 0), (0.31, 0.38)), ((1.08, 1.94, 0), (0.22, 0.24)), ((1.3, 2.1, 0), (0.25, 0.24)), ((1.52, 2.1, 0), (0.23, 0.21)), ((1.7, 2.0, 0), (0.14, 0.12)), ((1.78, 1.98, 0), (0.09, 0.08))]
+    cheeks = [((1.52, 2.1, 0), 0.2), ((1.56, 1.98, 0), (0.24, 0.13))]
+    tail = [((-1.45, 1.62, 0), 0.07), ((-1.8, 1.7, 0), 0.07), ((-2.2, 1.9, 0), 0.065), ((-2.45, 2.3, 0), 0.06), ((-2.45, 2.7, 0), 0.055), ((-2.3, 2.95, 0), 0.045), ((-2.18, 3.0, 0), 0.035)]
+    ch = [spine, cheeks, tail]
+    for s in (1, -1):
+        ch.append(mirror([((0.3, 1.56, 0), 0.25), ((0.45, 1.2, 0.24), (0.15, 0.17)), ((0.48, 0.6, 0.24), 0.08), ((0.5, 0.12, 0.24), 0.065), ((0.6, 0.05, 0.24), (0.075, 0.05))], s))
+        ch.append(mirror([((-1.25, 1.6, 0), 0.25), ((-1.15, 1.2, 0.26), (0.18, 0.23)), ((-0.86, 0.8, 0.26), 0.1), ((-1.25, 0.45, 0.26), 0.065), ((-1.2, 0.1, 0.26), 0.06), ((-1.08, 0.05, 0.26), (0.075, 0.05))], s))
+    def pf(P, N):
+        x, y, z = P
+        c = mixc((236, 228, 214), (150, 132, 110), sm(-0.4, 0.3, N[1] + (y - 1.5) * 0.7))
+        if x > 1.75: return (214, 150, 150)
+        stripe = math.sin(x * 9 + 2.5 * fbm((x * 1.5, y * 1.5, z * 1.5), 2) * 3 + abs(z) * 2) if x < 1.2 else math.sin(y * 22 + abs(z) * 10)
+        c = mixc(c, (60, 48, 38), 0.8 * sm(0.3, 0.75, stripe) * sm(-0.2, 0.3, N[1] + (y - 1.3) * 0.5))
+        return tuple(v * (0.93 + 0.12 * (fbm((x * 5, y * 5, z * 5), 2) + 0.5)) for v in c)
+    skinmesh("cat body", ch, SKIN("cat", roughness=0.8, sheen=0.7), pf)
+    em = FIN("cat ears", roughness=0.7, sheen=0.5)
+    for s in (1, -1):
+        ear(f"ear {s}", (1.32, 2.26, 0.15 * s), (1.36, 2.6, 0.22 * s), 0.22, norm((1, 0, -0.4 * s)), em, (226, 170, 160), (120, 104, 88), cup=0.3, shape='point')
+        eye(f"cat eye {s}", (1.63, 2.16, 0.115 * s), 0.055, (0.85, 0.08, 0.45 * s), '#b8c040', (0.22, 0.85))
+        whiskers((1.76, 1.97, 0.07 * s), s, n=4, L=0.45)
+
+def sheep():
+    spine = [((-1.6, 2.1, 0), (0.3, 0.3)), ((-1.35, 2.05, 0), (0.56, 0.62)), ((-0.4, 2.0, 0), (0.6, 0.66)), ((0.5, 2.02, 0), (0.58, 0.64)), ((0.95, 2.15, 0), (0.48, 0.55)), ((1.3, 2.5, 0), (0.3, 0.34)), ((1.55, 2.75, 0), (0.2, 0.24)), ((1.8, 2.6, 0), (0.15, 0.18)), ((1.96, 2.44, 0), (0.11, 0.12)), ((2.02, 2.4, 0), (0.09, 0.09))]
+    tail = [((-1.6, 2.1, 0), 0.12), ((-1.85, 1.9, 0), 0.1), ((-1.9, 1.62, 0), 0.07)]
+    ch = [spine, tail]
+    for s in (1, -1):
+        ch.append(mirror([((0.5, 2.02, 0), 0.4), ((0.6, 1.4, 0.3), (0.18, 0.2)), ((0.62, 0.9, 0.3), 0.07), ((0.63, 0.4, 0.3), 0.055), ((0.65, 0.12, 0.3), 0.05)], s))
+        ch.append(mirror([((-1.35, 2.05, 0), 0.4), ((-1.3, 1.45, 0.32), (0.2, 0.24)), ((-1.15, 1.0, 0.32), 0.08), ((-1.4, 0.55, 0.32), 0.055), ((-1.35, 0.12, 0.32), 0.05)], s))
+    wool = lambda P: P[0] < 1.3 and P[1] > 1.25
+    def pf(P, N):
+        x, y, z = P
+        if not wool(P): return mixc((52, 44, 40), (36, 30, 28), sm(0.2, 0.9, y))
+        c = (236, 228, 210)
+        return tuple(v * (0.84 + 0.22 * (fbm((x * 9, y * 9, z * 9), 3) + 0.5)) for v in c)
+    def wb(P, N):
+        if not wool(P): return 0
+        x, y, z = P
+        return 0.05 * sm(1.22, 1.4, y) * sm(1.32, 1.1, x) * (0.6 + fbm((x * 11, y * 11, z * 11), 2) * 1.4)
+    skinmesh("sheep body", ch, SKIN("sheep", roughness=0.95, sheen=0.8), pf, bump=wb)
+    hooves("hoof", (0.65, -1.35), 0.12, 0.31, 0.07, solid("hoof", '#2a2420', 0.35, coat=0.3))
+    em = FIN("sheep ears", roughness=0.7, sheen=0.4)
+    for s in (1, -1):
+        ear(f"ear {s}", (1.52, 2.86, 0.17 * s), (1.46, 2.82, 0.48 * s), 0.16, norm((1, 0, 0)), em, (90, 70, 66), (40, 34, 32), cup=0.25)
+        eye(f"sheep eye {s}", (1.7, 2.78, 0.17 * s), 0.04, (0.4, 0.1, s), '#b88a30', (0.8, 0.3))
+
+def goat():
+    spine = [((-1.5, 2.1, 0), (0.22, 0.22)), ((-1.3, 2.08, 0), (0.4, 0.48)), ((-0.4, 2.0, 0), (0.46, 0.55)), ((0.45, 2.02, 0), (0.44, 0.56)), ((0.9, 2.2, 0), (0.36, 0.44)), ((1.25, 2.6, 0), (0.24, 0.28)), ((1.48, 2.9, 0), (0.19, 0.22)), ((1.72, 2.75, 0), (0.15, 0.17)), ((1.9, 2.56, 0), (0.1, 0.11)), ((1.97, 2.5, 0), (0.085, 0.085))]
+    tail = [((-1.5, 2.1, 0), 0.07), ((-1.65, 2.3, 0), 0.06), ((-1.7, 2.45, 0), 0.04)]
+    ch = [spine, tail]
+    for s in (1, -1):
+        ch.append(mirror([((0.45, 2.02, 0), 0.3), ((0.55, 1.45, 0.27), (0.15, 0.18)), ((0.57, 0.95, 0.27), 0.065), ((0.58, 0.4, 0.27), 0.05), ((0.6, 0.12, 0.27), 0.045)], s))
+        ch.append(mirror([((-1.3, 2.08, 0), 0.3), ((-1.25, 1.5, 0.28), (0.18, 0.22)), ((-1.1, 1.05, 0.28), 0.075), ((-1.35, 0.55, 0.28), 0.05), ((-1.3, 0.12, 0.28), 0.045)], s))
+    def pf(P, N):
+        x, y, z = P
+        c = mixc((170, 118, 72), (120, 72, 38), sm(-0.3, 0.6, N[1]))
+        if y < 0.95: c = mixc(c, (34, 28, 24), sm(0.95, 0.7, y))
+        if abs(z) < 0.07 and N[1] > 0.6 and x < 1.2: c = mixc(c, (40, 30, 24), 0.8)
+        if x > 1.5 and abs(z) > 0.06 and abs(z) < 0.12 and N[0] > -0.3: c = mixc(c, (40, 30, 24), 0.6)
+        return tuple(v * (0.92 + 0.14 * (fbm((x * 4, y * 4, z * 4), 3) + 0.5)) for v in c)
+    skinmesh("goat body", ch, SKIN("goat", roughness=0.75, sheen=0.6), pf)
+    hooves("hoof", (0.6, -1.3), 0.12, 0.27, 0.065, solid("hoof", '#2a2420', 0.35, coat=0.3))
+    em = FIN("goat ears", roughness=0.7, sheen=0.4)
+    hm = FIN("goat hair", roughness=0.8, sheen=0.5)
+    horn = solid("horn", '#6a5a48', 0.45, coat=0.2)
+    for s in (1, -1):
+        ear(f"ear {s}", (1.42, 2.98, 0.16 * s), (1.36, 2.88, 0.44 * s), 0.15, norm((1, 0, 0)), em, (200, 160, 130), (150, 100, 62), cup=0.3)
+        eye(f"goat eye {s}", (1.62, 2.88, 0.16 * s), 0.042, (0.4, 0.1, s), '#c89a30', (0.85, 0.22))
+        cone(f"horn {s}", (1.46, 3.06, 0.09 * s), (1.16, 3.38, 0.16 * s), 0.05, horn, seg=12, bulge=0.5)
+    strands("beard", [((1.84 - (k % 4) * 0.03, 2.45, ((k // 4) - 2.5) * 0.018), (-0.15, -1.0, ((k // 4) - 2.5) * 0.04)) for k in range(24)], hm, (70, 52, 36), lambda k: 0.3 + 0.06 * math.sin(k * 1.7), r=0.014)
+
+def rabbit():
+    spine = [((-1.4, 1.28, 0), (0.18, 0.18)), ((-0.95, 1.15, 0), (0.6, 0.6)), ((-0.3, 1.24, 0), (0.54, 0.58)), ((0.3, 1.3, 0), (0.44, 0.5)), ((0.65, 1.55, 0), (0.32, 0.34)), ((0.95, 1.8, 0), (0.3, 0.3)), ((1.22, 1.75, 0), (0.25, 0.23)), ((1.42, 1.63, 0), (0.18, 0.16)), ((1.52, 1.58, 0), (0.1, 0.1))]
+    ch = [spine]
+    for s in (1, -1):
+        ch.append(mirror([((-0.95, 1.15, 0), 0.5), ((-0.75, 0.72, 0.42), (0.27, 0.33)), ((-1.12, 0.3, 0.42), 0.1), ((-1.08, 0.1, 0.42), 0.085), ((-0.6, 0.07, 0.42), (0.1, 0.07)), ((-0.36, 0.06, 0.42), 0.065)], s))
+        ch.append(mirror([((0.3, 1.3, 0), 0.3), ((0.45, 0.9, 0.24), 0.12), ((0.5, 0.4, 0.24), 0.07), ((0.55, 0.1, 0.24), 0.06), ((0.68, 0.06, 0.24), (0.08, 0.06))], s))
+    def pf(P, N):
+        x, y, z = P
+        if x < -1.42: return (240, 236, 228)
+        c = mixc((230, 216, 196), (140, 108, 76), sm(-0.4, 0.3, N[1] + (y - 1.0) * 0.7))
+        if x > 1.5: return (196, 150, 140)
+        return tuple(v * (0.9 + 0.16 * (fbm((x * 6, y * 6, z * 6), 3) + 0.5)) for v in c)
+    skinmesh("rabbit body", ch, SKIN("rabbit", roughness=0.85, sheen=0.8), pf)
+    ball2("tail", T(-1.55, 1.3, 0), 0.16, FIN("rabbit tail", roughness=0.9, sheen=0.8))
+    em = FIN("rabbit ears", roughness=0.75, sheen=0.6)
+    for s in (1, -1):
+        ear(f"ear {s}", (0.9, 2.04, 0.12 * s), (0.66, 3.0, 0.22 * s), 0.3, norm((1, 0, 0.2 * s)), em, (220, 170, 160), (140, 108, 78), cup=0.35, droop=(-0.1, 0, 0.05 * s))
+        eye(f"rabbit eye {s}", (1.14, 1.9, 0.235 * s), 0.07, (0.2, 0.15, s), '#2a1408', (0.8, 0.8))
+        whiskers((1.5, 1.56, 0.08 * s), s, n=4, L=0.4)
+
+def chicken():
+    """A hen, the same size and placing as the sparrow (the bird's organs, in animals.js, fit both)."""
+    spine = [((-0.95, 1.05, 0), (0.3, 0.26)), ((-0.6, 0.95, 0), (0.5, 0.5)), ((-0.1, 0.88, 0), (0.58, 0.66)), ((0.35, 0.98, 0), (0.52, 0.62)), ((0.72, 1.25, 0), 0.4), ((0.95, 1.6, 0), 0.3), ((1.1, 1.92, 0), (0.24, 0.26)), ((1.3, 1.98, 0), (0.17, 0.18)), ((1.4, 1.96, 0), (0.1, 0.09))]
+    ch = [spine]
+    for s in (1, -1):
+        ch.append(mirror([((-0.1, 0.88, 0), 0.34), ((0.02, 0.5, 0.24), 0.24), ((0.12, 0.18, 0.24), 0.09), ((0.15, -0.1, 0.24), 0.06), ((0.16, -0.45, 0.24), 0.05)], s))
+        for a, L in ((-0.45, 0.34), (0.0, 0.38), (0.45, 0.34), (math.pi, 0.2)):
+            ch.append(mirror([((0.16, -0.45, 0.24), 0.045), ((0.16 + math.cos(a) * L, -0.49, 0.24 + math.sin(a) * L), 0.025)], s))
+    def pf(P, N):
+        x, y, z = P
+        if y < 0.25: return (224, 182, 70)
+        c = mixc((150, 84, 36), (186, 112, 50), sm(-0.2, 0.5, N[1]))
+        if x > 0.8 and y > 1.3: c = mixc(c, (214, 150, 60), sm(1.3, 1.7, y))
+        return tuple(v * (0.88 + 0.2 * (fbm((x * 8, y * 8, z * 8), 2) + 0.5)) for v in c)
+    skinmesh("hen body", ch, SKIN("chicken", roughness=0.85, sheen=0.6), pf)
+    fm = FIN("hen feathers", roughness=0.8, sheen=0.4)
+    for s in (1, -1):
+        for k in range(9):
+            r0 = (0.45 - k * 0.06, 1.25 - k * 0.012, (0.64 - k * 0.01) * s); tip = (-0.9 + k * 0.05, 1.1, (0.44 + k * 0.01) * s)
+            feather(f"wing {s} {k}", r0, tip, 0.11, norm((0, 0.4, 1.0 * s)), fm, ((70, 40, 20), (140, 80, 36), (180, 110, 50)), curl=0.12)
+        eye(f"hen eye {s}", (1.24, 2.04, 0.16 * s), 0.045, (0.2, 0.1, s), '#c88a20', (0.6, 0.6))
+        sheet(f"wattle {s}", [[(1.3, 1.82, 0.04 * s), (1.36, 1.82, 0.04 * s)], [(1.28, 1.64, 0.05 * s), (1.38, 1.66, 0.05 * s)]], FIN("hen comb", roughness=0.5, coat=0.3), lambda t, u, p: (200, 40, 36))
+    # the comb: a row of rounded points along the top of the head
+    cm = FIN("hen comb", roughness=0.5, coat=0.3)
+    rows = [[(1.05 + j * 0.06, 2.12 + (0.0 if i == 0 else 0.1 + 0.05 * math.cos(j * math.pi)), 0) for j in range(7)] for i in range(2)]
+    sheet("comb", rows, cm, lambda t, u, p: (206, 40, 36))
+    for k, a in enumerate((-0.35, -0.2, -0.05, 0.1, 0.25, 0.4)):
+        feather(f"tail {k}", (-0.85, 1.15, a * 0.3), (-1.3, 1.75 + abs(a) * 0.2, a * 0.9), 0.1, (0, 0, 1), fm, ((30, 30, 26), (40, 50, 40), (70, 60, 40)), curl=0.05)
+    bk = solid("beak", '#e0b040', 0.3, coat=0.5)
+    cone("beak top", (1.4, 1.98, 0), (1.6, 1.92, 0), 0.07, bk, seg=20)
+    cone("beak bottom", (1.39, 1.93, 0), (1.54, 1.9, 0), 0.05, bk, seg=20)
+
+KINDS = {'frog': frog, 'fish': fish, 'bird': bird, 'worm': worm, 'rat': rat, 'cow': cow, 'horse': horse, 'shark': shark, 'snake': snake,
+         'pig': pig, 'dog': dog, 'cat': cat, 'sheep': sheep, 'goat': goat, 'rabbit': rabbit, 'chicken': chicken}
 if __name__ == '__main__':
     todo = [a for a in sys.argv[1:] if a in KINDS] or list(KINDS)
     for k in todo:
