@@ -24,7 +24,7 @@ const coil = (cx, cy, cz, r, turns, len) => Array.from({ length: turns * 6 + 1 }
 const B = (c, s) => ({ c, s });
 const ANIMALS = {
   frog: {
-    name: 'Frog', skin: '#5f9a4a', view: [0.2, 0.5, 0], dist: 5.2,
+    name: 'Frog', size: 'About 8 cm long', skin: '#5f9a4a', view: [0.2, 0.5, 0], dist: 5.2,
     body: [B([0, 0.5, 0], [1.4, 0.62, 0.95]), B([1.35, 0.55, 0], [0.75, 0.45, 0.85]), B([1.45, 0.98, 0.42], [0.2, 0.2, 0.2]), B([1.45, 0.98, -0.42], [0.2, 0.2, 0.2])],
     limbs: [[[-1.0, 0.3, 0.7], [-0.4, 0.0, 1.1], [-1.3, -0.1, 1.0], [-0.6, -0.15, 1.35]], [[-1.0, 0.3, -0.7], [-0.4, 0.0, -1.1], [-1.3, -0.1, -1.0], [-0.6, -0.15, -1.35]], [[0.8, 0.3, 0.6], [0.95, -0.1, 0.8], [1.2, -0.15, 0.85]], [[0.8, 0.3, -0.6], [0.95, -0.1, -0.8], [1.2, -0.15, -0.85]]], limbR: 0.15,
     parts: [
@@ -43,7 +43,7 @@ const ANIMALS = {
     ],
   },
   fish: {
-    name: 'Fish', skin: '#8aa7c4', view: [0, 0.5, 0], dist: 5.6,
+    name: 'Fish', size: 'About 30 cm long', skin: '#8aa7c4', view: [0, 0.5, 0], dist: 5.6,
     body: [B([0, 0.5, 0], [2.2, 0.8, 0.45]), B([-2.4, 0.5, 0], [0.5, 0.75, 0.06]), B([0, 1.3, 0], [0.7, 0.32, 0.04]), B([1.85, 0.75, 0.33], [0.12, 0.12, 0.08]), B([1.85, 0.75, -0.33], [0.12, 0.12, 0.08]), B([0.9, 0.05, 0.3], [0.35, 0.08, 0.2]), B([0.9, 0.05, -0.3], [0.35, 0.08, 0.2])],
     parts: [
       { id: 'gills', name: 'Gills', sys: 'air', col: '#e0525a', blobs: [0, 1, 2, 3].flatMap((i) => [B([1.5 - 0.11 * i, 0.45, 0.27], [0.05, 0.33, 0.07]), B([1.5 - 0.11 * i, 0.45, -0.27], [0.05, 0.33, 0.07])]), fact: 'Water goes in at the mouth and out over the gills. Thin, feathery gill filaments full of blood take oxygen out of the water.' },
@@ -60,7 +60,7 @@ const ANIMALS = {
     ],
   },
   bird: {
-    name: 'Bird', skin: '#c9a06a', view: [0.2, 1.0, 0], dist: 5.6,
+    name: 'Bird', size: 'About 15 cm long', skin: '#c9a06a', view: [0.2, 1.0, 0], dist: 5.6,
     body: [B([0, 0.9, 0], [1.0, 0.75, 0.65]), B([1.15, 1.95, 0], [0.32, 0.3, 0.27]), B([-0.1, 1.1, 0.66], [0.9, 0.25, 0.08]), B([-0.1, 1.1, -0.66], [0.9, 0.25, 0.08]), B([-1.15, 1.0, 0], [0.45, 0.08, 0.3])],
     limbs: [[[0.75, 1.3, 0], [1.0, 1.75, 0]], [[1.4, 1.95, 0], [1.78, 1.88, 0]], [[0.1, 0.3, 0.25], [0.15, -0.45, 0.25]], [[0.1, 0.3, -0.25], [0.15, -0.45, -0.25]]], limbR: [0.24, 0.07, 0.05, 0.05],
     parts: [
@@ -79,7 +79,7 @@ const ANIMALS = {
     ],
   },
   worm: {
-    name: 'Earthworm', skin: '#c98a8a', view: [0, 0.3, 0], dist: 6.4,
+    name: 'Earthworm', size: 'About 15 cm long, up to 30', skin: '#c98a8a', view: [0, 0.3, 0], dist: 6.4,
     body: [], bodyTube: [[-3, 0.3, 0], [-1.5, 0.34, 0.08], [0, 0.3, -0.06], [1.5, 0.32, 0.05], [3, 0.3, 0]], bodyR: 0.3, rings: true,
     parts: [
       { id: 'pharynx', name: 'Mouth and pharynx', sys: 'dig', col: '#e8a3a3', blobs: [B([2.72, 0.3, 0], [0.25, 0.13, 0.13])], fact: 'A muscly throat that sucks in soil and bits of dead leaves.' },
@@ -94,19 +94,64 @@ const ANIMALS = {
       { id: 'clitellum', name: 'Clitellum', sys: 'nerve', col: '#d77d86', blobs: [B([1.3, 0.31, 0], [0.42, 0.34, 0.34])], fact: 'The thick band. It makes the cocoon the worm’s eggs grow in.' },
     ],
   },
+  rat: {
+    name: 'Rat', skin: '#8a7d72', pull: 1, size: 'About 22 cm, plus a tail as long again',
+    body: [B([-0.2, 0.6, 0], [1.4, 0.55, 0.6]), B([1.5, 0.7, 0], [0.7, 0.3, 0.3])],
+    limbs: [[[-1.0, 0.4, 0.45], [-0.75, 0.12, 0.5], [-1.05, 0.0, 0.5], [-0.62, -0.02, 0.52]], [[0.75, 0.3, 0.32], [0.85, 0.05, 0.35], [1.05, 0.0, 0.35]], [[-1.6, 0.5, 0], [-2.6, 0.25, 0.4], [-3.3, 0.12, 1.2], [-3.4, 0.1, 2.0]]], limbR: [0.1, 0.07, 0.05],
+    parts: [
+      { id: 'gullet', name: 'Gullet', sys: 'dig', col: '#e8a3a3', tube: [[1.85, 0.52, 0.05], [1.0, 0.72, 0.05], [0.35, 0.78, 0.1], [0.05, 0.72, 0.15]], r: 0.04, fact: 'Takes chewed food from the mouth to the stomach. Rats have long front teeth that never stop growing, so they gnaw to wear them down.' },
+      { id: 'stomach', name: 'Stomach', sys: 'dig', col: '#f0b28a', blobs: [B([-0.05, 0.65, 0.2], [0.32, 0.22, 0.2])], fact: 'Starts breaking food down with acid. A rat cannot throw up, so it tastes new food in tiny bites first.' },
+      { id: 'liver', name: 'Liver', sys: 'dig', col: '#8a3b2b', blobs: [B([0.12, 0.6, -0.08], [0.2, 0.36, 0.42])], fact: 'Big, with several lobes, just behind the diaphragm. It makes bile and stores energy. Rats have no gall bladder.' },
+      { id: 'intestine', name: 'Small intestine', sys: 'dig', col: '#e6c08f', tube: coil(-0.55, 0.38, -0.05, 0.17, 4, 0.9), r: 0.05, fact: 'Long and coiled. Digested food passes through its wall into the blood.' },
+      { id: 'caecum', name: 'Caecum', sys: 'dig', col: '#d9a36e', blobs: [B([-0.95, 0.45, 0.28], [0.32, 0.16, 0.14])], fact: 'A big pouch where helpful bacteria break down tough plant food. Ours is tiny, with the appendix on the end.' },
+      { id: 'colon', name: 'Large intestine', sys: 'dig', col: '#c98f6a', tube: [[-0.85, 0.52, 0.22], [-1.15, 0.62, 0.05], [-1.55, 0.55, 0]], r: 0.06, fact: 'Takes water back from what is left, then the waste leaves the body.' },
+      { id: 'trachea', name: 'Windpipe', sys: 'air', col: '#f0c4c4', tube: [[1.85, 0.56, 0], [1.4, 0.6, 0], [0.95, 0.66, 0]], r: 0.05, fact: 'Stiffened with rings of cartilage so it stays open. It splits in two, one tube to each lung.' },
+      { id: 'lungs', name: 'Lungs', sys: 'air', col: '#f2a0b0', blobs: [B([0.68, 0.72, 0.26], [0.36, 0.25, 0.19]), B([0.68, 0.72, -0.26], [0.36, 0.25, 0.19])], fact: 'Spongy, full of tiny air sacs (alveoli) with blood all round them, where oxygen goes in and carbon dioxide comes out.' },
+      { id: 'diaphragm', name: 'Diaphragm', sys: 'air', col: '#d98080', see: 0.55, blobs: [B([0.3, 0.6, 0], [0.05, 0.47, 0.52])], fact: 'A sheet of muscle under the lungs. It pulls down to draw air in. Only mammals have one.' },
+      { id: 'heart', name: 'Heart: 4 chambers', sys: 'blood', col: '#d23a3a', blobs: [B([0.62, 0.52, 0.05], [0.17, 0.19, 0.15])], fact: 'Like ours: two atria and two ventricles, so blood for the lungs and blood for the body never mix. A rat’s beats about 350 times a minute.' },
+      { id: 'artery', name: 'Arteries', sys: 'blood', col: '#ff5a5a', tube: [[0.62, 0.62, 0], [0.4, 0.86, 0.02], [-0.5, 0.86, 0.02], [-1.4, 0.7, 0.02]], r: 0.04, fact: 'The aorta, the biggest artery, carries oxygen rich blood from the heart down the back to the body.' },
+      { id: 'vein', name: 'Veins', sys: 'blood', col: '#5a8cff', tube: [[-1.4, 0.4, -0.05], [-0.5, 0.4, -0.1], [0.55, 0.48, -0.03]], r: 0.045, fact: 'Bring blood back to the heart.' },
+      { id: 'brain', name: 'Brain', sys: 'nerve', col: '#e9c7c0', blobs: [B([1.6, 0.8, 0], [0.2, 0.11, 0.14])], fact: 'Smooth on top, not folded like ours, with large parts for smell and for the whiskers.' },
+      { id: 'cord', name: 'Spinal cord', sys: 'nerve', col: '#f3e6c8', tube: [[1.45, 0.88, 0], [0.5, 1.02, 0], [-0.5, 1.0, 0], [-1.4, 0.85, 0]], r: 0.035, fact: 'Inside the backbone, carrying messages between the brain and the body.' },
+      { id: 'kidneys', name: 'Kidneys', sys: 'nerve', col: '#7a2a3a', blobs: [B([-0.45, 0.84, 0.22], [0.16, 0.08, 0.1]), B([-0.35, 0.84, -0.22], [0.16, 0.08, 0.1])], fact: 'Bean shaped. They clean the blood and make urine. Rats save water by making very strong urine.' },
+    ],
+  },
+  cow: {
+    name: 'Cow', skin: '#e8e4dc', pull: 1.25, size: 'About 2.5 m long and 1.4 m tall',
+    body: [B([-0.2, 2.0, 0], [1.8, 0.9, 0.78]), B([2.3, 2.3, 0], [0.7, 0.35, 0.3])],
+    limbs: [[[1.15, 1.5, 0.4], [1.2, 0.9, 0.38], [1.22, 0.1, 0.38]], [[-1.4, 1.7, 0.42], [-1.65, 0.85, 0.4], [-1.5, 0.1, 0.4]], [[-1.95, 2.4, 0], [-2.15, 0.9, 0.05]]], limbR: [0.16, 0.2, 0.04],
+    parts: [
+      { id: 'gullet', name: 'Gullet', sys: 'dig', col: '#e8a3a3', tube: [[2.9, 1.92, 0.05], [2.4, 2.28, 0.05], [1.8, 2.32, 0.08], [1.2, 2.2, 0.15], [0.6, 2.2, 0.25]], r: 0.07, fact: 'Runs both ways in a cow: food goes down, and later comes back up to be chewed again (chewing the cud).' },
+      { id: 'rumen', name: 'Rumen (stomach 1)', sys: 'dig', col: '#c9a26e', blobs: [B([-0.25, 2.0, 0.28], [0.9, 0.62, 0.42])], fact: 'The first and biggest part of the stomach, about the size of a bathtub. Billions of microbes in it break down grass, which the cow cannot digest on its own.' },
+      { id: 'reticulum', name: 'Reticulum (stomach 2)', sys: 'dig', col: '#b88a5a', blobs: [B([0.7, 1.72, 0.15], [0.25, 0.25, 0.25])], fact: 'Lined like a honeycomb. It catches heavy things (even swallowed wire) and sends soft lumps of cud back up to be chewed again.' },
+      { id: 'omasum', name: 'Omasum (stomach 3)', sys: 'dig', col: '#a87a4a', blobs: [B([0.45, 1.5, -0.2], [0.22, 0.22, 0.2])], fact: 'Full of thin folds like the pages of a book. It squeezes water out of the food.' },
+      { id: 'abomasum', name: 'Abomasum (stomach 4)', sys: 'dig', col: '#e0a080', blobs: [B([0.0, 1.38, -0.3], [0.45, 0.18, 0.2])], fact: 'The true stomach, with acid and enzymes, like ours. It digests the food and the microbes that come with it.' },
+      { id: 'liver', name: 'Liver', sys: 'dig', col: '#8a3b2b', blobs: [B([0.85, 2.0, -0.38], [0.25, 0.42, 0.3])], fact: 'Turns the energy the microbes make into sugar the cow can use.' },
+      { id: 'intestine', name: 'Intestine', sys: 'dig', col: '#e6c08f', tube: coil(-0.85, 1.6, -0.3, 0.22, 4, 1.1), r: 0.06, fact: 'About 40 m long in a cow. Long guts help plant eaters get every bit of goodness out of grass.' },
+      { id: 'trachea', name: 'Windpipe', sys: 'air', col: '#f0c4c4', tube: [[2.85, 1.86, 0], [2.3, 2.12, 0], [1.6, 2.22, 0], [1.15, 2.25, 0]], r: 0.07, fact: 'Carries air down to the lungs, held open by rings of cartilage.' },
+      { id: 'lungs', name: 'Lungs', sys: 'air', col: '#f2a0b0', blobs: [B([1.0, 2.3, 0.31], [0.45, 0.42, 0.25]), B([1.0, 2.3, -0.31], [0.45, 0.42, 0.25])], fact: 'Large, to supply a big body. A resting cow breathes about 30 times a minute.' },
+      { id: 'diaphragm', name: 'Diaphragm', sys: 'air', col: '#d98080', see: 0.5, blobs: [B([0.62, 2.0, 0], [0.06, 0.82, 0.72])], fact: 'A sheet of muscle between the chest and the belly that pulls air into the lungs. Every mammal has one.' },
+      { id: 'heart', name: 'Heart: 4 chambers', sys: 'blood', col: '#d23a3a', blobs: [B([1.1, 1.68, 0.05], [0.24, 0.27, 0.22])], fact: 'About the size of a football, and it beats about 60 times a minute: bigger animals have slower heartbeats.' },
+      { id: 'artery', name: 'Arteries', sys: 'blood', col: '#ff5a5a', tube: [[1.1, 1.85, 0], [0.85, 2.55, 0], [-0.5, 2.62, 0], [-1.6, 2.35, 0]], r: 0.06, fact: 'Carry oxygen rich blood out to the body. They also feed the udder, which needs a lot of blood to make milk.' },
+      { id: 'vein', name: 'Veins', sys: 'blood', col: '#5a8cff', tube: [[-1.6, 1.85, -0.12], [-0.5, 1.75, -0.5], [0.9, 1.6, -0.05]], r: 0.06, fact: 'Bring blood back to the heart.' },
+      { id: 'brain', name: 'Brain', sys: 'nerve', col: '#e9c7c0', blobs: [B([2.5, 2.48, 0], [0.18, 0.12, 0.13])], fact: 'About the size of a grapefruit, folded like ours.' },
+      { id: 'cord', name: 'Spinal cord', sys: 'nerve', col: '#f3e6c8', tube: [[2.35, 2.5, 0], [1.6, 2.68, 0], [0, 2.76, 0], [-1.7, 2.6, 0]], r: 0.045, fact: 'Inside the backbone, from the brain to the tail.' },
+      { id: 'kidneys', name: 'Kidneys', sys: 'nerve', col: '#7a2a3a', blobs: [B([-0.75, 2.55, 0.28], [0.22, 0.1, 0.12]), B([-0.85, 2.55, -0.28], [0.22, 0.1, 0.12])], fact: 'A cow’s kidneys are lumpy, made of many small lobes, and clean the blood.' },
+    ],
+  },
 };
 // where an animal's parts are, flat (for the side view and its taps)
 export function animalParts(kind) { return ANIMALS[kind].parts.map((p) => ({ id: p.id, name: p.name, sys: p.sys })); }
 
 const animalBodyLab = {
   id: 'animal-body', name: 'Animal bodies 3D', subject: 'biology', levels: ['elem', 'hs'], three: true,
-  topic: 'animal organ systems compared: digestion, breathing, circulation and nerves in a frog, a fish, a bird and an earthworm; vertebrates and invertebrates',
-  blurb: 'A frog, a fish, a bird and an earthworm, inside and out. Show each system, tap any organ, pull them apart.',
-  words: 'animal body organs dissection frog fish bird earthworm worm gills lungs air sacs heart chambers gizzard crop digestion breathing circulation vertebrate invertebrate zoology',
+  topic: 'animal organ systems compared: digestion, breathing, circulation and nerves in a frog, a fish, a bird, an earthworm, a rat and a cow; vertebrates and invertebrates; mammals and the diaphragm; the cow’s four part stomach',
+  blurb: 'A frog, a fish, a bird, an earthworm, a rat and a cow, inside and out. Show each system, tap any organ, pull them apart.',
+  words: 'animal body organs dissection frog fish bird earthworm worm rat mouse cow mammal diaphragm rumen ruminant caecum gills lungs air sacs heart chambers gizzard crop digestion breathing circulation vertebrate invertebrate zoology',
   icon: '<ellipse cx="22" cy="26" rx="15" ry="9"/><circle cx="36" cy="20" r="5"/><circle cx="37" cy="19" r="1"/><path d="M12 33l-5 6M20 35l-2 7M30 33l3 6"/><circle cx="24" cy="25" r="3"/>',
   tries: ['Count the chambers in a frog’s heart', 'Find where a fish takes oxygen from the water', 'Find the bird’s air sacs'],
   hints: ['Pick Frog, then tap the heart (under Heart and blood). The name says how many chambers.', 'Pick Fish and look under Breathing: the red, feathery parts behind the head.', 'Pick Bird and tap the pale blue balloons under Breathing.'],
-  about: 'The models are simplified: each organ is in roughly its real place and size, so you can compare animals, not count every part. Real animals have more organs (the spleen, the pancreas, the reproductive organs) and more blood vessels than shown.\nThe frog, the fish and the bird are vertebrates, with a backbone and a spinal cord. The earthworm is an invertebrate: its nerve cord runs along its belly.\nBreathing is done four different ways here: gills (fish), simple lungs plus the skin (frog), lungs with air sacs (bird) and the skin alone (earthworm).',
+  about: 'The models are simplified: each organ is in roughly its real place and size, so you can compare animals, not count every part. Real animals have more organs (the spleen, the pancreas, the reproductive organs) and more blood vessels than shown.\nThe frog, the fish, the bird, the rat and the cow are vertebrates, with a backbone and a spinal cord. The rat and the cow are mammals: fur, milk for their young, and a diaphragm for breathing. The cow eats grass, so it has a stomach in four parts and microbes to digest it. The earthworm is an invertebrate: its nerve cord runs along its belly.\nBreathing is done five different ways here: gills (fish), simple lungs plus the skin (frog), lungs with air sacs (bird), lungs worked by a diaphragm (rat, cow) and the skin alone (earthworm).',
   mount({ stage, panel, api }) {
     let kind = 'frog', pulled = false, picked = '', R3 = null, dead = false, seeIn = true;
     const on = { dig: 1, air: 1, blood: 1, nerve: 1 };
@@ -116,7 +161,7 @@ const animalBodyLab = {
       if (R3) return;
       const A = ANIMALS[kind], pts = [...A.body.map((b) => b.c), ...(A.bodyTube || [])];
       const xs = pts.map((p) => p[0]), minX = Math.min(...xs) - 0.8, maxX = Math.max(...xs) + 0.8;
-      const span = pulled ? 7.5 : 3.6, s = Math.min((w - 40) / (maxX - minX), (h - 60) / span);
+      const span = pulled ? 7.5 * (A.pull || 1) : 3.6 * (A.pull || 1), s = Math.min((w - 40) / (maxX - minX), (h - 60) / span);
       scale.s = s; scale.ox = w / 2 - ((minX + maxX) / 2) * s; scale.oy = h / 2 + 0.6 * s;
       const X = (x) => scale.ox + x * s, Y = (y) => scale.oy - y * s;
       if (!pulled) {
@@ -127,21 +172,21 @@ const animalBodyLab = {
       }
       A.parts.forEach((p) => {
         if (!on[p.sys]) return;
-        const d = pulled ? PULL2[p.sys] : [0, 0], dx = d[0], dy = d[1];
+        const ps = A.pull || 1, d = pulled ? PULL2[p.sys] : [0, 0], dx = d[0] * ps, dy = d[1] * ps;
         ctx.globalAlpha = p.see || 1;
         ctx.fillStyle = p.col; ctx.strokeStyle = p.id === picked ? '#fff' : 'rgba(0,0,0,.35)'; ctx.lineWidth = p.id === picked ? 3 : 1;
         if (p.tube) { ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(3, 2 * p.r * s); ctx.strokeStyle = p.col; ctx.beginPath(); p.tube.forEach((q, j) => (j ? ctx.lineTo(X(q[0] + dx), Y(q[1] + dy)) : ctx.moveTo(X(q[0] + dx), Y(q[1] + dy)))); ctx.stroke(); }
         (p.blobs || []).forEach((b) => { if (b.c[2] < -0.05) return; ctx.beginPath(); ctx.ellipse(X(b.c[0] + dx), Y(b.c[1] + dy), Math.max(3, b.s[0] * s), Math.max(3, b.s[1] * s), 0, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = p.id === picked ? '#fff' : 'rgba(0,0,0,.35)'; ctx.lineWidth = p.id === picked ? 3 : 1; ctx.stroke(); });
         ctx.globalAlpha = 1;
       });
-      if (pulled) Object.entries(PULL2).forEach(([k, d]) => { if (on[k]) text(ctx, SYS[k][0], 14, Y(d[1] + 0.5) , SYS[k][1]); });
+      if (pulled) Object.entries(PULL2).forEach(([k, d]) => { if (on[k]) text(ctx, SYS[k][0], 14, Y(d[1] * (A.pull || 1) + 0.5) , SYS[k][1]); });
       text(ctx, `${A.name}, from the side. Tap a part.`, w / 2, h - 14, DIM, 'center');
     });
     function hitFlat(x, y) {
       const A = ANIMALS[kind], s = scale.s; let best = null, bd = 18;
       A.parts.forEach((p) => {
         if (!on[p.sys]) return;
-        const d = pulled ? PULL2[p.sys] : [0, 0];
+        const d = pulled ? PULL2[p.sys].map((q) => q * (A.pull || 1)) : [0, 0];
         const pts = [...(p.blobs || []).map((b) => b.c), ...(p.tube || [])];
         pts.forEach((q) => { const px = scale.ox + (q[0] + d[0]) * s, py = scale.oy - (q[1] + d[1]) * s, dd = Math.hypot(px - x, py - y); if (dd < bd) { bd = dd; best = p.id; } });
       });
@@ -150,7 +195,8 @@ const animalBodyLab = {
     cv.c.addEventListener('click', (e) => { if (R3) return; const r = cv.c.getBoundingClientRect(), id = hitFlat(e.clientX - r.left, e.clientY - r.top); if (id) pick(id); });
     if (webglOk()) import('./animals3d.js').then((m) => m.animal3d(stage, (id) => pick(id), { ANIMALS, PULL, calm })).then((r) => { if (dead) { r.destroy(); return; } R3 = r; cv.c.style.display = 'none'; R3.skin(seeIn); R3.show(kind); R3.systems(on); R3.pullApart(pulled); }).catch(() => { /* the side view stays */ });
 
-    seg(group(panel, 'Animal'), { options: [['frog', 'Frog'], ['fish', 'Fish'], ['bird', 'Bird'], ['worm', 'Earthworm']], value: kind, onChange: (v) => { kind = v; picked = ''; info.innerHTML = ''; if (R3) { R3.show(kind); R3.systems(on); R3.pullApart(pulled); } report(); } });
+    const pickA = seg(group(panel, 'Animal'), { options: [['frog', 'Frog'], ['fish', 'Fish'], ['bird', 'Bird'], ['worm', 'Worm'], ['rat', 'Rat'], ['cow', 'Cow']], value: kind, onChange: (v) => { kind = v; picked = ''; info.innerHTML = ''; if (R3) { R3.show(kind); R3.systems(on); R3.pullApart(pulled); } report(); } });
+    pickA.el.querySelectorAll('button').forEach((b) => { b.style.paddingLeft = b.style.paddingRight = '6px'; });
     seg(group(panel, 'Skin'), { options: [['see', 'See inside'], ['on', 'Skin on']], value: 'see', onChange: (v) => { seeIn = v === 'see'; if (R3) R3.skin(seeIn); } });
     const g = group(panel, 'Show (tap to hide)');
     const r0 = row(g, 'lab-row-btns'), sysBtn = {};
@@ -172,9 +218,9 @@ const animalBodyLab = {
     }
     function report() {
       const A = ANIMALS[kind];
-      const breathe = { frog: 'Lungs and skin', fish: 'Gills', bird: 'Lungs with air sacs', worm: 'Skin only' }[kind];
-      const heart = { frog: '3 chambers', fish: '2 chambers', bird: '4 chambers', worm: '5 pairs of arches' }[kind];
-      st.set([['Animal', A.name], ['Backbone', kind === 'worm' ? 'No (invertebrate)' : 'Yes (vertebrate)'], ['Breathes with', breathe], ['Heart', heart]]);
+      const breathe = { frog: 'Lungs and skin', fish: 'Gills', bird: 'Lungs with air sacs', worm: 'Skin only', rat: 'Lungs and a diaphragm', cow: 'Lungs and a diaphragm' }[kind];
+      const heart = { frog: '3 chambers', fish: '2 chambers', bird: '4 chambers', worm: '5 pairs of arches', rat: '4 chambers', cow: '4 chambers' }[kind];
+      st.set([['Animal', A.name], ['Backbone', kind === 'worm' ? 'No (invertebrate)' : 'Yes (vertebrate)'], ['Breathes with', breathe], ['Heart', heart], ['Real size', A.size]]);
       cv.redraw();
     }
     report();
