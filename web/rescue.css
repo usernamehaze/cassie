@@ -13,7 +13,7 @@ body { margin: 0; background: var(--page); color: var(--ink); font: 17px/1.55 va
 a { color: inherit; }
 main { width: min(720px, calc(100% - 32px)); margin: 0 auto; padding-bottom: var(--sp-7, 40px); }
 .rs-top { width: min(720px, calc(100% - 32px)); margin: 0 auto; display: flex; align-items: center; justify-content: space-between; padding: max(var(--sp-4, 16px), env(safe-area-inset-top)) 0 var(--sp-2, 8px); }
-.rs-brand { display: inline-flex; align-items: center; gap: var(--sp-2, 8px); font-weight: 700; font-size: 19px; text-decoration: none; }
+.rs-brand { display: inline-flex; align-items: center; min-height: 44px; gap: var(--sp-2, 8px); font-weight: 700; font-size: 19px; text-decoration: none; }
 .rs-brand img { border-radius: 8px; }
 .rs-open { font-weight: 600; font-size: 15px; text-decoration: none; border: 1px solid var(--line); border-radius: 999px; padding: var(--sp-3, 12px) var(--sp-4, 16px); min-height: var(--tap, 48px); display: inline-flex; align-items: center; gap: var(--sp-2, 8px); transition: transform .15s, background-color .15s; }
 .rs-open:hover { border-color: var(--ink); }
@@ -61,6 +61,7 @@ h1 { font-size: clamp(30px, 6vw, 44px); line-height: 1.1; margin: 0 0 var(--sp-3
 #rs-share-msg:empty { display: none; }
 .rs-other { margin: var(--sp-5, 24px) 0 0; text-align: center; color: var(--mute); font-size: 15px; }
 .rs-foot { width: min(720px, calc(100% - 32px)); margin: 0 auto; padding: var(--sp-5, 24px) 0 max(var(--sp-6, 32px), env(safe-area-inset-bottom)); display: flex; flex-wrap: wrap; gap: var(--sp-4, 16px); font-size: 14px; color: var(--mute); }
+.rs-foot a { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; } /* (v401: 44px to tap) */
 /* printing: only the plan, black on white, one day never split across pages */
 @media print {
   :root { --page: #fff; --card: #fff; --ink: #000; --mute: #333; --line: #bbb; }
