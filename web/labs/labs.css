@@ -1398,3 +1398,9 @@ html.lite .lf-ai * { animation: none !important; }
 .tl-pdf-empty .tl-file { margin-top: var(--sp-4, 16px); }
 .tl-pdf-page header .tl-file { margin-top: var(--sp-3, 12px); }
 .lab-view .lab-about > summary { min-height: 44px; display: flex; align-items: center; } /* (v383: 44px to tap with a mouse too) */
+/* (v400) Animal bodies 3D: the card for a tapped organ, like the one in Cassie's drawings */
+.an3-card { position: absolute; left: var(--sp-4, 16px); bottom: var(--sp-4, 16px); z-index: 3; max-width: min(340px, calc(100% - 32px)); padding: var(--sp-3, 12px) var(--sp-4, 16px); border-radius: 14px; border: 1px solid rgba(255, 255, 255, .18); background: rgba(10, 11, 16, .86); color: #f2f2f4; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); box-shadow: 0 6px 20px rgba(0, 0, 0, .4); }
+.an3-card[hidden] { display: none; }
+.an3-card strong { display: block; font-size: 1rem; }
+.an3-card p { margin: var(--sp-1, 4px) 0 var(--sp-3, 12px); font-size: .86rem; line-height: 1.45; color: rgba(242, 242, 244, .86); }
+.an3-card .lab-btn { min-height: 44px; }

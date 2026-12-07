@@ -395,7 +395,7 @@ async function animal3d(stage, onPick, { ANIMALS, PULL, calm }) {
       const anchor = new THREE.Object3D(); anchor.position.copy(mid); g.add(anchor); // (the name tag sits on the part's middle)
       const pick = () => onPick(p.id), open = () => g.visible;
       S.pickable(g, pick, open);
-      S.label(anchor, p.name, { className: 'small', onTap: pick, show: open });
+      S.label(anchor, p.name, { className: 'small', onTap: pick, show: () => open() && (!focusId || focusId === p.id) });
       return { p, g, mat };
     }
     root.userData.body = body;
@@ -419,6 +419,39 @@ async function animal3d(stage, onPick, { ANIMALS, PULL, calm }) {
     S.wake(1200);
   }
   let pull = 0, pullTo = 0, beatT = 0, sysOn = { dig: 1, air: 1, blood: 1, nerve: 1 };
+  // (v400) a tapped name tag or organ, as in Cassie's drawings: the camera moves in on it, the rest fades,
+  // and a card on the picture says what it does. Show all (or a tap on it again) puts everything back.
+  let focusId = null;
+  const card = document.createElement('div'); card.className = 'an3-card'; card.hidden = true; card.setAttribute('role', 'status');
+  stage.appendChild(card);
+  function fadeAll(id) {
+    parts.forEach((x) => {
+      const m = x.mat; if (!m.userData.o0) m.userData.o0 = { t: m.transparent, o: m.opacity, d: m.depthWrite };
+      const o = m.userData.o0, f = !!id && x.p.id !== id;
+      m.transparent = f || o.t; m.opacity = f ? 0.12 : o.o; m.depthWrite = f ? false : o.d; m.needsUpdate = true;
+    });
+  }
+  function unfocus(back) {
+    if (!focusId) return;
+    focusId = null; card.hidden = true; fadeAll(null);
+    parts.forEach((x) => x.mat.emissive.setHex(0x000000));
+    if (back) fit(true, pullTo > 0);
+    S.wake();
+  }
+  function focusOn(id) {
+    const x = parts.find((q) => q.p.id === id); if (!x || !x.g.visible) return;
+    focusId = id; fadeAll(id);
+    parts.forEach((q) => q.mat.emissive.setHex(q.p.id === id ? 0x331a00 : 0x000000));
+    const box = new THREE.Box3().setFromObject(x.g), mid = box.getCenter(new V()), sz = box.getSize(new V());
+    S.flyTo(mid, Math.max(sz.x, sz.y, sz.z) * 2.4 + 1.6, { dur: 0.8 });
+    card.replaceChildren();
+    const h = document.createElement('strong'); h.textContent = x.p.name;
+    const t = document.createElement('p'); t.textContent = x.p.fact || '';
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'lab-btn'; b.textContent = 'Show all';
+    b.addEventListener('click', () => unfocus(true));
+    card.append(h, t, b); card.hidden = false;
+    S.wake(1400);
+  }
   const vis = () => { parts.forEach((x) => { x.g.visible = !!sysOn[x.p.sys] && (see || pullTo > 0); }); S.wake(); };
   S.onFrame((dt) => {
     if (!root) return;
@@ -426,11 +459,11 @@ async function animal3d(stage, onPick, { ANIMALS, PULL, calm }) {
     if (beat && beat.g.visible && !calm()) { beatT += dt; const k = 1 + 0.08 * Math.max(0, Math.sin(beatT * 7)); beat.g.children.forEach((m) => { if (!m.userData.s0) m.userData.s0 = m.scale.clone(); m.scale.copy(m.userData.s0).multiplyScalar(k); }); }
   });
   return {
-    show(k) { if (k !== kind) build(k); },
-    systems(on) { sysOn = { ...on }; vis(); },
-    pullApart(v) { if (pullTo === (v ? 1 : 0)) return; pullTo = v ? 1 : 0; vis(); fit(true, !!v); S.wake(2500); },
-    skin(v) { see = !!v; skins.forEach(setSee); vis(); },
-    pick(id) { parts.forEach((x) => x.mat.emissive.setHex(x.p.id === id ? 0x553300 : 0x000000)); S.wake(); },
+    show(k) { if (k !== kind) { unfocus(false); build(k); } },
+    systems(on) { sysOn = { ...on }; vis(); if (focusId && !sysOn[(parts.find((x) => x.p.id === focusId) || { p: {} }).p.sys]) unfocus(true); },
+    pullApart(v) { if (pullTo === (v ? 1 : 0)) return; unfocus(false); pullTo = v ? 1 : 0; vis(); fit(true, !!v); S.wake(2500); },
+    skin(v) { see = !!v; skins.forEach(setSee); vis(); if (!see && pullTo === 0) unfocus(true); },
+    pick(id) { if (!id || id === focusId) unfocus(true); else focusOn(id); },
     destroy: () => S.destroy(),
   };
 }

@@ -262,7 +262,7 @@ function mammal(o) {
 }
 const MORE = {
   pig: mammal({ name: 'Pig', size: 'About 1.5 m long and 90 cm tall', skin: '#eebaa9',
-    F: { x0: -1.35, x1: 1.0, yc: 1.42, ry: 0.6, rz: 0.55, head: [1.58, 1.36], hr: 0.28, neck: [[2.05, 1.08], [1.7, 1.18], [1.3, 1.32]], ca: 1.3 },
+    F: { x0: -1.35, x1: 1.0, yc: 1.42, ry: 0.6, rz: 0.55, head: [1.58, 1.36], hr: 0.28, neck: [[1.95, 1.12], [1.7, 1.2], [1.3, 1.32]], ca: 1.3 },
     facts: { stomach: 'One simple stomach, like ours: pigs eat plants and meat, so their insides are a lot like a human’s.', heart: 'So like a human heart in size and shape that pig heart valves are used to repair human hearts.', brain: 'Pigs are clever: they can learn their names, solve puzzles and recognise themselves in a mirror.', lungs: 'Pigs cannot sweat much, so they pant and roll in mud to keep cool.', gullet: 'Pigs root with their strong, flat snout and eat almost anything.' } }),
   dog: mammal({ name: 'Dog', size: 'About 1 m long and 57 cm tall (a Labrador)', skin: '#c89650',
     F: { x0: -1.5, x1: 0.95, yc: 1.95, ry: 0.5, rz: 0.42, head: [1.78, 2.9], hr: 0.22, neck: [[2.3, 2.7], [1.7, 2.72], [1.3, 2.45], [0.95, 2.1]], ca: 0.5 },
