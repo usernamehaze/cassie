@@ -319,6 +319,8 @@
   const TEX_BIG = { int: '∫', iint: '∬', iiint: '∭', oint: '∮', sum: '∑', prod: '∏', bigcup: '⋃', bigcap: '⋂' };
   const TEX_FN = /^(sin|cos|tan|sec|csc|cot|arcsin|arccos|arctan|sinh|cosh|tanh|ln|log|exp|lim|max|min|det|gcd|lcm|deg|mod|arg|sup|inf|Pr|Var|Cov)$/;
   const TEX_LIMITS = /^(sum|prod|lim|max|min|bigcup|bigcap|sup|inf)$/;
+  const TEX_WORDS = /^(or|and|if|iff|then|else|otherwise|where|when|for|so|since|with|but|also|both|either|hence|thus|gives|because|is|are|not)$/i;
+  const wordM = (w) => `<mtext> ${xesc(w.trim())} </mtext>`;
   const CHALK = { blue: '#7cc4ff', orange: '#ffb066', green: '#8be28b', pink: '#ff8fc8', purple: '#c9a7ff', yellow: '#ffe27a', red: '#ff8a8a', teal: '#6fe0d0', gray: '#b7c0bb', grey: '#b7c0bb', white: '#f3f1ea' };
   const BB = { R: 'ℝ', N: 'ℕ', Z: 'ℤ', Q: 'ℚ', C: 'ℂ' };
   const xesc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -330,7 +332,12 @@
       if (c === '\\') { const m = /^\\([a-zA-Z]+|[^a-zA-Z])/.exec(s.slice(i)); if (!m) { i++; continue; } push({ k: 'cmd', v: m[1] }); i += m[0].length; continue; }
       if (/\s/.test(c)) { sp = true; i++; continue; }
       if (/[0-9.]/.test(c)) { const m = /^(?:\d+(?:\.\d+)?|\.\d+|\.)/.exec(s.slice(i)); push({ k: m[0] === '.' ? 'ch' : 'num', v: m[0] }); i += m[0].length; continue; }
-      if (/[a-zA-Z]/.test(c)) { push({ k: 'id', v: c }); i++; continue; }
+      if (/[a-zA-Z]/.test(c)) {
+        // (a plain word like "or" or "and" between the math is a word, with a space each side, not the letters o·r)
+        const w = /^[a-zA-Z]+/.exec(s.slice(i))[0];
+        if (w.length > 1 && TEX_WORDS.test(w)) { push({ k: 'word', v: w }); i += w.length; continue; }
+        push({ k: 'id', v: c }); i++; continue;
+      }
       push({ k: 'ch', v: c }); i++;
     }
     return t;
@@ -379,6 +386,7 @@
       try {
         if (t.k === 'num') { p++; return { m: `<mn>${xesc(t.v)}</mn>` }; }
         if (t.k === 'id') { p++; return { m: `<mi>${xesc(t.v)}</mi>` }; }
+        if (t.k === 'word') { p++; return { m: wordM(t.v) }; }
         if (t.k === 'ch') {
           p++;
           if (t.v === '{') { const r = seq((x) => isCh(x, '}')); p++; return { m: `<mrow>${r}</mrow>` }; }
@@ -399,7 +407,7 @@
         if (c === 'left') { const o = delim(T[p]); const inner = seq((x) => isCmd(x, 'right')); let cl = ''; if (isCmd(T[p], 'right')) { p++; cl = delim(T[p]); } return { m: `<mrow>${o ? mo(o, ' stretchy="true"') : ''}${inner}${cl ? mo(cl, ' stretchy="true"') : ''}</mrow>` }; }
         if (c === 'right') return { m: '' };
         if (/^(big|Big|bigg|Bigg)[lr]?$/.test(c)) { const o = delim(T[p]); return { m: o ? mo(o) : '' }; }
-        if (/^(text|textrm|textit|textbf|mbox|mathrm|operatorname|mathit|mathbf)$/.test(c)) { const w = raw().replace(/\\([a-zA-Z]+)/g, (m, n) => GREEK[n] || TEX_OPS[n] || n); return { m: c === 'mathrm' || c === 'operatorname' || c === 'mathbf' ? `<mi mathvariant="${c === 'mathbf' ? 'bold' : 'normal'}">${xesc(w)}</mi>` : `<mtext>${xesc(w).replace(/^ +| +$/g, (sp) => '\u00a0'.repeat(sp.length))}</mtext>` }; }
+        if (/^(text|textrm|textit|textbf|mbox|mathrm|operatorname|mathit|mathbf)$/.test(c)) { const w = raw().replace(/\\([a-zA-Z]+)/g, (m, n) => GREEK[n] || TEX_OPS[n] || n); if (/^(text|textrm|mbox)$/.test(c) && TEX_WORDS.test(w.trim())) return { m: wordM(w) }; /* (\text{or}: a space each side) */ return { m:c === 'mathrm' || c === 'operatorname' || c === 'mathbf' ? `<mi mathvariant="${c === 'mathbf' ? 'bold' : 'normal'}">${xesc(w)}</mi>` : `<mtext>${xesc(w).replace(/^ +| +$/g, (sp) => '\u00a0'.repeat(sp.length))}</mtext>` }; }
         if (c === 'mathbb') { const w = raw(); return { m: `<mi mathvariant="normal">${xesc(w.split('').map((ch) => BB[ch] || ch).join(''))}</mi>` }; }
         if (c === 'color' || c === 'textcolor' || c === 'hl') {
           const name = c === 'hl' ? 'yellow' : raw().trim().toLowerCase();
