@@ -202,6 +202,7 @@
   @media (pointer: fine) {
     .csk-tools { gap: var(--sp-1, 4px); }
     .csk-inks, .csk-sizes { display: inline-flex; gap: 0 !important; } /* (the colour dots sit inside their own 40px, so they need no gap) */
+    .csk-sizes { gap: var(--sp-1, 4px) !important; } /* (v401: the size buttons have a visible edge, so they keep apart) */
     .csk-btn { height: 40px; min-height: 40px; min-width: 40px; }
     .csk-size { width: 40px; height: 40px; min-height: 40px; min-width: 40px; }
     .csk-sw { width: 40px; height: 40px; min-height: 40px; min-width: 40px; padding: var(--sp-2, 8px); border: 0; background-clip: content-box; box-shadow: inset 0 0 0 6px #f6f5f2, inset 0 0 0 8px rgba(127,127,127,.35); }

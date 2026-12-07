@@ -1295,6 +1295,9 @@ html.lite .hub-say { animation: none; }
 .pf-field textarea { font: inherit; font-size: 1rem; padding: var(--sp-3, 12px) var(--sp-3, 12px); border-radius: 12px; border: 1px solid var(--border); background: var(--bg); color: var(--text); resize: vertical; }
 .pf-row { display: flex; gap: var(--sp-3, 12px); justify-content: flex-end; }
 .pf-row .pf-go { flex: 1; }
+/* (v401) Don't send sits beside Send report at the same size, as the quieter choice (it was full width and squeezed Send report) */
+.pf-row .pf-cancel { flex: 1; width: auto; margin: var(--sp-1, 4px) 0 0; border-radius: 14px; background: var(--border); color: var(--text); min-height: 44px; }
+.pf-row .pf-cancel:active { background: var(--border); filter: brightness(.95); }
 .report-row { margin: var(--sp-4, 16px) 0 var(--sp-1, 4px); } .report-row .btn { width: 100%; }
 
 /* ---------- sign in / sign up (Cassie accounts) ---------- */
@@ -2438,9 +2441,9 @@ html.fr-open, html.fr-open body { overflow: hidden; overscroll-behavior: none; }
 .save-offer-line { border: 1px solid var(--border); background: transparent; color: var(--text); }
 /* 4. The questions */
 .fr-ob { width: min(440px, 100%); min-height: min(640px, calc(var(--fr-h, 100dvh) - 24px - var(--safe-top) - var(--safe-bottom))); display: flex; flex-direction: column; gap: var(--sp-4, 16px); animation: frIn .35s ease both; }
-.fr-top { display: grid; grid-template-columns: 92px 1fr 92px; align-items: center; gap: var(--sp-2, 8px); }
+.fr-top { display: grid; grid-template-columns: 116px 1fr 116px; /* (v401: room for "Skip for now" on one line) */ align-items: center; gap: var(--sp-2, 8px); }
 .fr-back, .fr-skip { min-height: var(--tap, 48px); border: 0; background: none; color: var(--text); font: inherit; font-weight: 650; cursor: pointer; padding: 0 var(--sp-1, 4px); }
-.fr-back { justify-self: start; } .fr-skip { justify-self: end; grid-column: 3; color: var(--muted); font-weight: 600; text-align: right; line-height: 1.15; }
+.fr-back { justify-self: start; } .fr-skip { justify-self: end; grid-column: 3; color: var(--muted); font-weight: 600; text-align: right; line-height: 1.15; white-space: nowrap; }
 .fr-back[hidden] { display: block; visibility: hidden; }
 .fr-progress { display: flex; flex-direction: column; align-items: center; gap: var(--sp-2, 8px); }
 .fr-bar { width: 100%; height: 6px; border-radius: 99px; background: var(--border); overflow: hidden; }
@@ -4836,3 +4839,5 @@ html.lgm .lgp-scrolls.lgp-b::before, html.lgm .lgp-scrolls.lgp-a::after { displa
 
 /* (v389) a math solving board takes the chat's full width (a bubble shrinks to its words, which squeezed the board to a strip) */
 .bubble:has(.cbs) { width: 100%; }
+/* (v401) the shortcut address in Help: its words keep off the edge of its box */
+.share-link { padding: 2px var(--sp-1, 4px); border-radius: 6px; word-break: break-all; }

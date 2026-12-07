@@ -9950,7 +9950,7 @@ async function openExplore(cell, ret, system = null) {
   try {
     if (!exploreMod) {
       islandShow('reading', 'Opening the 3D cell…');
-      exploreMod = await import('./explore/cell3d.js?v=400');
+      exploreMod = await import('./explore/cell3d.js?v=401');
       islandRest();
     }
     if (!exploreMod.supported()) {
@@ -10010,7 +10010,7 @@ async function openLabs(lab, more = {}) {
   try {
     if (!labsMod) {
       islandShow('reading', 'Opening Learn…');
-      labsMod = await import('./labs/labs.js?v=400');
+      labsMod = await import('./labs/labs.js?v=401');
       islandRest();
     }
     labsMod.open({
@@ -12135,7 +12135,7 @@ function frWelcome(next) {
   </section>`;
   frMascot(el.querySelector('.fr-bot'));
   fr3dFetch(); // (ready for the Get started screen)
-  setTimeout(next, reduceMotion() ? 900 : 1600);
+  setTimeout(next, reduceMotion() ? 500 : 800); // (v401: was 1.6 s; long enough to read her name, no longer a wait)
 }
 // 2. Intro: one illustrated card and a big Get started
 function frIntro() {
@@ -13147,7 +13147,7 @@ function openAuth({ first = false, mode = 'signin', returned = null } = {}) {
   const page = document.createElement('div');
   page.className = 'auth-page';
   const still = authStill();
-  const wait = still || returned ? 0 : authIntro(page);
+  const wait = still || returned || first ? 0 : authIntro(page); // (v401: not in first-time setup: the welcome already showed her name, so the form is ready at once)
   page.insertAdjacentHTML('beforeend', `
     <div class="auth-brand"><svg viewBox="40 40 420 420" aria-hidden="true">${CASSIE_MARK}</svg>Cassie</div>
     <div class="auth-right">
