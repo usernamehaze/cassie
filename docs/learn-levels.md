@@ -15,6 +15,10 @@ Sources:
 
 | Lab | Subject | Levels | Where it is taught |
 | --- | --- | --- | --- |
+| Animal bodies 3D | biology | Grade school, High school | Grade 4 to 6 Science, animals' body parts and what they do (MATATAG); Grade 8 Science, organ systems; SHS General Biology 2 (STEM), animal organ systems compared [uncertain: exact grade school grade] |
+| Animal life cycles | biology | Grade school | Grade 3 to 5 Science, life cycles of animals, metamorphosis of frogs and insects (MATATAG) [uncertain: exact grade] |
+| Classify animals | biology | Grade school, High school | Grade 4 to 6 Science, vertebrates and invertebrates and their groups (MATATAG); Grade 7 Science, biodiversity and classification [uncertain: exact grade] |
+| Compare hearts | biology | High school, College | Grade 9 Science, the circulatory system (DepEd K to 12); SHS General Biology 2 (STEM), circulation and gas exchange across animals; college zoology and comparative anatomy |
 | Build a cell | biology | High school, LET and after graduation | Grade 7 Science, cells and cell division (MATATAG); LET General Education, Science |
 | Cells 3D: animal & plant | biology | High school, College | Grade 7 Science; SHS General Biology 1 (STEM); college biology |
 | DNA to protein | biology | High school, College | Grade 10 Science, DNA, RNA and protein synthesis (DepEd K to 12); SHS General Biology 2 (STEM); college biology and genetics [uncertain: the MATATAG grade] |
