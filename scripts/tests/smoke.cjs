@@ -3419,13 +3419,19 @@ test('v382 a math problem is solved on Cassie\'s board: real notation, steps wri
       const step = d2.querySelector('.cbs-step'); step.click();
       const ask = step.querySelector('.cbs-ask'); if (ask) ask.click();
       window.CassieBoard.onAsk = old; d2.remove();
-      return { n: boards.length, steps: b0.querySelectorAll('.cbs-step').length, answer: !!b0.querySelector('.cbs-answer math'), check: (b0.querySelector('.cbs-check') || {}).textContent || '', leftover, frac, integral, orText, asked, prompt: buildSystemPrompt({ tutor: true }) };
+      // (v392) words written straight into the math, with or without \text, keep a space each side
+      const flat = (src) => { const x = document.createElement('div'); x.innerHTML = window.CassieBoard.texToMathML(src, true); return x.textContent.replace(/ /g, ' ').replace(/\s+/g, ' ').trim(); };
+      const words = ['x = 5 or x = 3', String.raw`x = 5 \text{or} x = 3`, String.raw`x = 2 \quad\text{or}\quad x = 3`, 'x^2 + 2xy = 15 and x + y = 4', '(5, -1) or (3, 1)'].map(flat);
+      const vars = (() => { const x = document.createElement('div'); x.innerHTML = window.CassieBoard.texToMathML('ax + by = c', true); return [...x.querySelectorAll('mi')].map((m) => m.textContent).join(''); })();
+      return { words, vars, n: boards.length, steps: b0.querySelectorAll('.cbs-step').length, answer: !!b0.querySelector('.cbs-answer math'), check: (b0.querySelector('.cbs-check') || {}).textContent || '', leftover, frac, integral, orText, asked, prompt: buildSystemPrompt({ tutor: true }) };
     });
     expect(r.n === 2, 'two problems, two boards: ' + r.n);
     expect(r.steps === 2 && r.answer, 'steps and the answer are on the board');
     expect(/Check/.test(r.check), 'the answer is checked: ' + r.check);
     expect(!r.leftover.length && r.frac && r.integral, 'LaTeX becomes real notation (single backslashes too): ' + r.leftover.join(' | '));
     expect(r.orText.includes(' or '), 'words in the math keep their spaces: ' + JSON.stringify(r.orText));
+    expect(/5 or x/.test(r.words[0]) && /5 or x/.test(r.words[1]) && /2 or x/.test(r.words[2]) && /15 and x/.test(r.words[3]) && /\) or \(/.test(r.words[4]), 'a bare "or"/"and", or \\text{or}, is a word with a space each side, not the letters o r: ' + JSON.stringify(r.words));
+    expect(r.vars === 'axbyc', 'single letters are still variables: ' + r.vars);
     expect(/^Explain step 1 /.test(r.asked), 'a step can be asked about: ' + r.asked);
     expect(/"type":"solve"/.test(r.prompt) && /EVERY MATH PROBLEM/.test(r.prompt), 'Cassie is told to solve math on the board');
   } finally { await ctx.close(); }
