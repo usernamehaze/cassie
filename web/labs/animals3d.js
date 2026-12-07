@@ -3,7 +3,10 @@
    Loaded only when the browser can draw 3D. Everything is built here: no model files. */
 import { stage3d, paintTexture, noise2 } from './three-kit.js';
 
-let roomP = null;
+let roomP = null, gltfP = null;
+const gltf = () => gltfP || (gltfP = Promise.all([import('../explore/GLTFLoader.js'), import('../explore/meshopt_decoder.module.js').catch(() => null)]).then(([g, m]) => { const L = new g.GLTFLoader(); if (m) L.setMeshoptDecoder(m.MeshoptDecoder); return L; }).catch((e) => { gltfP = null; throw e; }));
+const models = new Map(); // kind -> the loaded model (Blender made, scripts/blender/animals.py)
+const model = (k) => models.get(k) || models.set(k, gltf().then((L) => L.loadAsync(new URL(`../models/animal-${k}.glb`, import.meta.url).href)).catch((e) => { models.delete(k); throw e; })).get(k);
 const room = () => roomP || (roomP = import('../explore/RoomEnvironment.js').then((m) => m.RoomEnvironment).catch((e) => { roomP = null; throw e; }));
 
 const mix = (a, b, t) => a + (b - a) * t;
@@ -306,8 +309,9 @@ async function animal3d(stage, onPick, { ANIMALS, PULL, calm }) {
       blobs.forEach((b) => { const h = new THREE.Group(); h.position.copy(v3(b.c)); h.scale.copy(v3(b.s)); h.rotation.z = -0.45; h.add(new THREE.Mesh(heartGeo, mat)); h.add(mesh(SPH, mat, [-0.1, 0.72, 0.42], [0.42, 0.36, 0.4]), mesh(SPH, mat, [-0.1, 0.72, -0.42], [0.42, 0.36, 0.4])); g.add(h); });
     } else if (p.id === 'gills') {
       const fil = new THREE.CylinderGeometry(0.004, 0.013, 1, 5);
-      [1, -1].forEach((s) => [0, 1, 2, 3].forEach((i) => {
-        const x = 1.5 - 0.11 * i, arch = new THREE.CatmullRomCurve3([[x + 0.03, 0.14, 0.18 * s], [x - 0.02, 0.45, 0.28 * s], [x + 0.03, 0.77, 0.18 * s]].map(v3));
+      const [x0, dx, na, y0, y1, zi, zo] = p.arches || [1.5, -0.11, 4, 0.14, 0.77, 0.18, 0.28];
+      [1, -1].forEach((s) => Array.from({ length: na }, (_, i) => i).forEach((i) => {
+        const x = x0 + dx * i, arch = new THREE.CatmullRomCurve3([[x + 0.03, y0, zi * s], [x - 0.02, (y0 + y1) / 2, zo * s], [x + 0.03, y1, zi * s]].map(v3));
         g.add(new THREE.Mesh(new THREE.TubeGeometry(arch, 20, 0.018, 6, false), mat));
         for (let k = 0; k <= 16; k++) { const P = arch.getPoint(k / 16), d = new V(-0.17, 0, 0.03 * s).normalize(), m = new THREE.Mesh(fil, mat); m.scale.y = 0.15 + 0.05 * Math.sin((k / 16) * Math.PI); m.position.copy(P).addScaledVector(d, m.scale.y / 2); m.quaternion.setFromUnitVectors(new V(0, -1, 0), d); g.add(m); }
       }));
@@ -318,8 +322,53 @@ async function animal3d(stage, onPick, { ANIMALS, PULL, calm }) {
     return g;
   }
 
+  /* ---------- the Blender made outsides: their materials made see-through, with fine detail ---------- */
+  const details = {};
+  function detail(k) {
+    const type = { rat: 'fur', cow: 'fur', horse: 'fur', fish: 'scales', snake: 'scales', shark: 'fine', bird: 'feather', frog: 'warts', worm: 'fine' }[k] || 'fine';
+    if (details[type]) return details[type];
+    const n = noise2(17), W = 256;
+    const t = tex(W, W, (ctx, w, h) => {
+      const img = ctx.createImageData(w, h);
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+        let g;
+        if (type === 'fur') g = 0.5 + 0.5 * Math.sin((x / w) * Math.PI * 2 * 40 + 6 * n(x / 30, y / 6, 3)) * n(x / 8, y / 40, 2);
+        else if (type === 'scales') { const r = 16, row = Math.floor(y / (r * 0.75)), cx = ((x + (row % 2) * r / 2) % r) - r / 2, cy = (y % (r * 0.75)) - r * 0.2; g = Math.max(0, 1 - Math.hypot(cx, cy) / (r * 0.62)); }
+        else if (type === 'warts') g = Math.max(0, n(x / 9, y / 9, 2) - 0.45) * 3;
+        else if (type === 'feather') g = 0.5 + 0.5 * Math.sin((x / w) * Math.PI * 2 * 24 + 3 * n(x / 20, y / 20, 2));
+        else g = n(x / 6, y / 6, 3);
+        const k4 = (y * w + x) * 4; img.data[k4] = img.data[k4 + 1] = img.data[k4 + 2] = Math.max(0, Math.min(255, g * 255)); img.data[k4 + 3] = 255;
+      }
+      ctx.putImageData(img, 0, 0);
+    }, true);
+    t.colorSpace = THREE.NoColorSpace;
+    const size = { fur: 0.12, scales: 0.12, fine: 0.2, feather: 0.25, warts: 0.35 }[type]; // (texture width in model units)
+    t.repeat.set(1 / size, 1 / size);
+    return (details[type] = { t, scale: { fur: 0.6, scales: 1.2, fine: 0.5, feather: 0.6, warts: 1.5 }[type] });
+  }
+  function dress(k, scene3) {
+    const D = detail(k), out = scene3.clone(true);
+    out.traverse((o) => {
+      if (!o.isMesh) return;
+      const m = o.material, nm = (m.name || '').toLowerCase();
+      const base = { vertexColors: !!o.geometry.attributes.color, roughness: m.roughness ?? 0.6, sheen: m.sheen || 0, sheenRoughness: 0.5, sheenColor: m.sheenColor ? m.sheenColor.clone() : new THREE.Color(0xffffff) };
+      if (nm.startsWith('skin')) o.material = skinMat({ ...base, bumpMap: D.t, bumpScale: D.scale }, m.clearcoat || 0);
+      else if (nm.startsWith('fin')) o.material = skinMat({ ...base, side: THREE.DoubleSide }, m.clearcoat || 0);
+      else keep(m);
+    });
+    return out;
+  }
+
   let shadow = null;
   const pv = (sys) => PULL[sys].map((q) => q * (ANIMALS[kind].pull || 1)); // (bigger animals pull further apart)
+  // a soft shadow on the ground under the animal
+  function ground(body) {
+    const bb = new THREE.Box3().setFromObject(body), sz = bb.getSize(new V()), c = bb.getCenter(new V());
+    if (shadow) shadow.parent?.remove(shadow);
+    shadow = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), keep(new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false })));
+    shadow.rotation.x = -Math.PI / 2; shadow.position.set(c.x, bb.min.y - 0.01, c.z); shadow.scale.set(sz.x * 1.15, Math.max(sz.z, 1) * 1.5, 1); root.add(shadow);
+    shadow.visible = pull < 0.5;
+  }
   function build(k) {
     kind = k;
     if (root) { scene.remove(root); root.traverse((o) => { if (o.geometry && o.geometry !== SPH && o.geometry !== heartGeo) o.geometry.dispose(); }); }
@@ -328,7 +377,9 @@ async function animal3d(stage, onPick, { ANIMALS, PULL, calm }) {
     const A = ANIMALS[k];
     root = new THREE.Group(); scene.add(root);
     const body = new THREE.Group(); root.add(body);
-    SHELL[k](body);
+    const mine = root;
+    model(k).then((g) => { if (root !== mine) return; body.add(dress(k, g.scene)); ground(body); vis(); fit(true, pullTo > 0); })
+      .catch(() => { if (root !== mine || !SHELL[k]) return; SHELL[k](body); ground(body); vis(); fit(true, pullTo > 0); }); // (drawn here if the model can't load)
     parts = A.parts.map((p) => {
       if (p.id === 'skin') { // (the worm's breathing skin is its own skin: a glow over it)
         const m = keep(new THREE.MeshPhysicalMaterial({ color: p.col, transparent: true, opacity: 0.12, depthWrite: false, roughness: 0.3, emissive: 0x000000 }));
@@ -348,11 +399,6 @@ async function animal3d(stage, onPick, { ANIMALS, PULL, calm }) {
       return { p, g, mat };
     }
     root.userData.body = body;
-    // a soft shadow on the ground under the animal
-    const bb = new THREE.Box3().setFromObject(body), sz = bb.getSize(new V()), c = bb.getCenter(new V());
-    if (shadow) scene.remove(shadow);
-    shadow = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), keep(new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false })));
-    shadow.rotation.x = -Math.PI / 2; shadow.position.set(c.x, bb.min.y - 0.01, c.z); shadow.scale.set(sz.x * 1.15, sz.z * 1.5, 1); root.add(shadow);
     beat = parts.find((x) => /heart/.test(x.p.id));
     pull = 0; pullTo = 0; // (a new animal starts put together; pullApart() below pulls it again if asked)
     fit(!!kindBefore); // (a fly, so it also replaces a camera move still under way)
