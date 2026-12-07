@@ -444,10 +444,31 @@
     return `<math${display ? ' display="block"' : ''}>${body}</math>`;
   }
   // a line of words with $…$ math inside it
+  // (a note can carry math with no $…$ round it, like "\int 2x e^x dx": runs of words that are plainly math are drawn as math, the rest stays words)
+  const MATH_CORE = /\\[a-zA-Z]+|\\[,;!]|[\^_]|[=<>]|\d[a-zA-Z]/;
+  const NOT_MATH = /^(a|an|is|in|of|to|by|on|at|as|or|if|it|be|so|we|us|up|do|no|and|the|I|A)$/;
+  const mathy = (w) => MATH_CORE.test(w) || /^[-+*/×÷−()[\]{}|,.\d]+$/.test(w) || (/^[a-zA-Z]{1,2}$/.test(w) && !NOT_MATH.test(w));
+  function bareMath(node, text) {
+    const words = text.split(/(\s+)/);
+    let i = 0;
+    const put = (s) => { if (s) node.appendChild(document.createTextNode(s)); };
+    while (i < words.length) {
+      if (!/\S/.test(words[i]) || !mathy(words[i])) { put(words[i]); i++; continue; }
+      let j = i, core = false;
+      while (j < words.length && (!/\S/.test(words[j]) || mathy(words[j]))) { if (/\S/.test(words[j]) && MATH_CORE.test(words[j])) core = true; j++; }
+      while (j > i && !/\S/.test(words[j - 1])) j--;
+      let run = words.slice(i, j).join('');
+      if (!core) { put(run); i = j; continue; }
+      const tail = /[.,;:!?]+$/.exec(run); if (tail) run = run.slice(0, -tail[0].length);
+      const sp = el('span', 'cbs-im'); sp.innerHTML = texToMathML(run, false); node.appendChild(sp);
+      put(tail && tail[0]); i = j;
+    }
+  }
   function wordsWithMath(node, text) {
-    String(text || '').split(/(\$[^$]+\$)/).forEach((part) => {
+    String(text || '').split(/(\$[^$]+\$|\\\(.+?\\\))/).forEach((part) => {
       if (/^\$[^$]+\$$/.test(part)) { const sp = el('span', 'cbs-im'); sp.innerHTML = texToMathML(part.slice(1, -1), false); node.appendChild(sp); }
-      else if (part) node.appendChild(document.createTextNode(part.replace(/\\\(|\\\)/g, '')));
+      else if (/^\\\(.+\\\)$/.test(part)) { const sp = el('span', 'cbs-im'); sp.innerHTML = texToMathML(part.slice(2, -2), false); node.appendChild(sp); }
+      else if (part) bareMath(node, part);
     });
   }
   function solveCss(node) {
@@ -691,5 +712,5 @@
     return { clean, boards };
   }
 
-  window.CassieBoard = { texToMathML, renderInto, extract, compile, normalize, parseSpec, looksLikeBoard, findEquation, graphSpec, autoRange };
+  window.CassieBoard = { texToMathML, wordsWithMath, renderInto, extract, compile, normalize, parseSpec, looksLikeBoard, findEquation, graphSpec, autoRange };
 })();
