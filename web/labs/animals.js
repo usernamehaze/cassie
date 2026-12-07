@@ -3,7 +3,7 @@
    animal life cycles (complete and incomplete metamorphosis) and the hearts of fish, frogs, reptiles,
    birds and mammals with their blood going round. Everything is drawn here: no picture files. */
 import { INK, DIM, FAINT, C, el, esc, canvas, group, seg, button, row, stats, dot, text, clock, rng, shuffle } from './kit.js';
-import { stage3d, webglOk } from './three-kit.js';
+import { webglOk } from './three-kit.js';
 
 const calm = () => document.documentElement.classList.contains('lite') || !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 const note = (host) => { const n = el('div', 'lab-note'); host.appendChild(n); return n; };
@@ -98,76 +98,6 @@ const ANIMALS = {
 // where an animal's parts are, flat (for the side view and its taps)
 export function animalParts(kind) { return ANIMALS[kind].parts.map((p) => ({ id: p.id, name: p.name, sys: p.sys })); }
 
-async function animal3d(stage, onPick) {
-  const S = await stage3d(stage, { background: 0x0b0d12, fov: 40 });
-  const { THREE, scene, camera, controls } = S;
-  scene.add(new THREE.HemisphereLight(0xe8f0ff, 0x2a2420, 1.5));
-  const key = new THREE.DirectionalLight(0xffffff, 2.2); key.position.set(3, 5, 4); scene.add(key);
-  const rim = new THREE.DirectionalLight(0x9fc4ff, 0.8); rim.position.set(-4, 2, -3); scene.add(rim);
-  const v3 = (p) => new THREE.Vector3(p[0], p[1], p[2]);
-  const sphere = new THREE.SphereGeometry(1, 32, 20);
-  let root = null, parts = [], beat = null, kind = '', picked = '', kindBefore = '';
-  const tube = (pts, r, mat) => new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(v3)), Math.max(24, pts.length * 10), r, 12, false), mat);
-  const blob = (b, mat) => { const m = new THREE.Mesh(sphere, mat); m.position.copy(v3(b.c)); m.scale.copy(v3(b.s)); return m; };
-  function build(k) {
-    kind = k;
-    if (root) { scene.remove(root); root.traverse((o) => { if (o.geometry && o.geometry !== sphere) o.geometry.dispose(); }); }
-    S.clearLabels();
-    const A = ANIMALS[k];
-    root = new THREE.Group(); scene.add(root);
-    const skin = new THREE.MeshStandardMaterial({ color: A.skin, roughness: 0.6, transparent: true, opacity: 0.2, depthWrite: false, side: THREE.DoubleSide });
-    const body = new THREE.Group(); root.add(body);
-    A.body.forEach((b) => body.add(blob(b, skin)));
-    (A.limbs || []).forEach((l, i) => body.add(tube(l, Array.isArray(A.limbR) ? A.limbR[i] : A.limbR, skin)));
-    if (A.bodyTube) { body.add(tube(A.bodyTube, A.bodyR, skin)); if (A.rings) for (let x = -2.8; x <= 2.8; x += 0.2) { const ring = new THREE.Mesh(new THREE.TorusGeometry(A.bodyR + 0.005, 0.008, 6, 24), new THREE.MeshBasicMaterial({ color: 0x8a5050, transparent: true, opacity: 0.35 })); ring.rotation.y = Math.PI / 2; ring.position.set(x, 0.31, 0); body.add(ring); } }
-    parts = A.parts.map((p) => {
-      const mat = new THREE.MeshStandardMaterial({ color: p.col, roughness: 0.5, emissive: 0x000000, transparent: !!p.see, opacity: p.see || 1, depthWrite: !p.see });
-      const g = new THREE.Group(); g.userData.id = p.id;
-      (p.blobs || []).forEach((b) => g.add(blob(b, mat)));
-      if (p.tube) g.add(tube(p.tube, p.r, mat));
-      root.add(g);
-      const box = new THREE.Box3().setFromObject(g), mid = box.getCenter(new THREE.Vector3());
-      const anchor = new THREE.Object3D(); anchor.position.copy(mid); g.add(anchor); // (the name tag sits on the part's middle)
-      const pick = () => onPick(p.id);
-      S.pickable(g, pick, () => g.visible);
-      S.label(anchor, p.name, { className: 'small', onTap: pick, show: () => g.visible });
-      return { p, g, mat, home: new THREE.Vector3() };
-    });
-    body.userData.body = true; root.userData.body = body;
-    beat = parts.find((x) => /heart/.test(x.p.id));
-    pull = 0; pullTo = 0; // (a new animal starts put together; pullApart() below pulls it again if asked)
-    fit(!!kindBefore); // (a fly, so it also replaces a camera move still under way)
-    kindBefore = k;
-  }
-  // frame everything that shows (the whole animal, or its systems pulled apart), from the front and a little above
-  function fit(fly, pulledOut) {
-    const box = new THREE.Box3();
-    parts.forEach((x) => { if (x.g.visible) { const b = new THREE.Box3().setFromObject(x.g); if (pulledOut) b.translate(new THREE.Vector3(...PULL[x.p.sys]).sub(x.g.position)); box.union(b); } });
-    if (!pulledOut) box.union(new THREE.Box3().setFromObject(root.userData.body));
-    if (box.isEmpty()) return;
-    const mid = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3());
-    const vf = (camera.fov * Math.PI) / 360, hf = Math.atan(Math.tan(vf) * camera.aspect);
-    const dist = Math.max((size.x * 0.55) / Math.tan(hf), (size.y * 0.62) / Math.tan(vf)) + size.z * 0.6;
-    const dir = new THREE.Vector3(0.3, 0.45, 1).normalize();
-    if (fly) S.flyTo(mid, dist, { dir, dur: 0.9 });
-    else { controls.target.copy(mid); camera.position.copy(mid).add(dir.multiplyScalar(dist)); controls.update(); }
-    S.wake(1200);
-  }
-  let pull = 0, pullTo = 0, beatT = 0;
-  S.onFrame((dt) => {
-    if (!root) return;
-    if (pull !== pullTo) { pull = calm() ? pullTo : pull + Math.sign(pullTo - pull) * Math.min(Math.abs(pullTo - pull), dt * 1.6); parts.forEach((x) => { const o = PULL[x.p.sys]; x.g.position.set(o[0] * pull, o[1] * pull, o[2] * pull); }); root.userData.body.visible = pull < 0.5; }
-    if (beat && beat.g.visible && !calm()) { beatT += dt; const k = 1 + 0.08 * Math.max(0, Math.sin(beatT * 7)); beat.g.children.forEach((m) => { if (!m.userData.s0) m.userData.s0 = m.scale.clone(); m.scale.copy(m.userData.s0).multiplyScalar(k); }); }
-  });
-  return {
-    show(k) { if (k !== kind) build(k); },
-    systems(on) { parts.forEach((x) => { x.g.visible = !!on[x.p.sys]; }); S.wake(); },
-    pullApart(v) { if (pullTo === (v ? 1 : 0)) return; pullTo = v ? 1 : 0; fit(true, !!v); S.wake(2500); },
-    pick(id) { picked = id; parts.forEach((x) => x.mat.emissive.setHex(x.p.id === id ? 0x553300 : 0x000000)); S.wake(); },
-    destroy: () => S.destroy(),
-  };
-}
-
 const animalBodyLab = {
   id: 'animal-body', name: 'Animal bodies 3D', subject: 'biology', levels: ['elem', 'hs'], three: true,
   topic: 'animal organ systems compared: digestion, breathing, circulation and nerves in a frog, a fish, a bird and an earthworm; vertebrates and invertebrates',
@@ -178,7 +108,7 @@ const animalBodyLab = {
   hints: ['Pick Frog, then tap the heart (under Heart and blood). The name says how many chambers.', 'Pick Fish and look under Breathing: the red, feathery parts behind the head.', 'Pick Bird and tap the pale blue balloons under Breathing.'],
   about: 'The models are simplified: each organ is in roughly its real place and size, so you can compare animals, not count every part. Real animals have more organs (the spleen, the pancreas, the reproductive organs) and more blood vessels than shown.\nThe frog, the fish and the bird are vertebrates, with a backbone and a spinal cord. The earthworm is an invertebrate: its nerve cord runs along its belly.\nBreathing is done four different ways here: gills (fish), simple lungs plus the skin (frog), lungs with air sacs (bird) and the skin alone (earthworm).',
   mount({ stage, panel, api }) {
-    let kind = 'frog', pulled = false, picked = '', R3 = null, dead = false;
+    let kind = 'frog', pulled = false, picked = '', R3 = null, dead = false, seeIn = true;
     const on = { dig: 1, air: 1, blood: 1, nerve: 1 };
     const scale = { s: 1, ox: 0, oy: 0 };
     // the flat side view (also what shows until the 3D is ready, and where 3D can't show)
@@ -218,9 +148,10 @@ const animalBodyLab = {
       return best;
     }
     cv.c.addEventListener('click', (e) => { if (R3) return; const r = cv.c.getBoundingClientRect(), id = hitFlat(e.clientX - r.left, e.clientY - r.top); if (id) pick(id); });
-    if (webglOk()) animal3d(stage, (id) => pick(id)).then((r) => { if (dead) { r.destroy(); return; } R3 = r; cv.c.style.display = 'none'; R3.show(kind); R3.systems(on); R3.pullApart(pulled); }).catch(() => { /* the side view stays */ });
+    if (webglOk()) import('./animals3d.js').then((m) => m.animal3d(stage, (id) => pick(id), { ANIMALS, PULL, calm })).then((r) => { if (dead) { r.destroy(); return; } R3 = r; cv.c.style.display = 'none'; R3.skin(seeIn); R3.show(kind); R3.systems(on); R3.pullApart(pulled); }).catch(() => { /* the side view stays */ });
 
     seg(group(panel, 'Animal'), { options: [['frog', 'Frog'], ['fish', 'Fish'], ['bird', 'Bird'], ['worm', 'Earthworm']], value: kind, onChange: (v) => { kind = v; picked = ''; info.innerHTML = ''; if (R3) { R3.show(kind); R3.systems(on); R3.pullApart(pulled); } report(); } });
+    seg(group(panel, 'Skin'), { options: [['see', 'See inside'], ['on', 'Skin on']], value: 'see', onChange: (v) => { seeIn = v === 'see'; if (R3) R3.skin(seeIn); } });
     const g = group(panel, 'Show (tap to hide)');
     const r0 = row(g, 'lab-row-btns'), sysBtn = {};
     Object.entries(SYS).forEach(([k, [name]]) => { const b = button(r0, name, () => { on[k] = on[k] ? 0 : 1; b.setAttribute('aria-pressed', String(!!on[k])); b.textContent = on[k] ? name : `${name}: hidden`; if (R3) R3.systems(on); report(); }); b.setAttribute('aria-pressed', 'true'); b.dataset.sys = k; sysBtn[k] = b; });
