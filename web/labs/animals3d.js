@@ -220,6 +220,58 @@ async function animal3d(stage, onPick, { ANIMALS, PULL, calm }) {
       const tailSkin = skinMat({ map: tailMap, roughness: 0.8, side: THREE.DoubleSide }, 0);
       [-0.32, -0.16, 0, 0.16, 0.32].forEach((a, i) => { const f = new THREE.Mesh(sheet([[0, 0.06], [0.5, 0.08], [0.95, 0.05], [1.0, 0], [0.95, -0.05], [0.5, -0.08], [0, -0.06]]), tailSkin); f.rotation.set(-Math.PI / 2, 0, 0); const p = new THREE.Group(); p.add(f); p.position.set(-0.85, 1.02 + i * 0.004, 0); p.rotation.set(0, Math.PI + a, 0.12); G.add(p); });
     },
+    rat(G) {
+      const secs = [[-1.62, 0.55, 0.03, 0.03], [-1.5, 0.56, 0.38, 0.4], [-1.1, 0.6, 0.55, 0.6], [-0.4, 0.62, 0.56, 0.6], [0.4, 0.62, 0.5, 0.52], [1.0, 0.66, 0.38, 0.38], [1.45, 0.72, 0.3, 0.3], [1.85, 0.66, 0.2, 0.2], [2.15, 0.6, 0.09, 0.09], [2.26, 0.58, 0.02, 0.02]];
+      const n = noise2(6), n2 = noise2(8);
+      const map = paintSkin(1024, 256, (u, v, back) => { const c = mixC([206, 196, 182], [112, 100, 90], smooth(0.3, 0.6, back)); const f = 0.78 + 0.3 * n2(u * 30, v * 120, 2) + 0.14 * n(u * 20, v * 8); return c.map((q) => q * f); });
+      const skin = skinMat({ map, roughness: 0.9, sheen: 0.8, sheenRoughness: 0.5, sheenColor: new THREE.Color('#b8aa98') }, 0);
+      const pink = skinMat({ color: '#dca29a', roughness: 0.55 }, 0.3);
+      const furLeg = skinMat({ color: '#8f8276', roughness: 0.9, sheen: 0.7, sheenRoughness: 0.5, sheenColor: new THREE.Color('#c8baa8') }, 0);
+      const tailMap = tex(512, 16, (ctx, w, h) => { ctx.fillStyle = '#c9a49a'; ctx.fillRect(0, 0, w, h); ctx.fillStyle = 'rgba(90,60,55,.35)'; for (let x = 0; x < w; x += 6) ctx.fillRect(x, 0, 1.5, h); });
+      const tailM = skinMat({ map: tailMap, roughness: 0.6 }, 0.2);
+      G.add(new THREE.Mesh(loft(THREE, secs, { belly: 0.15 }), skin));
+      G.add(limb([[-1.55, 0.5, 0], [-2.3, 0.3, 0.15], [-2.9, 0.14, 0.6], [-3.25, 0.08, 1.2], [-3.3, 0.06, 1.8]], 0.08, 0.015, tailM, 48));
+      G.add(mesh(SPH, solid('#d98e8e', { roughness: 0.35, clearcoat: 0.8 }), [2.25, 0.6, 0], [0.05, 0.04, 0.05])); // nose
+      [1, -1].forEach((s) => {
+        const Z = (p) => [p[0], p[1], p[2] * s];
+        G.add(limb([[-1.0, 0.42, 0.42], [-0.78, 0.16, 0.5], [-1.02, 0.03, 0.5]].map(Z), 0.17, 0.07, furLeg));
+        G.add(limb([[-1.02, 0.03, 0.5], [-0.62, -0.01, 0.52]].map(Z), 0.05, 0.035, pink));
+        [-0.6, -0.3, 0, 0.3, 0.6].forEach((a) => G.add(limb([[-0.62, -0.01, 0.52], [-0.62 + Math.cos(a) * 0.12, -0.02, 0.52 + Math.sin(a) * 0.12]].map(Z), 0.022, 0.014, pink, 4)));
+        G.add(limb([[0.75, 0.32, 0.3], [0.85, 0.08, 0.36], [0.98, 0.02, 0.36]].map(Z), 0.11, 0.05, furLeg));
+        G.add(limb([[0.98, 0.02, 0.36], [1.1, 0.0, 0.37]].map(Z), 0.04, 0.03, pink));
+        [-0.5, -0.15, 0.2, 0.55].forEach((a) => G.add(limb([[1.1, 0.0, 0.37], [1.1 + Math.cos(a) * 0.09, -0.01, 0.37 + Math.sin(a) * 0.09]].map(Z), 0.018, 0.012, pink, 4)));
+        const ear = mesh(SPH, solid('#c79a92', { roughness: 0.6, sheen: 0.5, sheenColor: new THREE.Color('#ffffff') }), Z([1.38, 1.02, 0.2]), [0.04, 0.17, 0.15]); ear.rotation.y = -s * 0.5; ear.rotation.x = s * 0.25; G.add(ear);
+        G.add(eye(Z([1.72, 0.8, surfZ(secs, 1.72, 0.8) - 0.012]), 0.055, Z([0.35, 0.2, 1]), '#0a0606', [0.7, 0.7]));
+        const wm = solid('#f2eee8', { roughness: 0.4 });
+        [[0.25, 0.1], [0.12, 0.05], [0, 0], [-0.12, -0.04], [-0.25, -0.08]].forEach(([dy, dx]) => G.add(limb([[2.1, 0.57, 0.08], [2.0 + dx, 0.57 + dy * 0.7, 0.4], [1.9 + dx, 0.55 + dy, 0.62]].map(Z), 0.006, 0.002, wm, 8)));
+      });
+    },
+    cow(G) {
+      const secs = [[-2.0, 2.2, 0.05, 0.05], [-1.85, 2.2, 0.6, 0.5], [-1.4, 2.1, 0.85, 0.72], [-0.3, 2.02, 0.9, 0.78], [0.8, 2.06, 0.85, 0.72], [1.45, 2.25, 0.62, 0.5], [1.95, 2.45, 0.42, 0.32], [2.35, 2.4, 0.36, 0.28], [2.7, 2.15, 0.3, 0.24], [2.95, 1.9, 0.24, 0.2], [3.05, 1.82, 0.05, 0.05]];
+      const n = noise2(21), n2 = noise2(4);
+      const map = paintSkin(1024, 512, (u, v) => { const p = n(u * 7, v * 5, 3) + 0.12 * n2(u * 30, v * 20, 2); let c = mixC([238, 234, 226], [32, 30, 30], smooth(0.56, 0.6, p)); if (u > 0.95) c = mixC(c, [214, 170, 160], smooth(0.95, 0.99, u)); return c.map((q) => q * (0.9 + 0.12 * n2(u * 60, v * 200, 2))); });
+      const skin = skinMat({ map, roughness: 0.8, sheen: 0.5, sheenRoughness: 0.5, sheenColor: new THREE.Color('#ffffff') }, 0);
+      const leg = skinMat({ color: '#ece8e0', roughness: 0.8, sheen: 0.4, sheenColor: new THREE.Color('#ffffff') }, 0);
+      const pinkM = skinMat({ color: '#e8b0a4', roughness: 0.5 }, 0.3);
+      const dark = solid('#2a2626', { roughness: 0.6 }), hoof = solid('#2b2420', { roughness: 0.35, clearcoat: 0.4 });
+      G.add(new THREE.Mesh(loft(THREE, secs, { belly: 0.1 }), skin));
+      const hoofG = new THREE.CylinderGeometry(0.1, 0.13, 0.14, 18);
+      [1, -1].forEach((s) => {
+        const Z = (p) => [p[0], p[1], p[2] * s];
+        G.add(limb([[1.15, 1.6, 0.42], [1.18, 0.95, 0.4], [1.2, 0.45, 0.4], [1.22, 0.14, 0.4]].map(Z), 0.22, 0.1, leg, 30));
+        G.add(limb([[-1.35, 1.85, 0.45], [-1.55, 1.2, 0.44], [-1.7, 0.8, 0.42], [-1.55, 0.4, 0.4], [-1.5, 0.14, 0.4]].map(Z), 0.36, 0.1, leg, 30));
+        G.add(mesh(hoofG, hoof, Z([1.23, 0.07, 0.4])), mesh(hoofG, hoof, Z([-1.5, 0.07, 0.4])));
+        const ear = mesh(SPH, dark, Z([2.35, 2.6, 0.4]), [0.08, 0.1, 0.22]); ear.rotation.x = s * 0.35; G.add(ear);
+        G.add(limb([[2.3, 2.7, 0.18], [2.3, 2.84, 0.3], [2.38, 2.92, 0.36]].map(Z), 0.05, 0.02, solid('#e8dcc0', { roughness: 0.4 }), 8));
+        G.add(eye(Z([2.6, 2.42, surfZ(secs, 2.6, 2.42) - 0.03]), 0.07, Z([0.3, 0.1, 1]), '#1a120c', [0.7, 0.7]));
+        G.add(mesh(SPH, dark, Z([3.05, 1.9, 0.08]), 0.03));
+        [-1.15, -0.85].forEach((x) => G.add(limb([[x, 1.0, 0.14 * s], [x, 0.8, 0.14 * s]], 0.045, 0.03, pinkM, 6)));
+      });
+      G.add(mesh(SPH, pinkM, [-1.0, 1.18, 0], [0.38, 0.25, 0.32])); // udder
+      G.add(mesh(SPH, solid('#d8a8a0', { roughness: 0.4, clearcoat: 0.8 }), [2.98, 1.86, 0], [0.1, 0.13, 0.2])); // muzzle
+      G.add(limb([[-1.98, 2.45, 0], [-2.1, 1.9, 0.03], [-2.15, 1.2, 0.05]], 0.06, 0.03, leg, 20));
+      G.add(mesh(SPH, solid('#2a2626', { roughness: 0.9 }), [-2.16, 1.05, 0.05], [0.08, 0.2, 0.08])); // the tuft
+    },
     worm(G) {
       const secs = [];
       for (let x = -3.0; x <= 3.001; x += 0.04) {
@@ -267,6 +319,7 @@ async function animal3d(stage, onPick, { ANIMALS, PULL, calm }) {
   }
 
   let shadow = null;
+  const pv = (sys) => PULL[sys].map((q) => q * (ANIMALS[kind].pull || 1)); // (bigger animals pull further apart)
   function build(k) {
     kind = k;
     if (root) { scene.remove(root); root.traverse((o) => { if (o.geometry && o.geometry !== SPH && o.geometry !== heartGeo) o.geometry.dispose(); }); }
@@ -308,7 +361,7 @@ async function animal3d(stage, onPick, { ANIMALS, PULL, calm }) {
   // frame everything that shows (the whole animal, or its systems pulled apart), from the front and a little above
   function fit(fly, pulledOut) {
     const box = new THREE.Box3();
-    parts.forEach((x) => { if (x.g.visible) { const b = new THREE.Box3().setFromObject(x.g); if (pulledOut) b.translate(new V(...PULL[x.p.sys]).sub(x.g.position)); box.union(b); } });
+    parts.forEach((x) => { if (x.g.visible) { const b = new THREE.Box3().setFromObject(x.g); if (pulledOut) b.translate(new V(...pv(x.p.sys)).sub(x.g.position)); box.union(b); } });
     if (!pulledOut) box.union(new THREE.Box3().setFromObject(root.userData.body));
     if (box.isEmpty()) return;
     const mid = box.getCenter(new V()), size = box.getSize(new V());
@@ -323,7 +376,7 @@ async function animal3d(stage, onPick, { ANIMALS, PULL, calm }) {
   const vis = () => { parts.forEach((x) => { x.g.visible = !!sysOn[x.p.sys] && (see || pullTo > 0); }); S.wake(); };
   S.onFrame((dt) => {
     if (!root) return;
-    if (pull !== pullTo) { pull = calm() ? pullTo : pull + Math.sign(pullTo - pull) * Math.min(Math.abs(pullTo - pull), dt * 1.6); parts.forEach((x) => { const o = PULL[x.p.sys]; x.g.position.set(o[0] * pull, o[1] * pull, o[2] * pull); }); root.userData.body.visible = pull < 0.5; if (shadow) shadow.visible = pull < 0.5; }
+    if (pull !== pullTo) { pull = calm() ? pullTo : pull + Math.sign(pullTo - pull) * Math.min(Math.abs(pullTo - pull), dt * 1.6); parts.forEach((x) => { const o = pv(x.p.sys); x.g.position.set(o[0] * pull, o[1] * pull, o[2] * pull); }); root.userData.body.visible = pull < 0.5; if (shadow) shadow.visible = pull < 0.5; }
     if (beat && beat.g.visible && !calm()) { beatT += dt; const k = 1 + 0.08 * Math.max(0, Math.sin(beatT * 7)); beat.g.children.forEach((m) => { if (!m.userData.s0) m.userData.s0 = m.scale.clone(); m.scale.copy(m.userData.s0).multiplyScalar(k); }); }
   });
   return {
