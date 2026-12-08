@@ -9950,7 +9950,7 @@ async function openExplore(cell, ret, system = null) {
   try {
     if (!exploreMod) {
       islandShow('reading', 'Opening the 3D cell…');
-      exploreMod = await import('./explore/cell3d.js?v=401');
+      exploreMod = await import('./explore/cell3d.js?v=402');
       islandRest();
     }
     if (!exploreMod.supported()) {
@@ -10010,7 +10010,7 @@ async function openLabs(lab, more = {}) {
   try {
     if (!labsMod) {
       islandShow('reading', 'Opening Learn…');
-      labsMod = await import('./labs/labs.js?v=401');
+      labsMod = await import('./labs/labs.js?v=402');
       islandRest();
     }
     labsMod.open({
@@ -13337,7 +13337,9 @@ function openAuth({ first = false, mode = 'signin', returned = null } = {}) {
     catch (e2) {
       busy(false); goDone();
       const field = FIELD_OF[e2.code];
-      if (field) check.show(field, e2.code, { n: Math.max(1, 8 - password.length) });
+      // (v402) a server without mobile sign up answers about the email: say so, not under the hidden email box
+      if (via === 'phone' && field === 'email') showErr('Signing up with a mobile number isn’t ready yet. Tap “Use email instead”, or continue as a guest for now.');
+      else if (field) check.show(field, e2.code, { n: Math.max(1, 8 - password.length) });
       else showErr(CassieErrors.explain(e2));
     }
   });
