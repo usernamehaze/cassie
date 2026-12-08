@@ -655,6 +655,13 @@ export function mergeFollow(rawOld, reply) {
 // organs, body systems, food, nature: no
 const MACHINE_WORDS = /\b(machine|conveyor|belt|hopper|sorter|robot|printer|counter|engine|motor|gear|wheel|axle|pedal|chain|piston|crank|turbine|compressor|propell?er|rotor|blade|fan|pump|valve|circuit|battery|wire|switch|lens|shutter|sensor|chip|processor|screen|keyboard|magnetron|drum|heating element|thermostat|brake|gearbox|handlebar|wing|fuselage|landing gear|exhaust|nozzle|spring|lever|pulley|bearing|piston)s?\b/i;
 const LIVING_WORDS = /\b(heart|lung|brain|kidney|liver|stomach|intestine|blood|vein|artery|cell|nucleus|organ|muscle|bone|skin|eye|leaf|root|stem|petal|flower|seed|fruit|animal|plant|tree|fish|bird|food|meat|bread|cheese|egg|layer|tissue|nerve)s?\b/i;
+// (v407) living things: a person, an animal, a plant, a cell, an organ, a body system (built soft in 3D, never like a machine)
+const LIVING_ANY = new RegExp(`${LIVING_WORDS.source}|\\b(?:person|people|human|man|woman|child|baby|face|hand|arm|leg|foot|head|body|anatomy|insect|bug|bee|ant|butterfly|spider|worm|frog|snake|dog|cat|cow|horse|pig|chicken|bacteri\\w*|virus|fung\\w*|mushroom|algae|chloroplast|vacuole|ribosome|cytoplasm|membrane|organelle|mitochondri\\w*|golgi|reticulum|lysosome|neuron|dna|chromosome|embryo|egg|sperm|pollen|flower|seedling|photosynthesis|ecosystem|habitat|digestive|circulatory|respiratory|skeletal|nervous)s?\\b`, 'i');
+const SHINY = ['metal', 'chrome', 'aluminum', 'gold', 'copper', 'paint', 'plastic', 'ceramic', 'rubber'];
+function livingSpec(spec) {
+  const words = (spec.parts || []).map((p) => `${p.id} ${p.label}`).join(' ') + ' ' + (spec.title || '') + ' ' + (spec.subject || '');
+  return LIVING_ANY.test(words);
+}
 function isMachine(spec) {
   if (spec.atlas) return false;
   if (/^(kit:)?(car|jet|fridge|washer|microwave|bicycle|airplane|camera|appliances|toaster|blender|vacuum|aircon|fan|ricecooker|coffeemaker|kettle|iron|tv|phone|laptop|computer|train|bus|truck|boat|ship|rocket|helicopter|motorcycle|jeep|tricycle)/i.test(spec.book || '')) return true;
@@ -723,7 +730,7 @@ export async function render(host, rawSpec, opts = {}) {
   let mv = null; const mvHost = spec.mode === '3d' && isMachine({ ...spec, book: rawSpec.book || spec.book }) ? el('div', 'ld-mv') : null; // (v351: Machine view for machines only, not living things, organs, body systems or food)
   const machineOn = async () => {
     if (mv) return mv;
-    let m = null; try { m = await import('./isoview.js?v=406'); } catch (e) { return null; }
+    let m = null; try { m = await import('./isoview.js?v=407'); } catch (e) { return null; }
     mv = m.machine(mvHost, spec, { dark: !lightPage() });
     if (mv) {
       const row = el('div', 'ld-mv-acts');
@@ -4061,16 +4068,22 @@ async function draw3d(stage, spec, { animate, setSay, hint, turn = false, zoom =
   // (v343) a body system: its organs cut from the Labs' 3D body (explore/organs.js), each part's own organs, in their real places
   let atlas = null;
   if (spec.atlas) {
-    try { const om = await import('./explore/organs.js?v=406'); atlas = await om.organs(new URL('./explore/', import.meta.url).href, spec.parts.filter((p) => p.of).map((p) => ({ id: p.id, of: p.of, color: p.color, skin: p.outline, faint: p.faint }))); } catch (e) { atlas = null; }
+    try { const om = await import('./explore/organs.js?v=407'); atlas = await om.organs(new URL('./explore/', import.meta.url).href, spec.parts.filter((p) => p.of).map((p) => ({ id: p.id, of: p.of, color: p.color, skin: p.outline, faint: p.faint }))); } catch (e) { atlas = null; }
     if (!atlas) { renderer.dispose(); canvas.remove(); return null; }
     (spec.flows || []).forEach((f) => { if (f.via && !f.pts) f.pts = f.via.map((w) => atlas.at(w)).filter(Boolean).map((v) => [v.x, v.y, v.z]); });
     spec.flows = (spec.flows || []).filter((f) => f.pts && f.pts.length >= 2);
   }
   const glbPart = (id) => (glb ? glb.scene.getObjectByName(id) : null);
   stage.dataset.model = glb ? 'blender' : atlas ? 'atlas' : 'built'; // (which one this is: for the tests, and for anyone looking)
+  // (v407) the hard-surface look (rounded boxes, metal, clear coat) is for machines and appliances only. Living things (a
+  // cell, a plant, an animal, a person, an organ) are built soft: boxes become rounded blobs, rods become capsules, and
+  // nothing is metal or lacquered. Anything else that is not a machine keeps its shapes but loses the metal and paint.
+  const shapeMode = glb || atlas || isMachine(spec) ? null : livingSpec(spec) ? 'living' : 'soft';
+  const soft = (f) => (!shapeMode || !f || !SHINY.includes(f) ? f : shapeMode === 'living' ? 'skin' : null);
+  stage.dataset.look = shapeMode || 'machine';
   const groups = spec.parts.map((p, i) => {
     const g = new T.Group(); g.userData = { i, part: p };
-    const mat = finishMat(T, p.color, real ? p.finish : null, { real, matte, glow: p.glow });
+    const mat = finishMat(T, p.color, real ? soft(p.finish) : null, { real, matte: matte || !!shapeMode, glow: p.glow });
     const made = []; // ([shape, its mesh], for the pieces that spin)
     const fromBlender = glbPart(p.id);
     const fromAtlas = atlas && atlas.groups.get(p.id);
@@ -4090,7 +4103,7 @@ async function draw3d(stage, spec, { animate, setSay, hint, turn = false, zoom =
       });
       [...copy.children].forEach((ch) => { g.add(ch); const ax = ch.userData && ch.userData.spin; if (['x', 'y', 'z'].includes(ax)) made.push([{ t: 'disc', axis: ax }, ch]); });
     }
-    for (const s of fromBlender || fromAtlas ? [] : p.shapes) { const own = real && FINISH[s.finish] && s.finish !== p.finish ? finishMat(T, s.color && /^#[0-9a-f]{3,8}$/i.test(s.color) ? s.color : p.color, s.finish, { real, matte, glow: p.glow }) : mat; const m = shape3d(T, s, own, along, v3, AX); if (m) { g.add(m); made.push([s, m]); } }
+    for (const s of fromBlender || fromAtlas ? [] : p.shapes) { const sf = soft(s.finish); const own = real && FINISH[sf] && sf !== soft(p.finish) ? finishMat(T, s.color && /^#[0-9a-f]{3,8}$/i.test(s.color) ? s.color : p.color, sf, { real, matte: matte || !!shapeMode, glow: p.glow }) : mat; const m = shape3d(T, s, own, along, v3, AX, shapeMode); if (m) { g.add(m); made.push([s, m]); } }
     if (real && !p.shell) g.traverse((m) => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
     // (v280) a part that spins: each of its round pieces (a wheel, disc, gear, fan, shaft) turns in place about its own
     // axle, through its own middle; it never swings round the whole model, and a chain or frame in the part stays still
@@ -5662,7 +5675,7 @@ function kitLight3(hex) { let h = hex.replace('#', ''); if (h.length === 3) h = 
 function kitDark3b(hex, k = 0.85) { let h = hex.replace('#', ''); if (h.length === 3) h = h.split('').map((c) => c + c).join(''); return '#' + h.match(/../g).map((x) => Math.round(parseInt(x, 16) * k).toString(16).padStart(2, '0')).join(''); }
 function kitDark3(hex) { let h = hex.replace('#', ''); if (h.length === 3) h = h.split('').map((c) => c + c).join(''); return '#' + h.match(/../g).map((x) => Math.round(parseInt(x, 16) * 0.65).toString(16).padStart(2, '0')).join(''); }
 
-function shape3d(T, s, mat, along, v3, AX) {
+function shape3d(T, s, mat, along, v3, AX, look = null) {
   const t = String(s.t || s.type || '').toLowerCase();
   const axis = ['x', 'y', 'z'].includes(s.axis) ? s.axis : 'x';
   const r = num(s.r, .02, 8, .5), len = num(s.len ?? s.h, .02, 20, 1);
@@ -5672,7 +5685,9 @@ function shape3d(T, s, mat, along, v3, AX) {
   else if (t === 'cylinder' || t === 'tube' || t === 'disc') {
     const r2 = num(s.r2, .02, 8, r), h = t === 'disc' ? num(s.thick ?? s.len, .01, 2, .08) : len;
     const open = !!s.open, arc = s.cut ? Math.PI * 1.4 : Math.PI * 2;
-    m = along(new T.Mesh(new T.CylinderGeometry(r2, r, h, 48, 1, open, s.cut ? Math.PI * .2 : 0, arc), own), axis);
+    // (v407) a living thing's rod (a stem, a limb, a root, a flagellum) has round ends, not a machined cut
+    if (look === 'living' && t !== 'disc' && !open && !s.cut && Math.abs(r2 - r) < r * .25 && h > r) m = along(new T.Mesh(new T.CapsuleGeometry((r + r2) / 2, Math.max(.001, h - (r + r2)), 10, 32), own), axis);
+    else m = along(new T.Mesh(new T.CylinderGeometry(r2, r, h, 48, 1, open, s.cut ? Math.PI * .2 : 0, arc), own), axis);
   } else if (t === 'cone') {
     const g = new T.Mesh(new T.ConeGeometry(r, len, 40), own);
     if (axis === 'x') g.rotation.z = (s.dir === -1 ? 1 : -1) * Math.PI / 2; else if (axis === 'z') g.rotation.x = (s.dir === -1 ? -1 : 1) * Math.PI / 2; else if (s.dir === -1) g.rotation.z = Math.PI;
@@ -5682,7 +5697,9 @@ function shape3d(T, s, mat, along, v3, AX) {
     const sz = Array.isArray(s.size) ? s.size : [1, 1, 1], bx = num(sz[0], .02, 20, 1), by = num(sz[1], .02, 20, 1), bz = num(sz[2], .02, 20, 1);
     // (v320) real edges are rounded a little and catch the light (Blender skills, hard-surface: "no razor edges")
     const RB = T.RoundedBox, bev = Math.min(bx, by, bz) * .12;
-    m = new T.Mesh(RB && bev > .01 && !s.sharp ? new RB(bx, by, bz, 3, bev) : new T.BoxGeometry(bx, by, bz), own);
+    if (look === 'living') { // (v407) a living thing has no boxes: a soft rounded body of the same size (a cell, a leaf blade, an organ)
+      const g = new T.SphereGeometry(.5, 40, 28); g.scale(bx, by, bz); m = new T.Mesh(g, own);
+    } else m = new T.Mesh(RB && bev > .01 && !s.sharp && !look ? new RB(bx, by, bz, 3, bev) : new T.BoxGeometry(bx, by, bz), own);
   }
   else if (t === 'torus' || t === 'ring') { m = new T.Mesh(new T.TorusGeometry(r, num(s.tube, .01, 4, .12), 18, 56), own); if (axis === 'x') m.rotation.y = Math.PI / 2; else if (axis === 'y') m.rotation.x = Math.PI / 2; }
   else if (t === 'blades') {
