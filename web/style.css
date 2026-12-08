@@ -4841,3 +4841,8 @@ html.lgm .lgp-scrolls.lgp-b::before, html.lgm .lgp-scrolls.lgp-a::after { displa
 .bubble:has(.cbs) { width: 100%; }
 /* (v401) the shortcut address in Help: its words keep off the edge of its box */
 .share-link { padding: 2px var(--sp-1, 4px); border-radius: 6px; word-break: break-all; }
+/* (v402) sign in: email or mobile number, one at a time; the switch is a plain link with a 44px tap */
+.auth-field[hidden] { display: none; }
+.auth-via { align-self: center; min-height: 44px; padding: 0 var(--sp-2, 8px); background: none; border: 0; font: inherit; font-size: .9rem; font-weight: 650; color: var(--text); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+/* (v402) a home screen app on an iPhone: keep the logo clear of the clock even if the phone reports no safe area */
+@media (display-mode: standalone) and (pointer: coarse) { .auth-brand { top: max(calc(var(--safe-top, 0px) + var(--sp-4, 16px)), 62px); } }
