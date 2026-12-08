@@ -5,10 +5,9 @@ webpage** — an article, a PDF opened in the browser, a Google Doc — and a
 small, clearly-labeled popup shows Cassie's explanation or answer, right
 where you selected it.
 
-It's built the same way as the main [Cassie app](../README.md): no backend,
-no account, calling Groq's free API directly using a key you provide (Groq's
-free tier allows ~30 requests/minute, which comfortably handles highlighting
-across your tabs). It doesn't hide anything, doesn't disguise itself, and
+It shares its drawing kits, drawing book and server with the main
+[Cassie app](../README.md), so it works straight away: no account and no API
+key needed. It doesn't hide anything, doesn't disguise itself, and
 doesn't watch your screen — it only reacts when you deliberately highlight
 text, click one of its buttons or ask it something, and it always shows up as
 an obvious "Cassie" popup with a close button and your browser's normal
@@ -24,27 +23,26 @@ Browser extensions only work on desktop browsers (Chrome, Edge, and other
 Chromium-based browsers). They don't work on phones — for a phone, use the
 main installable web app instead (see the [root README](../README.md)).
 
-## Installing it (unpacked, for your own use)
+## Installing it
 
-This extension isn't published to the Chrome Web Store, so you load it
-directly from these files:
+**From the Chrome Web Store:** search for Cassie, or use **Add to Chrome** on
+askcassie.study, and click **Add to Chrome**.
+
+**From these files (for testing or development):**
 
 1. Open `chrome://extensions` (or `edge://extensions` on Edge).
 2. Turn on **Developer mode** (top right toggle).
 3. Click **Load unpacked**.
 4. Select this `extension/` folder.
-5. Cassie's icon appears in your browser toolbar.
+5. Cassie's icon appears in your browser toolbar. Pin it from the puzzle piece
+   icon, then highlight text on any page.
 
-## Setting your API key
+## Your own API keys (optional)
 
-1. Click the Cassie icon in your toolbar.
-2. Paste in your **free** Groq API key — get one with no credit card at
-   console.groq.com/keys — and pick a model.
-3. Click **Save**.
-
-Your key is stored in the extension's own local storage on your device —
-never synced anywhere, never sent anywhere except directly to Groq's API
-when you ask something.
+Cassie answers through her own server, so no key is needed. If you like, you
+can add your own free Groq or Google (Gemini) key in the toolbar popup. It is
+stored only in the extension's local storage on your device and sent only to
+that AI provider, and it is used only if Cassie's server can't answer.
 
 ## Copying Cassie to your other computers (via Google Drive or USB)
 
@@ -72,9 +70,7 @@ desktops/laptops with Google Drive (or a USB stick). Do this once per computer.
 7. Turn on **Developer mode** (top-right toggle).
 8. Click **Load unpacked** and select that downloaded `cassie-extension`
    folder.
-9. Cassie's icon appears in the toolbar. Click it and paste your **free Groq
-   API key** (you enter the key once on each computer — it doesn't travel with
-   the files, on purpose).
+9. Cassie's icon appears in the toolbar, ready to use.
 
 **Important notes**
 
@@ -89,9 +85,7 @@ desktops/laptops with Google Drive (or a USB stick). Do this once per computer.
 - **Work/school laptops** may block Developer mode by policy; if **Load
   unpacked** is greyed out, that's why.
 
-For a true one-click install that auto-updates across all your devices, the
-extension would need to be published to the Chrome Web Store (a one-time ~$5
-developer fee) — a good step once you're ready to share it more widely.
+For a one-click install that updates itself, use the Chrome Web Store instead.
 
 ## Using it
 
@@ -129,7 +123,7 @@ jet engine works".
   picture she took (a photo, a figure, a product), she draws that very one:
   its outline, proportions, the side it is seen from and its real colours.
   If it isn't there, she draws it the way a good textbook figure looks.
-- **She checks her own work (Plus and Pro).** The first drawing shows at once.
+- **She checks her own work.** The first drawing shows at once.
   Then she looks at a picture of it, name by name and shape by shape; if
   something is wrong, the corrected drawing takes its place when she has
   finished speaking, and the card says so.
@@ -162,11 +156,9 @@ jet engine works".
   she draws or points on that picture, in the panel. (An extension can't draw
   over other apps, only inside the browser.)
 
-## Experimental HUD add-on (premium — subject to change)
+## More tools: side panel, side tab and snip
 
-The extension also ships an optional, more advanced "HUD" layer, kept
-separate from the core highlight flow. It is **experimental** and intended
-as a future **premium** feature, so its behaviour and shortcuts may change:
+Beyond the core highlight flow, the extension has more tools:
 
 - A floating, **draggable** panel you can move anywhere on the page.
 - A **hotkey** to summon Cassie at your cursor without highlighting first.
