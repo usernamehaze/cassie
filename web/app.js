@@ -10002,7 +10002,7 @@ async function openExplore(cell, ret, system = null) {
   try {
     if (!exploreMod) {
       islandShow('reading', 'Opening the 3D cell…');
-      exploreMod = await import('./explore/cell3d.js?v=404');
+      exploreMod = await import('./explore/cell3d.js?v=405');
       islandRest();
     }
     if (!exploreMod.supported()) {
@@ -10062,7 +10062,7 @@ async function openLabs(lab, more = {}) {
   try {
     if (!labsMod) {
       islandShow('reading', 'Opening Learn…');
-      labsMod = await import('./labs/labs.js?v=404');
+      labsMod = await import('./labs/labs.js?v=405');
       islandRest();
     }
     labsMod.open({

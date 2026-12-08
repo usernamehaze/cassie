@@ -665,12 +665,14 @@ async function planOf(request, env) {
 async function realPlanOf(request, env) {
   const token = (request.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
   if (!/^[\w-]{20,100}$/.test(token)) return { plan: 'free' };
+  // (v404) who is signed in is found first, on its own: a plan that can't be read never turns a signed-in student
+  // into a guest (no studio voice, "sign in to hear her")
+  let row;
   try {
-    const row = await env.DB.prepare('SELECT s.account, s.created, p.plan, p.until, p.note FROM sessions s JOIN accounts a ON a.id = s.account LEFT JOIN plans p ON p.account = s.account AND p.until > ? WHERE s.token = ?')
-      .bind(Date.now(), await sha256(token)).first();
-    if (!row || Date.now() - row.created > SESSION_DAYS * 864e5) return { plan: 'free' };
-    return { ...paidPlan(row), account: row.account };
+    row = await env.DB.prepare('SELECT s.account, s.created FROM sessions s JOIN accounts a ON a.id = s.account WHERE s.token = ?').bind(await sha256(token)).first();
   } catch (e) { return { plan: 'free' }; }
+  if (!row || Date.now() - row.created > SESSION_DAYS * 864e5) return { plan: 'free' };
+  try { return { ...(await accountPlan(env, row.account)), account: row.account }; } catch (e) { return { plan: 'free', until: 0, account: row.account }; }
 }
 const paidPlan = (row) => (row && ['plus', 'pro'].includes(row.plan) ? { plan: row.plan, until: row.until, bill: (/\bpaid (month|sem|year)\b/.exec(row.note || '') || [])[1] || '', ...(/^trial\b/.test(row.note || '') ? { trial: true } : {}) } : { plan: 'free', until: 0 });
 const planQuery = (env, id) => env.DB.prepare('SELECT plan, until, note FROM plans WHERE account = ? AND until > ?').bind(id, Date.now());
