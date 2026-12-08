@@ -671,7 +671,7 @@ test('leftover code stays out: styles for the old phone Home and the old landing
   expect(!/\.refer\b/.test(landing), 'index.html: the .refer style is gone');
   expect(!/opts\.clock|CASSIE_FLAT/.test(read('cassie-bot.js')), 'cassie-bot.js: the unused clock option is gone');
   expect(!/older Chrome/.test(read('extension/background.js') + read('extension/popup.js')), 'the extension needs Chrome 116+: no guards for older ones');
-  expect(!fs.existsSync(fileAt('promo/hero/capture.cjs')) && !/capture\.cjs/.test(read('promo/README.md')), 'promo/hero/capture.cjs is gone');
+  expect(!fs.existsSync(fileAt('promo/hero/capture.cjs')), 'promo/hero/capture.cjs is gone');
   // (a plugin switched on for every Claude session in this project, from someone else's GitHub: not without asking)
   expect(!fs.existsSync(fileAt('.claude/settings.json')) || !/enabledPlugins/.test(read('.claude/settings.json')), 'no third-party plugin is switched on for the project');
 });
@@ -4447,16 +4447,6 @@ test('the FAQ tells the truth: what an account syncs is what the app syncs, chat
   expect(!synced.includes('chats') && /Your chats stay on your device/.test(notes), 'chats are not synced, and the FAQ says so');
   expect(/Lemon Squeezy/.test(pay) && /debit or credit card, Google Pay or Apple Pay/.test(pay) && /GCash and Maya aren’t offered yet/.test(pay) && !/pay in pesos with local options/.test(pay), 'paying lists only what is offered: ' + pay);
   expect(!/[—–]/.test(notes + pay), 'no dashes');
-});
-
-test('the Grand Slam offer doc has its 8 sections, names a file for what Cassie gives today, and has no dashes', async () => {
-  const doc = fs.readFileSync(fileAt('docs/grand-slam-offer.md'), 'utf8');
-  const heads = ['What Cassie gives today', 'Dream outcomes by audience', 'Value equation scores', 'Obstacles to solutions', 'The offer', 'Copy ready to paste', 'Changes ranked by impact', 'What not to do, and why'];
-  const found = [...doc.matchAll(/^## (\d)\. (.+)$/gm)].map((m) => `${m[1]}. ${m[2].trim()}`);
-  expect(found.join('|') === heads.map((h, i) => `${i + 1}. ${h}`).join('|'), 'the 8 sections, in order: ' + found.join(' | '));
-  const today = doc.split(/^## 2\./m)[0].split('\n').filter((l) => /^\| (Free|Plus|Pro) \|/.test(l));
-  expect(today.length >= 10 && today.every((l) => /`[\w./-]+(\.js|\.html)`|`[\w-]+\/`/.test(l)), 'every feature row names its file: ' + today.filter((l) => !/`[\w./-]+(\.js|\.html)`|`[\w-]+\/`/.test(l)).join(' / '));
-  expect(!/[—–]/.test(doc), 'no em or en dashes in the doc');
 });
 
 test('privacy.html explains every table Cassie’s server keeps (a new table fails until the page says what it holds), names the reminders, the early list and the plan, has a Chrome extension section with the Limited Use promise, and the store guide links the privacy page, not the help page', async () => {

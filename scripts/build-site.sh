@@ -18,7 +18,6 @@ cp -r icons landing explore labs vendor models "$OUT"/   # (v320 models/: the dr
 # notes for developers and an unused logo aren't needed to run the site (they stay in the repo)
 rm -f "$OUT"/explore/body/README.md "$OUT"/icons/logo.svg
 [ -d .well-known ] && cp -r .well-known "$OUT"/ || true   # Play Store app link (assetlinks.json)
-mkdir -p "$OUT"/promo && cp "$REPO"/docs/promo/cassie-ad-60s.mp4 "$OUT"/promo/
 cd "$REPO"
 # A new version on every deploy, so phones never keep yesterday's files: the ?v= on every script
 # and stylesheet and the offline cache's name become this commit's id (no bumping by hand).
