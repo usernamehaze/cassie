@@ -378,8 +378,10 @@ footer { padding: var(--sp-10, 64px) 0; border-top: 1px solid var(--line); color
 .try-tabs button { flex: 0 1 auto; min-width: 0; max-width: 230px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-height: var(--tap, 48px); padding: 0 16px; border: 1px solid transparent; border-radius: 10px; background: transparent; color: var(--mute); font: 600 13px/1 var(--sans); cursor: pointer; }
 .try-tabs button:hover { color: var(--ink); }
 .try-tabs button[aria-selected="true"] { background: var(--page-2); border-color: var(--line); color: var(--ink); }
-/* the hackathon demo: no prices until 23 December */
-.demo-note { display: none; }
+/* while paid plans are on the waitlist: no prices, and the free FAQ says everything is free */
+.demo-note, .demo-only { display: none; }
+.demo-free .demo-only { display: block; }
+.demo-free .demo-hide { display: none !important; }
 .demo-free .demo-note { display: block; }
 .demo-free #pricing, .demo-free .price-link, .demo-free .price-faq { display: none !important; }
 .demo-line { margin: var(--sp-5, 24px) 0 0; padding: var(--sp-2, 8px) var(--sp-4, 16px); display: none; width: fit-content; max-width: 100%; border-radius: 999px; border: 1px solid var(--night-line); color: var(--night-ink); font-size: 14.5px; }

@@ -12671,10 +12671,11 @@ function planName() {
   const p = state.plan;
   return p && (p.plan === 'plus' || p.plan === 'pro') && (!p.until || p.until > Date.now()) ? p.plan : 'free';
 }
-// (v372) the hackathon demo: every Plus extra open to everyone, and no prices or upgrade sheets, until the end of
-// 23 December 2026 (Philippine time); after that, plans work as before by themselves
-const DEMO_FREE_UNTIL = Date.parse('2026-12-24T00:00:00+08:00');
-const demoFree = () => Date.now() < DEMO_FREE_UNTIL && !window.CASSIE_NO_DEMO; // (the tests of the plans turn it off)
+// (v372, v404) while paid plans are on the waitlist: every Plus and Pro extra open to everyone, and no prices or
+// upgrade sheets. When paid plans open, set PAID_PLANS_OPEN to true here and in landing/demo.js (the server ends its
+// free Pro by itself once payments go live)
+const PAID_PLANS_OPEN = false;
+const demoFree = () => !PAID_PLANS_OPEN && !window.CASSIE_NO_DEMO; // (the tests of the plans turn it off)
 if (demoFree()) document.documentElement.classList.add('demo-free');
 const isSubscriber = () => demoFree() || planName() !== 'free';
 // ask the account again (a plan given on the dashboard shows up without signing out and in)
@@ -12882,7 +12883,7 @@ const PLAN_ASK_KEY = 'cassie.planAsk', PLAN_ASK_DAYS = 7;
 function planAsk() {
   let a = null;
   try { a = JSON.parse(localStorage.getItem(PLAN_ASK_KEY) || 'null'); } catch (e) { a = null; }
-  if (!a || !a.at || Date.now() - a.at > PLAN_ASK_DAYS * 864e5) return null;
+  if (!a || !a.at || Date.now() - a.at > PLAN_ASK_DAYS * 864e5 || demoFree()) return null; // (v404: nothing to get while everything is free)
   if (a.plan === 'pro' ? planName() === 'pro' : isSubscriber()) return null; // (they have it now)
   return a;
 }
