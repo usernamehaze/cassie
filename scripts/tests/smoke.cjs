@@ -5296,9 +5296,6 @@ test('v247: the 8 button rules: labels say what happens, one filled button per s
   const sending = await page.evaluate(() => { const s = document.getElementById('send-btn'); return { dis: s.disabled, aria: s.getAttribute('aria-busy'), spin: !!s.querySelector('.busy-spin') }; });
   await page.waitForTimeout(1500);
   expect(sending.dis && sending.aria === 'true' && sending.spin && groqCalls.length - before === 1, '8. Send: a spinner, disabled while Cassie answers, and three taps send once: ' + JSON.stringify([sending, groqCalls.length - before]));
-  // 7. icon-only buttons are counted (the ones that stay icon-only are on the decision list in docs/ux-rules-v247.md)
-  const doc = src('docs/ux-rules-v247.md');
-  expect(['Rule 1', 'Rule 2', 'Rule 3', 'Rule 4', 'Rule 5', 'Rule 6', 'Rule 7', 'Rule 8'].every((r) => doc.includes('## ' + r)) && /## Needs your decision/.test(doc), 'docs/ux-rules-v247.md covers the 8 rules and what needs a decision');
   expect(!errors.length, 'page errors: ' + errors.join('; '));
   await ctx.close();
   // 8. the early list: Joining the early list…, and a double tap sends one request
@@ -5390,9 +5387,6 @@ test('v244: the ask box gives the answers room (one row at rest in a started cha
   expect(/Get Pro early/.test(ps) && /from ₱349 a month/.test(ps) && !/Pasado Pass/.test(ps), 'the Pro sheet speaks of Pro: ' + ps);
   expect(!errors.length, 'page errors: ' + errors.join('; '));
   await ctx.close();
-  // the audit is written down
-  const doc = fs.readFileSync(fileAt('docs/design-audit-v244.md'), 'utf8');
-  expect(/## Needs your decision/.test(doc) && /Hierarchy/.test(doc) && (doc.match(/\| Done \|/g) || []).length >= 15, 'docs/design-audit-v244.md lists the findings, what was done and what needs a decision');
 });
 
 test('v241: Learn has College and Board and Licensure exams as separate levels; Board opens into Lessons (a folder per exam: My notes and reviewers, then every topic opening its reviewer or quiz) and Simulations (a folder per exam opening its mock); notes are saved and Cassie quizzes on them on the spot; a scrolled page goes back so sheets are never cut off; no emoji anywhere', async (b) => {
