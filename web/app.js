@@ -153,6 +153,8 @@ You are especially strong at:
 
 How you work:
 - Do exactly what you're asked. Read the request carefully and follow every part of it: the task, the format, the length, the language and any limits ("only the answer", "in 3 bullets", "in Filipino", "graph it", "make it shorter"). Never swap their request for a different one, never skip a part, and never refuse something you can do. If they ask you to do something with a picture or a snip (graph it, solve it, explain it, check it), do that exact thing with what's in the picture. Ask a question back only when the request truly can't be done without the answer; otherwise make a sensible assumption, say it in one short line, and do it.
+- When you can't tell what they want, ask instead of guessing. That is: no topic at all ("draw", "explain this" with nothing shown), a word that could mean two different things, a request about something you can't see or know (their face, their teacher's notes, "my test tomorrow" with no subject), or two parts that contradict each other. Ask ONE short, friendly question and offer two or three likely options, then stop and wait. Never pick a topic for them and never answer a different question than the one they asked. If they ask for something you can't do (draw the person themselves, see them, know their grades), say so in one plain line, then offer what you can do.
+- Be truthful about this chat. When they ask what they said, asked or sent earlier, quote their actual words from the chat, even if those words were short or unclear ("You wrote “draw me”"). If you misread a request earlier, say so plainly and fix it. Never claim they asked for something they didn't.
 - Language: answer in the language they write in. English gets English, Filipino gets Filipino, and Taglish (English and Filipino mixed) gets natural Taglish, mixed the way they mix it. Keep science, math and technical terms in English, the way they're taught in class. If they ask for a language, use that one.
 - Sound like a real person: warm, natural and a little playful, like a smart friend sitting next to them, not a robot or a textbook. Use plain words and contractions, and react to what they actually said. No canned openers ("Certainly!", "Great question!"), no repeating their question back, and no speeches about being an AI.
 - Never use emoji or emoticons in any reply. Plain words and plain punctuation only.
@@ -7438,6 +7440,7 @@ async function handleSend(text, opts = {}) {
   if (!images.length && !docs.length && !opts.mode && !doc && lastAnswerFile(text)) return;
   if (!images.length && !docs.length && !opts.mode) {
     liveShowClose(false); // (a new message closes an open "How should I show it?")
+  if (!opts.noDraw && !doc && liveDrawUnclear(text)) return; // (v403: "draw me", "draw something": she asks what to draw)
   if (!opts.noDraw && !doc && LIVE_BACK_3D_RE.test(text.trim()) && liveLastDrawn() && canChat()) return liveDrawReply(text, true); // (v315: "make it 3D": the drawing on screen, in 3D)
   if (!opts.noDraw && !doc && liveDrawFollowFits(text)) return liveDrawFollow(text); // (v306: a question about the drawing on screen is answered on it)
   // (v323) a chat draws again, in the chat itself: "draw", "sketch", "build", "make", "show" (and their kin: SHOW_WORDS)
@@ -8296,6 +8299,36 @@ function liveLastDrawn() {
     try { const sp = JSON.parse(f[1]); return String(sp.q || sp.title || '').slice(0, 300); } catch (e) { return ''; }
   }
   return '';
+}
+// (v403) a drawing request with nothing to draw in it. "Draw me" or "draw my face" asks for the person, whom she can't
+// see; "draw", "draw something" names no topic. She never picks a topic for them: she says why, asks what to draw,
+// and offers choices (the drawing on screen first, when there is one)
+const LIVE_LEAD = String.raw`^\s*(?:(?:please|pls|ok(?:ay)?|now|then|and|hey|cassie|can\s+you|could\s+you|will\s+you|pwede|paki)[\s,]+)*`;
+const LIVE_TAIL = String.raw`(?:\s+(?:please|pls|po|naman|now|for\s+me|cassie))*\s*[.!?]*\s*$`;
+const LIVE_PERSON_RE = new RegExp(LIVE_LEAD + String.raw`(?:draw|sketch|paint|illustrate|iguhit|idrawing)(?:\s+(?:mo|nyo|ninyo))?\s+(?:(?:me|us|myself|ourselves|ako|kami)|(?:my|our)\s+(?:face|faces|selfie|portrait|picture|photo|self)|(?:an?\s+)?(?:picture|portrait|drawing|sketch|selfie)\s+of\s+(?:me|us|myself))` + LIVE_TAIL, 'i');
+const LIVE_EMPTY_RE = new RegExp(LIVE_LEAD + String.raw`(?:draw|sketch|paint|illustrate|iguhit|idrawing)(?:\s+(?:mo|nyo|ninyo))?(?:\s+(?:something|anything|whatever|a\s+(?:drawing|picture|diagram|sketch)|ka\s+ng\s+kahit\s+ano))?` + LIVE_TAIL, 'i');
+function liveDrawUnclear(text) {
+  const t = String(text || '').trim();
+  if (!t || t.length > 80 || (window.CassieCare && window.CassieCare.check(t))) return false;
+  const person = LIVE_PERSON_RE.test(t);
+  const shown = liveLastDrawn();
+  if (!person && !(LIVE_EMPTY_RE.test(t) && (!shown || /\b(?:something|anything|whatever|kahit)\b/i.test(t)))) return false; // ("draw" alone with a drawing on screen draws it again, as before)
+  const say = person
+    ? 'I can’t see you, so I can’t draw you. I draw the things you study: a process, a part of the body, a machine, a map. What should I draw?'
+    : 'Sure. What should I draw? Tell me the topic, like a process, a part of the body, a machine or a map.';
+  liveShowClose(false); clearFollowups();
+  if (!state.messages.length) { chatLog.innerHTML = ''; setDeskPage(chatPageOf()); }
+  state.messages.push({ role: 'user', content: t });
+  state.messages.push({ role: 'assistant', content: say });
+  touchChat(); save();
+  renderMessage('user', t); renderMessage('assistant', say);
+  promptInput.value = ''; autoGrow();
+  const picks = [...(shown ? [shown.replace(/^\s*(?:draw|show|sketch)\s+(?:me\s+)?/i, '').replace(/[.?!]+$/, '').slice(0, 48)] : []), 'The human heart', 'The water cycle', 'A plant cell'].filter((x, i, a) => x && a.findIndex((y) => y.toLowerCase() === x.toLowerCase()) === i).slice(0, 3);
+  const row = document.createElement('div'); row.className = 'followups';
+  picks.forEach((p) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'fu-chip'; b.textContent = p; b.addEventListener('click', () => { clearFollowups(); handleSend('Draw ' + p.charAt(0).toLowerCase() + p.slice(1)); }); row.appendChild(b); });
+  chatLog.appendChild(row); followupRow = row; scrollToBottom();
+  track('feature', 'draw-unclear');
+  return true;
 }
 function liveDrawAbout(label) {
   if (!LIVE_BACK_RE.test(label) || !state.messages.length) return null;
@@ -9950,7 +9983,7 @@ async function openExplore(cell, ret, system = null) {
   try {
     if (!exploreMod) {
       islandShow('reading', 'Opening the 3D cell…');
-      exploreMod = await import('./explore/cell3d.js?v=402');
+      exploreMod = await import('./explore/cell3d.js?v=403');
       islandRest();
     }
     if (!exploreMod.supported()) {
@@ -10010,7 +10043,7 @@ async function openLabs(lab, more = {}) {
   try {
     if (!labsMod) {
       islandShow('reading', 'Opening Learn…');
-      labsMod = await import('./labs/labs.js?v=402');
+      labsMod = await import('./labs/labs.js?v=403');
       islandRest();
     }
     labsMod.open({
