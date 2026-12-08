@@ -1098,7 +1098,7 @@ async function chat(request, env, ctx) {
   }
 
   const maxTokens = Math.min(Math.max(+body.max_tokens || 2048, 64), draw ? 8000 : 4000); // (v318: a whole 3D model needs the room; cut off, it could not be built)
-  const temperature = typeof body.temperature === 'number' ? Math.min(Math.max(body.temperature, 0), 1.2) : 0.6;
+  const temperature = typeof body.temperature === 'number' ? Math.min(Math.max(body.temperature, 0), 0.8) : 0.3;
   let lastStatus = 503, lastDetail = '';
   const problems = [];
   // (v318) a photo: Gemini reads pictures far better than Groq's picture models, so it is asked first (Groq is the backup)
