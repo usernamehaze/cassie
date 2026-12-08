@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Cassie: Study Tutor",
-  "version": "3.150.0",
+  "version": "3.151.0",
   "description": "Highlight text on any page and ask Cassie for an explanation, answer, or code. Free, no key needed.",
   "homepage_url": "https://askcassie.study/",
   "icons": {
@@ -91,7 +91,8 @@
         "vendor/anatomy/iso-kit.mjs",
         "vendor/anatomy/lathe.mjs",
         "vendor/anatomy/tube.mjs",
-        "lab.html"
+        "lab.html",
+        "lab-index.json"
       ],
       "matches": [
         "<all_urls>"

@@ -378,8 +378,9 @@ async function teach({ tab = null, q = '', snip: snipped = null, box = null, onA
   chrome.storage.local.get(['teachCursor'], (o) => { if (o.teachCursor == null) chrome.storage.local.set({ teachCursor: 'on' }); }); // (her cursor comes on with the first lesson)
   if (!tab && !picture) { teachError(box, say('teach_no_picture'), again); return; }
   // (v407) a world map, the solar system, the periodic table: Learn's exact lab on her card on the page, not a sketch
-  if (L && tab && !snipped && !picture && navigator.onLine !== false && L.labFor(q)) {
-    const shown = await teachReach(tab, { type: 'CASSIE_LIVE_LAB', q });
+  const pickedLab = L && tab && !snipped && !picture && navigator.onLine !== false ? L.labFor(q) : null;
+  if (pickedLab) {
+    const shown = await teachReach(tab, { type: 'CASSIE_LIVE_LAB', q, id: pickedLab.id });
     if (run !== teachRun) return;
     if (shown && shown.ok) {
       box.innerHTML = `<div class="card teach-on live-on"><p></p>

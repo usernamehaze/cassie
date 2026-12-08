@@ -1637,7 +1637,8 @@ ${EXAMPLES_PART}  Use the student's language (English, Filipino or Taglish). No 
   /* ---------- (v407) Learn's own labs on her card, as in the app's chat ---------- */
   // A map of the world, the solar system, the periodic table: Learn has exact, tested versions (real country shapes,
   // planets where they really are today), so asked for one she shows that lab instead of a freehand sketch.
-  // (the same list as CHAT_LABS in the app; magnets stay in the app, their lab needs more of Learn's files)
+  // (the same list as CHAT_LABS in the app, and the 3D cell explorer; every other lab of Learn's is found by its name)
+  const ANIMALS = 'dogs?|cats?|cows?|pigs?|horses?|sheep|goats?|rabbits?|rats?|birds?|chickens?|hens?|fish|frogs?|sharks?|snakes?|worms?|earthworms?';
   const LABS = [
     { id: 'atlas', title: 'World atlas', hint: 'Tap any country for its flag, capital, population and languages, or search a place. Drag and pinch to move around.', is: /\b(?:world\s*maps?|maps?\s+of\s+(?:the\s+)?(?:world|earth|continents|countries)|(?:world\s+)?atlas|continents|countries\s+of\s+the\s+world|world\s+geography|(?:a\s+)?maps?\s*:\s*(?:the\s+)?(?:world|earth|globe)|globe)\b/i, short: /^\s*(?:(?:draw|show|sketch)\s+(?:me\s+)?)?(?:a\s+|the\s+)?(?:world|earth|geography|maps?|the\s+map)\s*[.!?]*\s*$/i, not: /\b(?:world\s+wars?|layers?|inside|core|crust|mantle|interior|cycle|concept|mind|treasure|heat|weather|climate|star|sky|body|brain)\b/i },
     { id: 'space3d', title: 'The solar system', three: true, hint: 'Drag to turn it. Pinch or scroll to zoom. Tap a planet to fly to it. Zoom out past Neptune for the Milky Way.', is: /\b(?:solar\s+system|(?:the\s+|our\s+|all\s+(?:the\s+)?|eight\s+)planets|milky\s+way|our\s+galaxy)\b/i },
@@ -1645,17 +1646,52 @@ ${EXAMPLES_PART}  Use the student's language (English, Filipino or Taglish). No 
     { id: 'ptable', title: 'The periodic table', hint: 'Tap any element for its facts. Colours show each family.', is: /\bperiodic\s+table\b/i },
     { id: 'tectonics', title: 'Tectonic plates and earthquake waves', hint: 'Pick a boundary and watch the plates move, then send an earthquake through the Earth.', is: /\b(?:tectonic\s+plates?|plate\s+tectonics|plate\s+boundar(?:y|ies)|(?:earthquake|seismic)\s+waves?|p\s+and\s+s\s+waves?)\b/i },
     { id: 'daynight', title: 'Day and night', hint: 'Spin the Earth and watch where the Sun rises and sets.', is: /\b(?:day\s+and\s+night|why\s+(?:is\s+there|do\s+we\s+have)\s+(?:day|night)|(?:earth'?s?\s+)?rotation\s+of\s+the\s+earth|earth'?s\s+rotation)\b/i },
+    { id: 'magnets', title: 'Magnetic field', hint: 'Move the magnet and the compass to see the field lines.', is: /\b(?:magnetic\s+field(?:\s+lines)?|bar\s+magnets?)\b/i },
+    { id: 'explore-animal', explore: 'animal', always: true, title: 'An animal cell in 3D', three: true, hint: 'Drag to turn it, pinch to zoom, and tap a part to read what it does. Cut open shows the inside.', is: /\b(?:animal|human|eukaryotic)\s+cells?\b|\bcell\s+organelles?\b|\borganelles\b/i, not: /\bplant\b/i },
+    { id: 'explore-plant', explore: 'plant', always: true, title: 'A plant cell in 3D', three: true, hint: 'Drag to turn it, pinch to zoom, and tap a part to read what it does. Cut open shows the inside.', is: /\bplant\s+cells?\b/i },
+    { id: 'animal-body', always: true, title: 'Animal bodies in 3D', three: true, hint: 'Pick an animal, then tap an organ to read what it does. Pull it apart to see inside.', is: new RegExp(`\\b(?:(?:inside|organs?\\s+of|anatomy\\s+of|insides?\\s+of|dissect(?:ion|ing)?(?:\\s+of)?)\\s+(?:a\\s+|an\\s+|the\\s+)?(?:${ANIMALS})|(?:${ANIMALS})(?:'s)?\\s+(?:organs|anatomy|insides|body\\s+parts|dissection))\\b`, 'i') },
   ];
   // words that ask for writing, not a picture ("notes on the solar system", "quiz me on planets")
   const WRITE = /\b(?:quiz|test\s+me|notes?|summar(?:y|ise|ize)|essay|explain|why|how\s+(?:do|does|is|are)|list|compare|difference|define|definition|meaning|facts?\s+about|tell\s+me|write)\b/i;
-  function labFor(q) {
+  // every lab in Learn, by name (lab-index.json, made from Learn's list): "show me the pendulum", "open the titration lab"
+  // asked to see something ("show me a pendulum", "let me see the solar system"), not only to have it drawn
+  const SHOWISH = /\b(?:show|draw|sketch|display|open|see|view|look\s+at|visuali[sz]e|illustrate|simulate|demo|ipakita)\b/i;
+  const LAB_WORDS = /\b(?:lab|labs|simulations?|simulators?|sims?|interactive|experiments?|virtual|games?|puzzles?)\b/i;
+  const SKIP = new Set(['code', 'pdf', 'count', 'geography']); // (Python and reading a file need the app; the rest are too general a word)
+  const STOP = new Set(['and', 'the', 'of', 'a', 'an', 'my', 'lab', 'with', 'in', 'to', 'from', '3d', 'beyond']);
+  let index = null;
+  const loadIndex = () => index || (index = fetch(chrome.runtime.getURL('lab-index.json')).then((r) => r.json()).catch(() => []));
+  try { if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.getURL) loadIndex(); } catch (e) { /* not in the extension */ }
+  let known = [];
+  if (index) index.then((l) => { known = Array.isArray(l) ? l : []; });
+  const tokens = (t) => String(t).toLowerCase().replace(/\([^)]*\)/g, ' ').replace(/[^a-z0-9' ]+/g, ' ').split(/\s+/).map((w) => w.replace(/'s$/, '').replace(/s$/, '')).filter(Boolean);
+  function byName(t, loose) {
+    if (!known.length) return null;
+    const have = new Set(tokens(t));
+    let best = null, score = 0;
+    for (const l of known) {
+      if (SKIP.has(l.id) || l.subject === 'tools') continue;
+      const need = tokens(l.name).filter((w) => !STOP.has(w) && w.length > 2);
+      if (!need.length || !need.every((w) => have.has(w))) continue;
+      const sc = need.join('').length;
+      if (sc > score && (sc >= 5 || loose)) { best = l; score = sc; }
+    }
+    return best ? { id: best.id, title: best.name, three: best.three, hint: 'From Cassie’s Learn. Try it: drag, tap and change the settings under More to try.' } : null;
+  }
+  // a lab for this question: the picked ones first; then a lab named in it, when they ask for a lab, a simulation, or
+  // to be shown or drawn something (then "byName" only: her drawing book still comes first for "draw the heart")
+  function labFor(q, { named = true } = {}) {
     const t = String(q || '').trim();
     if (!t || t.length > 160) return null;
     const lab = LABS.find((l) => (l.is.test(t) || (l.short && l.short.test(t))) && !(l.not && l.not.test(t)));
-    if (!lab) return null;
-    const bare = t.split(/\s+/).length <= 5;
-    return (wants(t) || bare) && (!WRITE.test(t) || lab.id === 'ptable' && !/\b(?:quiz|test\s+me|essay|notes?)\b/i.test(t)) ? lab : null;
+    const bare = t.split(/\s+/).length <= 5, labWords = LAB_WORDS.test(t);
+    if (lab) return (wants(t) || SHOWISH.test(t) || bare || labWords || lab.always) && (!WRITE.test(t) || labWords || lab.id === 'ptable' && !/\b(?:quiz|test\s+me|essay|notes?)\b/i.test(t)) ? lab : null;
+    if (named && labWords) return byName(t, true);
+    return null;
   }
+  // after her drawing book had nothing: a lab named in a show or draw question ("show me a pendulum")
+  const labNamed = (q) => ((wants(q) || SHOWISH.test(q)) && !WRITE.test(q) ? byName(q, false) : null);
+  const labById = (id) => LABS.find((l) => l.id === id) || (() => { const l = known.find((x) => x.id === id); return l ? byName(l.name, true) : null; })();
   const APP_URL = 'https://askcassie.study/app.html';
   // her card with the lab inside (an extension page in a frame, so the page's own styles and rules can't touch it)
   function playLab(lab, opts = {}) {
@@ -1694,19 +1730,22 @@ ${EXAMPLES_PART}  Use the student's language (English, Filipino or Taglish). No 
     $('.lv-sub').textContent = lab.three ? 'Cassie’s Learn · 3D' : 'Cassie’s Learn';
     const frame = $('.lv-frame');
     frame.title = lab.title;
-    frame.src = chrome.runtime.getURL('lab.html') + '?id=' + encodeURIComponent(lab.id) + '&hint=' + encodeURIComponent(lab.hint);
-    $('.lv-open-learn').addEventListener('click', () => { window.open(APP_URL + '?lab=' + encodeURIComponent(lab.id), '_blank', 'noopener'); });
+    frame.src = chrome.runtime.getURL('lab.html') + (lab.explore ? '?explore=' + encodeURIComponent(lab.explore) : '?id=' + encodeURIComponent(lab.id)) + '&hint=' + encodeURIComponent(lab.hint || '');
+    $('.lv-open-learn').addEventListener('click', () => { window.open(APP_URL + (lab.explore ? '?explore=' + encodeURIComponent(lab.explore) : '?lab=' + encodeURIComponent(lab.id)), '_blank', 'noopener'); });
     let alive = true;
     const onKey = (e) => { if (e.key === 'Escape' && alive) { e.stopPropagation(); close(); } };
     function close() {
       if (!alive) return;
-      alive = false; removeEventListener('keydown', onKey, true);
+      alive = false; removeEventListener('keydown', onKey, true); removeEventListener('message', onMsg);
       host.remove();
       if (current && current.host === host) current = null;
       if (opts.onClose) opts.onClose();
     }
     $('.lv-x').addEventListener('click', close);
     $('.lv-side').addEventListener('click', () => { card.dataset.side = card.dataset.side === 'left' ? 'right' : 'left'; });
+    // the lab's own Close (the cell explorer has one) closes her card
+    const onMsg = (e) => { if (e.source === frame.contentWindow && e.data && e.data.cassieLab === 'close') close(); };
+    addEventListener('message', onMsg);
     addEventListener('keydown', onKey, true);
     (document.body || document.documentElement).appendChild(host);
     try { card.focus({ preventScroll: true }); } catch (e) { /* ignore */ }
@@ -1755,6 +1794,10 @@ ${EXAMPLES_PART}  Use the student's language (English, Filipino or Taglish). No 
       let book = bk && bk.isOnly && bk.isOnly(q) ? bk.fromBookOrKit(q, d3, await import(chrome.runtime.getURL('livedraw.js')).catch(() => null)) : bk && bk.fromBook(q, d3); // (v336: "only ...": the kit's whole object first)
       if (!book) { const ld = await import(chrome.runtime.getURL('livedraw.js')).catch(() => null); if (ld && ld.dsSpec) book = ld.dsSpec(q); } // (v369: a linked list, stack, queue, array or tree, with its values)
       if (!book && bk && bk.fromKit) book = bk.fromKit(q, wants3d(q), await import(chrome.runtime.getURL('livedraw.js')).catch(() => null)); // (v330: one animal, appliance, food or vehicle, from the kits)
+      if (!book) { // (v407) nothing in her book: a lab of Learn's named in the question ("show me a pendulum") before a sketch
+        const named = navigator.onLine === false ? null : labNamed(q);
+        if (named && playLab(named)) return { kind: 'card', lab: named.id, answer: '', scene: null };
+      }
       const fromBook = book ? parse(JSON.stringify(book)) : null;
       if (fromBook && fromBook.kind === 'card') {
         const near = T.follow.at();
@@ -1784,7 +1827,7 @@ ${EXAMPLES_PART}  Use the student's language (English, Filipino or Taglish). No 
     return got;
   }
 
-  window.CassieLive = { parse, prompt, play, playLab, labFor, stop, from, ask, wants, wants3d, problem, get active() { return !!current; }, get has3d() { return !!lib3d; } };
+  window.CassieLive = { parse, prompt, play, playLab, labFor, labNamed, labById, loadIndex, stop, from, ask, wants, wants3d, problem, get active() { return !!current; }, get has3d() { return !!lib3d; } };
 
   // on a web page: the side panel asks her to draw here (CASSIE_LIVE_SHOW: the scene she replied with, and the
   // picture it was made from, for follow-ups), or to stop (top frame only, and never on Cassie's own site)
@@ -1804,7 +1847,7 @@ ${EXAMPLES_PART}  Use the student's language (English, Filipino or Taglish). No 
       }
       if (msg.type === 'CASSIE_LIVE_LAB') { // (v407) the side panel was asked for a lab subject: Learn's lab on her card here
         if (window.CassieTeach) window.CassieTeach.stop();
-        const lab = labFor(msg.q);
+        const lab = msg.id ? labById(msg.id) : labFor(msg.q);
         reply({ ok: !!(lab && playLab(lab)), title: lab ? lab.title : '' });
         return false;
       }
