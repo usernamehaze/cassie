@@ -29,6 +29,7 @@ sed -i -E "s/cassie-v[0-9]+/cassie-$ver/" _site/sw.js
 # the Chrome extension, ready to download from the site (a folder inside, for "Load unpacked")
 tmp="$(mktemp -d)" && cp -r extension "$tmp/cassie-extension" && rm -f "$tmp"/cassie-extension/*.zip
 (cd web && cp board.js sketch.js care.js mic.js livedraw.js drawbook.js "$tmp/cassie-extension/")   # the board, the mic and the model builder are the app's own (one copy of each to keep up)
+(cd web/labs && cp kit.js three-kit.js space.js planet-look.js space3d.js atlas.js puzzles.js globe3d.js ptable.js earthmath.js labs.css world-110m.json "$tmp/cassie-extension/labs/" && cp -r tex atlas "$tmp/cassie-extension/labs/")   # (v407: Learn's labs that her card shows, the app's own copies)
 (cd web && cp explore/three.module.min.js explore/OrbitControls.js explore/THREE-LICENSE.txt "$tmp/cassie-extension/vendor/")   # (and its three.js, for 3D drawings)
 python3 - "$tmp" "$PWD/_site/cassie-extension.zip" <<'PY'
 import os, sys, zipfile
