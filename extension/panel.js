@@ -377,6 +377,18 @@ async function teach({ tab = null, q = '', snip: snipped = null, box = null, onA
   if (window.CassieLive) window.CassieLive.stop();
   chrome.storage.local.get(['teachCursor'], (o) => { if (o.teachCursor == null) chrome.storage.local.set({ teachCursor: 'on' }); }); // (her cursor comes on with the first lesson)
   if (!tab && !picture) { teachError(box, say('teach_no_picture'), again); return; }
+  // (v407) a world map, the solar system, the periodic table: Learn's exact lab on her card on the page, not a sketch
+  if (L && tab && !snipped && !picture && navigator.onLine !== false && L.labFor(q)) {
+    const shown = await teachReach(tab, { type: 'CASSIE_LIVE_LAB', q });
+    if (run !== teachRun) return;
+    if (shown && shown.ok) {
+      box.innerHTML = `<div class="card teach-on live-on"><p></p>
+        <div class="row"><button class="btn ghost tall" type="button" data-stop>Close it</button></div></div>`;
+      box.querySelector('p').textContent = `Cassie opened ${shown.title || 'the lab'} from her Learn on the page, on her card, so every part is exact.`;
+      box.querySelector('[data-stop]').addEventListener('click', () => { teachReach(tab, { type: 'CASSIE_LIVE_STOP' }); box.innerHTML = '<p class="muted">Cassie closed it.</p>'; });
+      return;
+    }
+  }
   box.innerHTML = `<p class="muted">${L ? esc(say('live_looking')) : q ? 'Cassie is reading your tab to answer…' : 'Cassie is looking at your tab…'}</p>`;
   // 1. can she draw on this page? (it answers with what's on it, numbered). A picture of another window has no page.
   const page = picture ? null : snipped ? ((await teachReach(tab, { type: 'CASSIE_TEACH_PING' })) ? { pictureOnly: true, items: [] } : null) : await teachReach(tab, { type: 'CASSIE_TEACH_SCAN' });

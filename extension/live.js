@@ -1634,6 +1634,86 @@ ${EXAMPLES_PART}  Use the student's language (English, Filipino or Taglish). No 
   }
   function stop() { if (current) current.close(); const old = document.getElementById(HOST_ID); if (old) old.remove(); current = null; }
 
+  /* ---------- (v407) Learn's own labs on her card, as in the app's chat ---------- */
+  // A map of the world, the solar system, the periodic table: Learn has exact, tested versions (real country shapes,
+  // planets where they really are today), so asked for one she shows that lab instead of a freehand sketch.
+  // (the same list as CHAT_LABS in the app; magnets stay in the app, their lab needs more of Learn's files)
+  const LABS = [
+    { id: 'atlas', title: 'World atlas', hint: 'Tap any country for its flag, capital, population and languages, or search a place. Drag and pinch to move around.', is: /\b(?:world\s*maps?|maps?\s+of\s+(?:the\s+)?(?:world|earth|continents|countries)|(?:world\s+)?atlas|continents|countries\s+of\s+the\s+world|world\s+geography|(?:a\s+)?maps?\s*:\s*(?:the\s+)?(?:world|earth|globe)|globe)\b/i, short: /^\s*(?:(?:draw|show|sketch)\s+(?:me\s+)?)?(?:a\s+|the\s+)?(?:world|earth|geography|maps?|the\s+map)\s*[.!?]*\s*$/i, not: /\b(?:world\s+wars?|layers?|inside|core|crust|mantle|interior|cycle|concept|mind|treasure|heat|weather|climate|star|sky|body|brain)\b/i },
+    { id: 'space3d', title: 'The solar system', three: true, hint: 'Drag to turn it. Pinch or scroll to zoom. Tap a planet to fly to it. Zoom out past Neptune for the Milky Way.', is: /\b(?:solar\s+system|(?:the\s+|our\s+|all\s+(?:the\s+)?|eight\s+)planets|milky\s+way|our\s+galaxy)\b/i },
+    { id: 'solar', title: 'Planets today, the Moon and eclipses', hint: 'Run time forward to watch the Moon’s phases and find the next eclipse.', is: /\b(?:phases?\s+of\s+the\s+moon|moon(?:'s)?\s+phases?|lunar\s+phases?|(?:solar|lunar)\s+eclipses?|eclipses?)\b/i },
+    { id: 'ptable', title: 'The periodic table', hint: 'Tap any element for its facts. Colours show each family.', is: /\bperiodic\s+table\b/i },
+    { id: 'tectonics', title: 'Tectonic plates and earthquake waves', hint: 'Pick a boundary and watch the plates move, then send an earthquake through the Earth.', is: /\b(?:tectonic\s+plates?|plate\s+tectonics|plate\s+boundar(?:y|ies)|(?:earthquake|seismic)\s+waves?|p\s+and\s+s\s+waves?)\b/i },
+    { id: 'daynight', title: 'Day and night', hint: 'Spin the Earth and watch where the Sun rises and sets.', is: /\b(?:day\s+and\s+night|why\s+(?:is\s+there|do\s+we\s+have)\s+(?:day|night)|(?:earth'?s?\s+)?rotation\s+of\s+the\s+earth|earth'?s\s+rotation)\b/i },
+  ];
+  // words that ask for writing, not a picture ("notes on the solar system", "quiz me on planets")
+  const WRITE = /\b(?:quiz|test\s+me|notes?|summar(?:y|ise|ize)|essay|explain|why|how\s+(?:do|does|is|are)|list|compare|difference|define|definition|meaning|facts?\s+about|tell\s+me|write)\b/i;
+  function labFor(q) {
+    const t = String(q || '').trim();
+    if (!t || t.length > 160) return null;
+    const lab = LABS.find((l) => (l.is.test(t) || (l.short && l.short.test(t))) && !(l.not && l.not.test(t)));
+    if (!lab) return null;
+    const bare = t.split(/\s+/).length <= 5;
+    return (wants(t) || bare) && (!WRITE.test(t) || lab.id === 'ptable' && !/\b(?:quiz|test\s+me|essay|notes?)\b/i.test(t)) ? lab : null;
+  }
+  const APP_URL = 'https://askcassie.study/app.html';
+  // her card with the lab inside (an extension page in a frame, so the page's own styles and rules can't touch it)
+  function playLab(lab, opts = {}) {
+    stop();
+    if (!lab || !(typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.getURL)) return null;
+    const host = document.createElement('div');
+    host.id = HOST_ID;
+    Object.assign(host.style, { position: 'fixed', inset: '0', zIndex: '2147483642', pointerEvents: 'none' });
+    const root = host.attachShadow({ mode: 'open' });
+    const wrapEl = document.createElement('div');
+    wrapEl.className = 'lv lv-on-page lv-lab'; wrapEl.dataset.lab = lab.id;
+    wrapEl.innerHTML = `<style>${CSS}
+      .lv-lab .lv-card { width: min(720px, calc(100vw - 32px)); }
+      .lv-lab[data-lab="ptable"] .lv-card { width: min(1000px, calc(100vw - 32px)); }
+      .lv-lab .lv-body { padding-bottom: 16px; }
+      .lv-lab .lv-frame { display: block; width: 100%; height: min(calc(100vh - 240px), ${lab.id === 'ptable' ? 640 : 520}px); min-height: 260px; border: 0; border-radius: 12px; background: #14161c; }
+      .lv-lab .lv-nav { display: flex; flex-wrap: wrap; gap: 8px; }
+      .lv-lab .lv-nav button { min-height: 44px; }</style>
+      <div class="lv-card" role="dialog" aria-label="" tabindex="-1" data-side="right">
+        <div class="lv-head">
+          <p class="lv-status" role="status" aria-live="polite"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ARROW}"/></svg><span></span></p>
+          <button type="button" class="lv-side lv-icon" aria-label="Move this card to the other side" title="Move this card to the other side">${ICON.side}</button>
+          <button type="button" class="lv-x lv-icon" aria-label="Close" title="Close">${ICON.x}</button>
+        </div>
+        <div class="lv-body">
+          <div><p class="lv-title"></p><p class="lv-sub"></p></div>
+          <iframe class="lv-frame" allow="fullscreen"></iframe>
+          <div class="lv-nav"><button type="button" class="lv-open-learn lv-pri">Open in Learn</button></div>
+        </div>
+      </div>`;
+    root.appendChild(wrapEl);
+    const $ = (s) => root.querySelector(s), card = $('.lv-card');
+    card.setAttribute('aria-label', lab.title);
+    $('.lv-status span').textContent = lab.three ? 'Cassie built it in 3D, from Learn.' : 'From Cassie’s Learn, so every part is exact.';
+    $('.lv-title').textContent = lab.title;
+    $('.lv-sub').textContent = lab.three ? 'Cassie’s Learn · 3D' : 'Cassie’s Learn';
+    const frame = $('.lv-frame');
+    frame.title = lab.title;
+    frame.src = chrome.runtime.getURL('lab.html') + '?id=' + encodeURIComponent(lab.id) + '&hint=' + encodeURIComponent(lab.hint);
+    $('.lv-open-learn').addEventListener('click', () => { window.open(APP_URL + '?lab=' + encodeURIComponent(lab.id), '_blank', 'noopener'); });
+    let alive = true;
+    const onKey = (e) => { if (e.key === 'Escape' && alive) { e.stopPropagation(); close(); } };
+    function close() {
+      if (!alive) return;
+      alive = false; removeEventListener('keydown', onKey, true);
+      host.remove();
+      if (current && current.host === host) current = null;
+      if (opts.onClose) opts.onClose();
+    }
+    $('.lv-x').addEventListener('click', close);
+    $('.lv-side').addEventListener('click', () => { card.dataset.side = card.dataset.side === 'left' ? 'right' : 'left'; });
+    addEventListener('keydown', onKey, true);
+    (document.body || document.documentElement).appendChild(host);
+    try { card.focus({ preventScroll: true }); } catch (e) { /* ignore */ }
+    current = { host, close, lab: lab.id };
+    return current;
+  }
+
   /* ---------- on a web page: look once, ask, and draw ---------- */
   // ask({ q, from, hideUi(hidden), again() }) → { kind, answer, scene, steps, noDraw }
   // She reads the page (its numbered parts, and one picture of the visible tab) only now, when asked.
@@ -1641,6 +1721,10 @@ ${EXAMPLES_PART}  Use the student's language (English, Filipino or Taglish). No 
     const T = window.CassieTeach, links = window.CassieLiveHost || {};
     hideUi = hideUi || links.hideUi || (() => {});
     stop(); T.stop();
+    { // (v407) a world map, the solar system, the periodic table: Learn's exact lab, not a sketch (no screen picture needed)
+      const lab = navigator.onLine === false ? null : labFor(q);
+      if (lab && playLab(lab)) return { kind: 'card', lab: lab.id, answer: '', scene: null };
+    }
     const page = T.scan();
     let image = null, out = null;
     // (v307) asked to draw: a free reference picture of the thing is looked for while she looks at the screen (a few
@@ -1700,7 +1784,7 @@ ${EXAMPLES_PART}  Use the student's language (English, Filipino or Taglish). No 
     return got;
   }
 
-  window.CassieLive = { parse, prompt, play, stop, from, ask, wants, wants3d, problem, get active() { return !!current; }, get has3d() { return !!lib3d; } };
+  window.CassieLive = { parse, prompt, play, playLab, labFor, stop, from, ask, wants, wants3d, problem, get active() { return !!current; }, get has3d() { return !!lib3d; } };
 
   // on a web page: the side panel asks her to draw here (CASSIE_LIVE_SHOW: the scene she replied with, and the
   // picture it was made from, for follow-ups), or to stop (top frame only, and never on Cassie's own site)
@@ -1716,6 +1800,12 @@ ${EXAMPLES_PART}  Use the student's language (English, Filipino or Taglish). No 
         };
         if (window.CassieTeach) window.CassieTeach.stop();
         reply({ ok: !!play(msg.scene, { q: msg.q || '', send: msg.shot ? send : null, page: { title: document.title }, about: msg.about || null }) });
+        return false;
+      }
+      if (msg.type === 'CASSIE_LIVE_LAB') { // (v407) the side panel was asked for a lab subject: Learn's lab on her card here
+        if (window.CassieTeach) window.CassieTeach.stop();
+        const lab = labFor(msg.q);
+        reply({ ok: !!(lab && playLab(lab)), title: lab ? lab.title : '' });
         return false;
       }
       if (msg.type === 'CASSIE_LIVE_STOP' || msg.type === 'CASSIE_TEACH_STOP') { stop(); if (msg.type === 'CASSIE_LIVE_STOP') reply({ ok: true }); return false; }

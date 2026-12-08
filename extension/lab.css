@@ -1,0 +1,16 @@
+/* (v407) Learn's lab inside the extension card: Learn's dark look, the same as in the app */
+:root { color-scheme: dark; --bg: #0b0c10; --text: #f2f2f4; --muted: #b9bcc6; --ink-rgb: 255, 255, 255; --tap: 44px; --sp-2: 8px; --sp-3: 12px;
+  --lx-rgb: 255, 255, 255; --lx-text: #f2f2f4; --lx-solid: #f2f2f4; --lx-on-solid: #111111; --lx-on-rgb: 0, 0, 0; --lx-soft: #b9bcc6; }
+html, body { margin: 0; height: 100%; background: #14161c; color: var(--text); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+.lx { display: flex; flex-direction: column; gap: 8px; height: 100%; box-sizing: border-box; padding: 0 0 8px; overflow: auto; }
+.lx-stage { flex: 1 1 auto; min-height: 280px; border-radius: 12px; background: radial-gradient(ellipse at 50% 30%, #23262f 0%, #14161c 55%, #0b0c10 100%); }
+.lx[data-lab="ptable"] .lx-stage { min-height: 520px; }
+.lx button { font: inherit; color: inherit; }
+.lx .pt-el { color: #1b1b20; }
+.lx-hint { margin: 0 4px; font-size: 13px; color: var(--muted); }
+.lx { overflow-x: hidden; }
+.lx > .lx-more { display: block; margin: 0 4px; padding: 0; width: auto; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+.lx > .lx-more > summary { padding: 0; background: transparent; min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; }
+.lx-panel { padding: 12px; border-radius: 12px; background: #1b1d24; }
+.lx-off { margin: 16px; color: var(--muted); }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
