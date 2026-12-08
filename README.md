@@ -1,87 +1,141 @@
 # Cassie
 
-Cassie is a study companion: a friendly animated cursor that teaches you whatever you are studying, by text
-or by voice, and shows it to you: drawings that draw themselves, 3D models you can turn and pull apart,
-simulations, games and a board to work on. It runs in the browser and installs on a phone, a tablet or a
-computer straight from the website. There is also a browser extension that brings Cassie to any page you read.
+Cassie is a study buddy that teaches you whatever you are studying and *shows* it to you. Ask by typing or by
+talking, and she explains step by step at your level, then draws the idea line by line, builds it in 3D you can
+turn and pull apart, or opens a lab you can play with. She lives in the browser, installs on a phone, tablet or
+computer straight from the website, and comes with a Chrome extension that brings her to any page you read.
 
-**Try it:** [askcassie.study](https://askcassie.study). No account or login is needed; open the site and
-start asking. Signing in is optional and only backs up your chats.
+**Live app:** [askcassie.study](https://askcassie.study). No account or login is needed: open the site and start
+asking. Signing in is optional and only backs up your study data across devices.
+
+## Contents
+
+- [Background](#background)
+- [Features](#features)
+- [The Chrome extension](#the-chrome-extension)
+- [Accuracy and safety](#accuracy-and-safety)
+- [Privacy](#privacy)
+- [Architecture](#architecture)
+- [Tech stack](#tech-stack)
+- [Folders](#folders)
+- [Setup and running it](#setup-and-running-it)
+- [Tests](#tests)
+- [Team](#team)
 
 ## Background
 
-Many students study alone, on a cheap phone, with slow prepaid data, and the hardest topics (how the heart pumps,
-how a cell divides, how an engine works) are hard to picture from text alone. Tutors cost money, and a plain AI
-chat answers in walls of text and sometimes makes things up. Cassie is our answer: a study buddy that teaches step
-by step and *shows* the idea, with drawings, 3D models and labs, built to stay accurate, private and usable on
-low-end phones and slow connections.
+Many students study alone, on a cheap phone, with slow prepaid data. Long readings, hard lessons and big exams
+come with no one to ask at midnight, and the hardest topics (how the heart pumps, how a cell divides, how an
+engine works) are hard to picture from text alone. Tutors cost money, and a plain AI chat answers in walls of text
+and sometimes makes things up.
 
-## What Cassie does
+Cassie was made independently in the Philippines for that problem. She teaches instead of only handing over
+answers, shows each idea with drawings, 3D models and labs, checks that you understood, and helps you remember it
+for the exam. She is built to stay accurate, private and usable on low-end phones and slow connections, in English,
+Filipino or Taglish.
 
-**Teaching**
-- Ask anything, at any level, by typing or by talking. Cassie teaches step by step instead of only handing over
-  answers, and can read her answers aloud.
-- Study tools: quizzes, flashcards, reviewers and notes from your own files and photos, a study plan, lessons by
-  level, a calendar and progress tracking, a focus timer, and research with real, cited sources.
-- Cassie remembers what you tell her about yourself (your level, your goals) so her answers fit you; you can see
-  and change what she remembers at any time.
+## Features
 
-**Drawings and 3D, in the chat**
-- Ask Cassie to draw, show, build or make something and she asks how to show it: drawn line by line, as a 3D model,
-  as a real photo, or just explained. Asking "in 3D" goes straight to a model. Drawings are made in the chat you are
-  in.
-- **Her own kits come first, before any AI.** Cassie knows hundreds of things by name and builds them herself, flat
-  or in 3D, at once and even offline: animals (dinosaurs included), foods, fruits and vegetables, home appliances,
-  vehicles, trees, plants and the sky (the sun, the moon, clouds, rain, snow, storms, rainbows). She knows groups
-  too: "land animals", "sea animals", "farm animals", "dinosaurs", "insects", "pets", "foods", "vehicles" are scenes
-  on an island of their own ground. A drawing book holds checked drawings and models of common school topics (the
-  heart, the lungs, the eye, the brain, the skin, the water cycle, photosynthesis, a volcano, a bicycle, a jet
-  engine, a refrigerator, habitats and more).
-- When she needs an AI for a drawing, any part of its answer that her kits know (a lion in a savanna, a toaster in
-  a kitchen) is still drawn with her kit, in its place.
-- **Typos never hide a drawing:** "shoe me how the heart works" or "a toastr" is read as meant, while real words
-  stay as written.
-- **Only means only:** "only show me the heart" is the heart alone, with nothing running round it; "only the
-  refrigerator" is the whole, closed refrigerator.
-- **Drawn as you watch:** nothing shows before it is drawn. Each part appears in turn (a 3D model grows piece by
-  piece from the ground up), and its name and a sentence about it are added to a **Step by step** list under the
-  drawing, at a pace you can read.
-- **Things move:** blood flows through the heart and it beats, the lungs breathe, light travels through the eye,
-  wheels turn, liquids flow.
-- **Exploring a model:** drag to turn it; pinch or scroll to zoom right where your fingers or pointer are; two
-  fingers move it; a double tap flies in close; tap a part or its name to pick it (with many parts, the view goes in
-  close); **Pull apart** separates the parts (a sandwich's layers, a toaster's case); **Hide labels** shows the
-  drawing on its own; **Machine view** draws the model as a clean technical illustration.
-- A pinch on a drawing zooms the drawing only: on a phone or tablet the rest of the app always holds still.
+### Ask and learn
 
-**Pictures**
-- Pictures of real people and characters are never made up: Cassie finds real pictures on the web (an
-  encyclopedia's own picture first, then free picture libraries) and says where each one comes from.
-- Other pictures she can make for you; they are kept on your device, so they are still there when you come back to
-  the chat.
+- **Ask anything, at any level,** typed or said. Cassie explains step by step, then checks that you got it with a
+  quick question. The same app works for a grade schooler and a board exam reviewee.
+- **English, Filipino or Taglish:** ask in any of them and she answers the same way.
+- **Voice:** talk to Cassie and she talks back, and she can read any answer aloud.
+- **Photos and files:** snap a photo of a problem, your notes or the board, or open a PDF, slides or a Word file.
+  She reads text, diagrams and handwriting, and paste works too.
+- **Math, step by step:** each step comes with its reason, then the answer and a check that it works. A math
+  board solves photo problems on the page.
+- **She remembers you:** your level, goals and how you like to learn, so answers fit you. You can see and change
+  what she remembers at any time.
+- **Save any chat** as Word, PDF or an image.
 
-**Labs, games and the board**
-- Over eighty interactive labs across physics, chemistry, biology, earth and space science, math and more, with a
-  3D human body, 3D cells, a globe atlas and a museum.
-- Learning games and daily puzzles.
-- A drawing board for working out problems by hand, with graphs, shapes and Cassie's help.
+### Drawings and 3D, in the chat
 
-**Accessibility and comfort**
-- Light and dark themes, a Lite mode for slow connections and older phones, Reduce Motion respected everywhere,
-  large tap targets, readable contrast, and a design that works from a small phone to a wide screen.
+- Ask Cassie to draw, show or build something and she asks how: drawn line by line, as a 3D model, as a real
+  photo, or just explained. Asking "in 3D" goes straight to a model.
+- **Her own kits come first, before any AI.** She knows hundreds of things by name and builds them herself, flat
+  or in 3D, at once and even offline: animals (dinosaurs included), foods, plants, vehicles, appliances and the
+  sky. A drawing book holds checked drawings and models of school topics: the heart, lungs, eye, brain and skin,
+  the water cycle, photosynthesis, a volcano, a bicycle, a jet engine, a refrigerator, habitats and more.
+- **Drawn as you watch:** each part appears in turn, named, with a sentence about it in a **Step by step** list.
+- **Things move:** blood flows through a beating heart, the lungs breathe, light travels through the eye, wheels
+  turn and liquids flow.
+- **Explore a model:** drag to turn, pinch or scroll to zoom, tap a part to read about it, **Pull apart** to
+  separate the parts, **Hide labels**, and **Machine view** for a clean technical drawing.
+- **Typos never hide a drawing:** "shoe me how the heart works" is read as meant.
+- **Real pictures:** pictures of real people and places come from the web (an encyclopedia first, then free
+  picture libraries) with their source named, never made up.
 
-## The browser extension
+### Learn: labs, 3D and games
 
-The extension brings Cassie to any page you read on a computer. Highlight words, an equation or a picture and she
-explains, answers or draws it right there; snip part of the page and she reads every word, number, symbol,
-equation, label and line of code in it first. Press Ctrl twice to ask about the page. Her drawings and 3D models
-float beside the page on a board you can move by its top bar and resize from any corner. It only acts when you ask,
-and it is meant for reading and homework, not for use during a test. See [extension/README.md](extension/README.md).
+- **Over eighty hands-on labs** across physics, chemistry, biology, earth and space science and math, each tagged
+  with the grade it is taught in: a pendulum, circuits, a periodic table with every element, a chemistry bench,
+  rockets, orbits, graphs and more. Ask in the chat ("open the pendulum lab") and Cassie opens it for you.
+- **3D explorers:** the human body (all ten systems, boy and girl), cells, an animal body lab with lifelike
+  animals and their organs, the solar system and a globe atlas.
+- **A museum** to walk through with a quiz.
+- **A code lab:** write real Python in the browser with no install, with challenges, a check for your answer and
+  every error explained in plain words.
+- **Learning games and daily puzzles,** with levels from easy to hard.
+- **Lessons by level,** from nursery to college.
+
+### Study tools
+
+- **Quizzes and flashcards** from any answer or file. Flashcards come back just before you would forget them, and
+  **Review my mistakes** brings back what you missed.
+- **Reviewers** from your PDFs, slides and Word files, plus Cornell notes, a vocabulary builder, a timeline maker,
+  an essay and thesis helper and a matrix tool.
+- **Exam plans:** name your exam (a finals, the LET, the NLE or any other) and Cassie plans it day by day.
+- **Research with real papers:** every paper she cites is real and opens, with the citation in APA, MLA or the
+  style you need.
+- **Podcast my notes:** two voices talk your notes through, to review on the go.
+- **Teach Cassie:** explain a topic to her out loud, in your own words, to find out how well you know it.
+- **A study board** for working problems by hand: pen, shapes, sticky notes, pictures and graphs Cassie draws
+  step by step.
+- **Focus timer** with break sounds and study music, a **calendar**, weekly progress and a study streak.
+- **Study rooms** where friends review together on one shared board.
+
+### Made for every student
+
+- **Light and dark themes,** a text size setting, and a **Lite mode** for slow connections and older phones.
+- **Works offline** once installed: the labs, games, board and Cassie's own drawings need no connection.
+- **Accessible:** Reduce Motion respected everywhere, large tap targets, readable contrast, and screen reader
+  labels.
+- **Installs like an app** on Android, iPhone, iPad and computers from the website.
+- **Cassie herself:** an animated buddy whose accessories you choose, with holiday ones that appear on their own.
+
+## The Chrome extension
+
+The extension brings Cassie to any page you read on a computer: a website, a PDF in the browser or a Google Doc.
+
+- **Highlight** words, an equation or a picture and Cassie explains it right there, quizzes you on it or makes a
+  flashcard.
+- **Snip** part of the page and she reads every word, number, symbol, label and line of code in it first.
+- **Ask about your screen:** press Ctrl twice and ask. She looks at the tab once, only when you ask, and can point
+  at the answer on the page or draw it beside the page, flat or in 3D.
+- **Side panel:** chat, labs and 3D models next to whatever you are reading, and **Talk** with Cassie in three
+  ways: teach her a topic, have her teach you, or just talk.
+- She only acts when you ask, and is meant for reading and homework, not for use during a test.
+
+## Accuracy and safety
+
+- **Exact labs and kits first:** anything with one right answer (maps, planets, cells, anatomy, elements) comes
+  from labs and drawings we built and checked against textbooks and science agencies' figures, not an AI guess.
+- **The right AI for each job,** with backups, so one outage never stops her.
+- **Low temperature (0.3)** so answers stay factual instead of creative.
+- **Honest by rule:** she says when she isn't sure and points out a false premise instead of playing along.
+- **Care comes first:** messages that show risk get a caring reply and helplines before any AI sees them.
 
 ## Privacy
 
-Cassie only reacts to what you type, say, highlight or share with her. She does not watch your screen or run in the
-background. Your chats stay on your device unless you choose to sign in and sync them.
+- Cassie only reacts to what you type, say, highlight or share. She never watches your screen or runs in the
+  background.
+- Your chats, flashcards and settings stay on your device. Files, photos and voice are used only to answer you,
+  then let go.
+- No ads, no trackers, and your data is never sold.
+- Fair-use limits are counted under a random ID, not your name.
+- The full privacy policy is at [askcassie.study/privacy.html](https://askcassie.study/privacy.html).
 
 ## Architecture
 
@@ -91,85 +145,105 @@ background. Your chats stay on your device unless you choose to sign in and sync
  │ Web app (web/), installable  │ ───────────▶ │ Cassie server (server/)      │
  │ HTML, CSS, JavaScript        │              │ one Cloudflare Worker        │
  │ drawing kits, book, labs, 3D │              │  • picks the AI for each job │
- │ chats saved on the device    │              │  • fair-use limits (D1)      │
- │ offline via service worker   │              │  • optional chat backup (D1) │
+ │ data saved on the device     │              │  • fair-use limits (D1)      │
+ │ offline via service worker   │              │  • optional sync (D1)        │
  └──────────────────────────────┘              └──────────────┬───────────────┘
  ┌──────────────────────────────┐                             │
- │ Browser extension            │ ───────────▶ same server    ▼
+ │ Chrome extension             │ ───────────▶ same server    ▼
  │ (extension/), any web page   │                 AI providers: Claude, Gemini,
  └──────────────────────────────┘                 Groq, Workers AI (backup)
 ```
 
-- **The app does the most it can on the device.** Drawings and 3D models Cassie knows by name (her kits and
-  drawing book), the labs, games and the board all run in the browser with no AI call, so they are instant,
-  exact and work offline. Chats, notes and settings are stored on the device (IndexedDB and local storage).
+- **The app does as much as it can on the device.** Drawings and 3D models Cassie knows by name, the labs, games
+  and the board run in the browser with no AI call, so they are instant, exact and work offline. Study data is
+  stored on the device (IndexedDB and local storage), and a service worker keeps the app working offline.
 - **The server holds the keys.** Students never need an API key. The Worker sends each request to the AI that
-  suits it (Claude, Gemini or Groq), at a low temperature for factual answers, and falls back to Cloudflare
-  Workers AI if a provider is down. It keeps usage counts and limits in a D1 database under a random ID, and
-  stores chats only for people who choose to sign in and sync.
-- **Safety first.** Messages that show risk are answered with care and helplines before any AI sees them.
+  suits it (Claude, Gemini or Groq) and falls back to Cloudflare Workers AI if a provider is down. It keeps usage
+  counts and limits in a D1 database, and stores study data only for people who sign in to sync.
 - **The extension** shares the app's drawing kits and book (`livedraw.js`, `drawbook.js`) and talks to the same
   server.
+
+## Tech stack
+
+- **App and extension:** plain HTML, CSS and JavaScript with no framework and no build step; Three.js for 3D;
+  Pyodide for Python in the code lab; a service worker for offline use.
+- **3D models:** made in Blender and shipped as compressed glTF.
+- **Server:** one Cloudflare Worker, a Cloudflare D1 (SQLite) database, Cloudflare Workers AI.
+- **AI:** Anthropic Claude, Google Gemini and Groq, chosen per task.
+- **Hosting:** Cloudflare Pages for the website, the Chrome Web Store for the extension.
+- **Tests:** Playwright end-to-end tests in a real browser.
 
 ## Folders
 
 | Folder | What's in it |
 |---|---|
-| `web/` | The website and the app: every page, script, stylesheet and icon, the drawing kits and book (`livedraw.js`, `drawbook.js`), the labs, the 3D explorer and the landing page. |
-| `extension/` | The browser extension. Its `livedraw.js` and `drawbook.js` are copies of the app's (a test checks they match). |
+| `web/` | The website and the app: every page, script, stylesheet and icon, the drawing kits and book (`livedraw.js`, `drawbook.js`), the labs (`labs/`), the 3D explorers (`explore/`) and the landing page. |
+| `extension/` | The Chrome extension. Its `livedraw.js` and `drawbook.js` are copies of the app's (a test checks they match). |
 | `server/` | Cassie's server (`worker.src.js`, built into `worker.js` with `cd server && python3 build.py`). |
 | `docs/` | Notes and guides for building and publishing Cassie. |
-| `scripts/` | The site build (`build-site.sh`), helper scripts (`typo-keep.mjs` refreshes the real words the typo reader leaves alone; run it after the kits or the book gain words), the 3D model sources, and the tests (`scripts/tests`). |
+| `scripts/` | The site build (`build-site.sh`), helper scripts, the 3D model sources, and the tests (`scripts/tests`). |
 
-## Running it locally
+## Setup and running it
 
-**You need:** Git, and Python 3 (or any static file server). Node.js 18+ only for the tests.
+### 1. Run the app on your computer
 
-1. Get the code:
+**You need:** Git and Python 3 (or any static file server). Node.js 18 or newer only for the tests.
 
-   ```bash
-   git clone https://github.com/usernamehaze/cassie.git
-   cd cassie
-   ```
+```bash
+git clone https://github.com/usernamehaze/cassie.git
+cd cassie/web
+python3 -m http.server 8000
+```
 
-2. Serve the app (there is no build step: it is plain HTML, CSS and JavaScript):
+Open `http://localhost:8000` in Chrome, Edge, Firefox or Safari. There is no build step: the app is plain HTML,
+CSS and JavaScript. Installing the app and working offline need a real `http://` or `https://` address, not a
+file opened from disk.
 
-   ```bash
-   cd web && python3 -m http.server 8000
-   ```
+The app uses the live Cassie server by default (set in `web/config.js`), so AI answers work locally with no keys.
+The labs, games, board and Cassie's own drawings work even with no server at all.
 
-3. Open `http://localhost:8000`. Installing the app and working offline need a real `http://`
-   or `https://` address (not a file opened from disk).
+### 2. Load the Chrome extension
 
-The app talks to the live Cassie server by default (set in `web/config.js`), so AI answers work locally with no
-keys. The labs, games, board and the drawings Cassie knows by name work even with no server at all.
+1. Open `chrome://extensions` in Chrome.
+2. Turn on **Developer mode** (top right).
+3. Click **Load unpacked** and pick the `extension/` folder.
+4. Pin Cassie from the puzzle piece icon, then highlight text on any page.
 
-**Your own server (optional):** follow [server/README.md](server/README.md) to deploy the Worker to Cloudflare's
-free tier (a D1 database, Workers AI, and a Groq key; Gemini and Claude keys are optional), then put its URL in
-`web/config.js`.
+### 3. Run your own server (optional)
 
-**The browser extension:** open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and pick
-the `extension/` folder. Details in [extension/README.md](extension/README.md).
+Only needed if you want your own copy of the server instead of the live one.
 
-## Installing
+1. Make a free Cloudflare account and a Worker named `cassie`.
+2. Add a D1 database bound as `DB` and Workers AI bound as `AI` (the server makes its own tables).
+3. Add a `GROQ_KEY` secret (a free key from console.groq.com) and an `ADMIN_TOKEN` secret. `GEMINI_KEY` and
+   `ANTHROPIC_KEY` are optional and turn on those models.
+4. Deploy `server/worker.js` (paste it in the Cloudflare editor, or run `npx wrangler deploy` in `server/`).
+5. Put the Worker's address in `web/config.js`.
 
-- **On a phone or tablet:** open the site and use the browser's "Add to Home Screen" or "Install app".
-- **On a computer:** open the site and use the install button in the address bar or the browser menu. It then opens
-  in its own window, like any other app.
+[server/README.md](server/README.md) walks through each step.
 
-## Deploying
+### 4. Deploy the website
 
-Any static host works: point it at the `web/` folder, or run `bash scripts/build-site.sh` and serve `_site`. The build
-stamps every `?v=` and the offline cache's name with the commit, so there is nothing to bump by hand.
+Any static host works: serve the `web/` folder, or run `bash scripts/build-site.sh` and serve `_site`. The build
+stamps every file with the commit so phones never keep old files. askcassie.study is on Cloudflare Pages with
+build command `bash scripts/build-site.sh` and output folder `_site`.
+
+### 5. Install it like an app
+
+- **Phone or tablet:** open the site and use the browser's **Add to Home Screen** or **Install app**.
+- **Computer:** use the install button in the address bar or the browser menu. It then opens in its own window.
 
 ## Tests
 
 ```bash
-cd scripts/tests && npm ci && npm test
+cd scripts/tests
+npm ci
+npm test
 ```
 
-A single test runs with `node smoke.cjs "<part of its name>"`.
+One test runs with `node smoke.cjs "<part of its name>"`.
 
 ## Team
 
-Cassie is made by **haze!** ([@usernamehaze](https://github.com/usernamehaze)) and **Aecoryn**, with the help of Claude Code.
+Cassie is made by **haze!** ([@usernamehaze](https://github.com/usernamehaze)) and **Aecoryn**, with the help of
+Claude Code as a coding assistant.
