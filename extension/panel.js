@@ -61,6 +61,7 @@ function home(extra = '') {
     <p><b>Whole file</b>: on a PDF, Google Slides or Google Doc tab, Cassie reads every page and makes a reviewer.</p>
     <p><b>Board</b>: draw, or paste any screenshot with <b>Ctrl+V</b> (Win+Shift+S makes one).</p>
     <p><b>Teach me</b>: Cassie teaches what’s on this tab step by step, pointing and drawing on it. <b>Ask Cassie</b>: ask about this tab, typed or said, and she draws it for you or shows you where the answer is. She can also look once at another window, only when you ask.</p>
+    <p><b>Talk</b>: teach Cassie a topic and she asks like a classmate, have her teach you one step by step, or just talk with her about your day.</p>
     <button type="button" class="cur-switch tall" aria-pressed="false"><span>Cassie’s cursor beside your mouse</span><i aria-hidden="true"></i></button>
     <section class="lessons" aria-label="Your lessons"></section>
   </div>`;
@@ -521,6 +522,62 @@ function askPage() {
   input.focus();
 }
 
+/* ---------- (3.152) Talk with Cassie: the app's three talks, here too ----------
+     Teach Cassie        you explain a topic, she is the curious classmate (you learn by teaching)
+     Just you and Cassie a personal check-in, kept only on this computer
+     Teach me            she teaches any topic step by step, checking you understood each step
+   Typed or said (the mic beside the box). Her way of talking for each is put before the first message. */
+const TALKS = {
+  teach: { label: 'Teach Cassie', hello: 'Okay, I’m your student today! What are you going to teach me?', tip: 'Explain a topic like you’re teaching a friend. Cassie asks questions and catches what you missed. Say “I’m done” for your report.', place: 'Teach Cassie…',
+    how: 'RIGHT NOW the student is teaching YOU. They learn best by explaining it to someone. You play a curious, friendly classmate who wants to understand the topic. Do not lecture and do not take over. React to what they just said in your own words, then ask exactly ONE follow-up question that makes them think deeper (why, how does that work, what would happen if, can you give an example). If something they said is wrong or unclear, do not correct it straight away: ask about it so they notice. Every four or five turns, sum up in one sentence what they taught you. When they say they are done, give a short report: what they explained well, what was missing or wrong (with the right idea), and one thing to review next. Keep replies short. No emojis, no dashes.' },
+  me: { label: 'Just you and Cassie', hello: 'Hi! How are you, really? How was your day?', tip: 'Personal talk. Saved only on this computer.', place: 'Tell Cassie anything…', keep: true,
+    how: 'This is a private personal check-in, not a study session. Be like a warm, supportive teacher or parent who truly cares: calm, kind, patient, never preachy. Mirror how the student writes (English, Filipino or Taglish) and keep replies to 1 to 4 sentences. Listen first, name what they seem to feel, then encourage or ask at most one gentle question. Personal talk only: feelings, stress, motivation, sleep, school pressure, family, friends, their day. If they ask a study question, say kindly that you would love to help with it in Ask Cassie, and do not answer it here. You are not a therapist or a doctor: never diagnose or give medical advice; if something feels heavy, gently encourage them to talk to someone they trust (a parent, a teacher or the guidance counselor). If they say someone is hurting them or they are not safe, stay calm and warm, say it is not their fault, and encourage them to go somewhere safe and tell a trusted adult right away. No emojis, no dashes, no headings or lists.' },
+  learn: { label: 'Teach me a topic', hello: 'What should I teach you today? Name any topic.', tip: 'Cassie teaches a topic one small step at a time and checks you understood before going on.', place: 'A topic, or your answer…',
+    how: 'RIGHT NOW you are teaching the student a topic they name, like a patient tutor. Teach ONE small step at a time in 2 to 5 short sentences, with an everyday example, then ask ONE short question to check they understood. If their answer is right, say so and why, then go to the next step. If it is wrong or partly right, kindly explain the right idea another way and ask again. When the topic is done, sum it up in three short points and suggest what to learn next. Be accurate; if you are not sure of a detail, say so. No emojis, no dashes.' },
+};
+let talkMode = 'teach';
+const talkLogs = { teach: [], learn: [] };
+async function talk(mode = talkMode) {
+  talkMode = TALKS[mode] ? mode : 'teach';
+  const T = TALKS[talkMode];
+  let log = T.keep ? await chrome.storage.local.get('cassieTalk').then((o) => (Array.isArray(o.cassieTalk) ? o.cassieTalk : [])).catch(() => []) : talkLogs[talkMode];
+  const keep = () => { if (T.keep) chrome.storage.local.set({ cassieTalk: log.slice(-60) }); else talkLogs[talkMode] = log; };
+  view.innerHTML = `<div class="card talk">
+      <div class="chips talk-modes" role="tablist" aria-label="Ways to talk with Cassie">${Object.entries(TALKS).map(([k, t]) => `<button class="chip tall${k === talkMode ? ' on' : ''}" role="tab" aria-selected="${k === talkMode}" data-k="${k}">${esc(t.label)}</button>`).join('')}</div>
+      <p class="hint">${esc(T.tip)}</p>
+      <div class="talk-log" role="log" aria-live="polite"></div>
+      <form class="row"><input class="tall" type="text" maxlength="1500" placeholder="${esc(T.place)}" aria-label="${esc(T.place.replace(/…$/, ''))}"><button class="btn tall" type="submit">Send</button></form>
+      <button type="button" class="btn ghost tall talk-clear">${T.keep ? 'Clear this talk' : 'Start over'}</button>
+    </div>`;
+  const box = view.querySelector('.talk-log'), form = view.querySelector('form'), input = form.querySelector('input'), send = form.querySelector('.btn');
+  const bubble = (m) => { const b = document.createElement('div'); b.className = 'talk-msg ' + (m.role === 'user' ? 'talk-me' : 'talk-her'); if (m.role === 'user') b.textContent = m.content; else renderMd(b, m.content); box.appendChild(b); box.scrollTop = box.scrollHeight; return b; };
+  if (!log.length) { log.push({ role: 'assistant', content: T.hello }); keep(); }
+  log.forEach(bubble);
+  view.querySelectorAll('.talk-modes .chip').forEach((c) => c.addEventListener('click', () => talk(c.dataset.k)));
+  view.querySelector('.talk-clear').addEventListener('click', () => {
+    if (T.keep && !confirm('Clear this talk with Cassie? Every message here goes, and this can’t be undone.')) return;
+    log = []; if (T.keep) chrome.storage.local.remove('cassieTalk'); else talkLogs[talkMode] = [];
+    talk(talkMode);
+  });
+  if (window.CassieMic) window.CassieMic.attach(input, { send: () => form.requestSubmit() });
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const q = input.value.trim(); if (!q || send.disabled) return;
+    input.value = '';
+    log.push({ role: 'user', content: q }); keep(); bubble({ role: 'user', content: q });
+    // a student at risk: care before anything else, no AI is asked (care.js)
+    const hit = window.CassieCare && window.CassieCare.check(q);
+    if (hit) { const reply = window.CassieCare.reply(hit.lang); log.push({ role: 'assistant', content: reply }); keep(); bubble({ role: 'assistant', content: reply }); try { chrome.runtime.sendMessage({ type: 'CASSIE_CARE' }); } catch (err) { /* best effort */ } return; }
+    const hello = log[0] && log[0].role === 'assistant' ? log[0].content : T.hello;
+    const rest = log.slice(log[0] && log[0].role === 'assistant' ? 1 : 0).slice(-20).map((m) => ({ role: m.role, content: m.content }));
+    const turns = [{ role: 'user', content: `[How to answer in this talk: ${T.how}]\n\nHi Cassie.` }, { role: 'assistant', content: hello }, ...rest];
+    const out = bubble({ role: 'assistant', content: '' }); send.disabled = true;
+    ask(turns, out, (full) => { log.push({ role: 'assistant', content: full }); keep(); send.disabled = false; input.focus(); }, talkMode === 'me' ? null : { kind: 'talk', q }); // (a personal talk stays in the talk only, never in the history list)
+    setTimeout(() => { send.disabled = false; }, 30000); // (an error never leaves the box locked)
+  });
+  input.focus();
+}
+
 /* ---------- Whole file ---------- */
 async function wholeFile() {
   const tab = await activeTab();
@@ -600,6 +657,7 @@ if (FLOATING) popBtn.hidden = true;
 $('#t-snip').addEventListener('click', snip);
 $('#t-teach').addEventListener('click', () => teach());
 $('#t-ask').addEventListener('click', askPage);
+$('#t-talk').addEventListener('click', () => talk());
 $('#t-file').addEventListener('click', wholeFile);
 $('#t-board').addEventListener('click', () => openBoard(null));
 home();

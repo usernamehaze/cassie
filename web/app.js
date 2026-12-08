@@ -7450,7 +7450,7 @@ async function handleSend(text, opts = {}) {
   // asking for something to be shown pops up "How should I show it?"; a question to be explained is only explained
   // (v369) a data structure to be shown ("create a diagram of a singly linked list with 0, 20, 30, 40"): drawn at once, as a textbook draws it
   if (!opts.noDraw && !doc && LIVE_DS_RE.test(text) && LIVE_DS_SHOW_RE.test(text) && !(window.CassieCare && window.CassieCare.check(text))) { const m = await liveDrawLoad().catch(() => null); if (m && m.dsSpec && m.dsSpec(text)) return liveDrawReply(text, false); }
-  if (!opts.noDraw && !doc && (liveShowWords(text) || liveDrawRequest(text) || /^\s*(?:the\s+)?(?:world\s*map|solar\s+system|periodic\s+table)\s*[.!?]*\s*$/i.test(text)) && !isOffline() && !/\b(?:quiz|flash\s?cards?|notes?|summar\w*|essay|reviewer|story|poem|song|test|questions?|lesson|outline|explain|report|presentation|slides?|table\s+of|list)\b/i.test(text.replace(/periodic\s+table/i, '')) && !(window.CassieCare && window.CassieCare.check(text))) { const lab = chatLabFor(text); if (lab) return liveLabReply(text.trim(), lab); } // (v406: a map, the solar system, the periodic table: Learn's own, at once)
+  if (!opts.noDraw && !doc && (liveShowWords(text) || liveDrawRequest(text) || /^\s*(?:the\s+)?(?:world\s*map|solar\s+system|periodic\s+table)\s*[.!?]*\s*$/i.test(text) || (text.trim().split(/\s+/).length <= 5 && !/\b(?:what|why|how|who|when|where|which|define|meaning|explain)\b|\?/i.test(text) && chatLabFor(text)) || (LAB_ASK_RE.test(text) && /\b(?:open|start|play|try|launch|use|go\s+to)\b/i.test(text))) && !isOffline() && !/\b(?:quiz|flash\s?cards?|notes?|summar\w*|essay|reviewer|story|poem|song|test|questions?|lesson|outline|explain|report|presentation|slides?|table\s+of|list)\b/i.test(text.replace(/periodic\s+table/i, '')) && !(window.CassieCare && window.CassieCare.check(text))) { const lab = chatLabFor(text) || await chatLabNamed(text); if (lab) return liveLabReply(text.trim(), lab); } // (v406: a map, the solar system, the periodic table: Learn's own, at once; v407: the 3D cells and any lab by name)
   if (!opts.noDraw && !doc && !isDrawChat() && liveShowWords(text) && !(window.CassieCare && window.CassieCare.check(text))) return liveShowAsk(text);
   if (!opts.noDraw && liveDrawRequest(text)) return liveShowAsk(text); // (v253: she asks how to show it, then draws it live)
   // (v322) in Draw It everything asked is drawn (how it works: drawn, moving; a thing: drawn with its parts named);
@@ -7975,7 +7975,7 @@ First think how the real object is built: its real parts, which part holds or co
 - parts that are inside a case are placed inside it, and the case is "shell": true so the student can open it
 - real proportions: a part that is small in the real object is small here; a part inside another is smaller than it
 - parts that turn get "spin": true; hot or glowing parts get "glow": true
-- an animal, a tree, a flower, a fruit, a vegetable or an appliance comes from its 3D kit; something else soft or living (an organ, a cell) is built from its real rounded shapes: spheres, capsules and lathes, smooth, in its real colours; a process is built as the real things it happens in, with flows for what moves through them
+- an animal, a tree, a flower, a fruit, a vegetable or an appliance comes from its 3D kit; something else soft or living (an organ, a cell) is built from its real rounded shapes: spheres, capsules and lathes, smooth, in its real colours, never boxes, metal or a glossy finish (those are for machines and appliances only); a process is built as the real things it happens in, with flows for what moves through them
 ${LIVE_MOTION_3D}
 ${seen}Make it look like the real thing, not like toy blocks: give every part its real colour and "finish" (what it is really made of: "metal" for steel or iron, "chrome", "aluminum", "gold", "copper", "plastic", "paint" for a painted body like a car or plane, "rubber", "wood", "glass", "water", "skin" for organs, flesh and living tissue, "fabric", "stone", "ceramic"; a single shape may carry its own "finish", like the glass of a window in a painted body), and its real profile: a lathe for anything turned or rounded (a nozzle, a bottle, a nose cone, a wheel), a plate for a flat cut shape, a pipe for a hose, wire or tube, a capsule for a rounded body. A plain cylinder or box only where the real part is one.
 {"title","mode":"3d","axis":the model's main length "x"|"y"|"z","intro":one sentence,"summary":one sentence,"next":[2 short questions the student could ask next to go deeper, each about one of its parts],"photo":what a real photo of it shows,"parts":[{"id","label":1 to 3 words,"say":1 or 2 short sentences,"color":"#hex","inside":the id of the part it sits in, or null,"attached":[ids of the parts it touches],"size":how big it really is (its longest side) against the whole object, 0 to 1,"shell","spin","glow","shapes":[...]}]}
@@ -8215,17 +8215,53 @@ const CHAT_LABS = [
   { id: 'tectonics', title: 'Tectonic plates and earthquake waves', hint: 'Pick a boundary and watch the plates move, then send an earthquake through the Earth.', is: /\b(?:tectonic\s+plates?|plate\s+tectonics|plate\s+boundar(?:y|ies)|(?:earthquake|seismic)\s+waves?|p\s+and\s+s\s+waves?)\b/i },
   { id: 'daynight', title: 'Day and night', hint: 'Spin the Earth and watch where the Sun rises and sets.', is: /\b(?:day\s+and\s+night|why\s+(?:is\s+there|do\s+we\s+have)\s+(?:day|night)|(?:earth'?s?\s+)?rotation\s+of\s+the\s+earth|earth'?s\s+rotation)\b/i },
   { id: 'magnets', title: 'Magnetic field', hint: 'Move the magnet and the compass to see the field lines.', is: /\b(?:magnetic\s+field(?:\s+lines)?|bar\s+magnets?)\b/i },
+  // (v407) the 3D cells and body from Explore, and the animal bodies lab: living things are shown as they really are
+  { id: 'explore-plant', explore: 'plant', title: 'A plant cell in 3D', hint: 'Drag to turn it, pinch to zoom, and tap a part to read what it does.', is: /\bplant\s+cells?\b/i },
+  { id: 'explore-animal', explore: 'animal', title: 'An animal cell in 3D', hint: 'Drag to turn it, pinch to zoom, and tap a part to read what it does.', is: /\b(?:animal|human|eukaryotic)\s+cells?\b|\bcell\s+organelles?\b|\borganelles\b|\bparts\s+of\s+(?:a|the)\s+cell\b/i, not: /\bplant\b/i },
+  { id: 'explore-body', explore: 'body', title: 'The human body in 3D', hint: 'Turn the body, pick a system, and tap an organ to read what it does.', is: /\b(?:human\s+(?:body|anatomy|organs)|organs\s+of\s+the\s+(?:human\s+)?body|body\s+organs|(?:human\s+)?(?:digestive|circulatory|respiratory|skeletal|nervous|muscular|urinary)\s+system)\b/i },
+  { id: 'animal-body', three: true, title: 'Animal bodies in 3D', hint: 'Pick an animal, then tap an organ to read what it does. Pull it apart to see inside.', is: /\b(?:(?:inside|organs?\s+of|anatomy\s+of|insides?\s+of|dissect(?:ion|ing)?(?:\s+of)?)\s+(?:a\s+|an\s+|the\s+)?(?:dogs?|cats?|cows?|pigs?|horses?|sheep|goats?|rabbits?|rats?|birds?|chickens?|hens?|fish|frogs?|sharks?|snakes?|worms?|earthworms?)|(?:dogs?|cats?|cows?|pigs?|horses?|sheep|goats?|rabbits?|rats?|birds?|chickens?|hens?|fish|frogs?|sharks?|snakes?|worms?|earthworms?)(?:'s)?\s+(?:organs|anatomy|insides|body\s+parts|dissection))\b/i },
 ];
 function chatLabFor(text) {
   const t = String(text || '').trim();
   if (!t || t.length > 160 || window.CASSIE_NO_CHAT_LAB) return null;
   return CHAT_LABS.find((l) => (l.is.test(t) || (l.short && l.short.test(t))) && !(l.not && l.not.test(t))) || null;
 }
+/* (v407) any of Learn's labs by name, when they ask for a lab, a simulation or a game ("open the pendulum lab",
+   "titration simulation"): the same matching as the extension's (live.js byName) */
+const LAB_ASK_RE = /\b(?:lab|labs|simulations?|simulators?|sims?|interactive|experiments?|virtual|games?|puzzles?)\b/i;
+async function chatLabNamed(text) {
+  const t = String(text || '').trim();
+  if (!t || t.length > 160 || window.CASSIE_NO_CHAT_LAB || !LAB_ASK_RE.test(t)) return null;
+  const mod = await labsLoad().catch(() => null);
+  if (!mod) return null;
+  const STOP = new Set(['and', 'the', 'of', 'a', 'an', 'my', 'lab', 'with', 'in', 'to', 'from', '3d', 'beyond']), SKIP = new Set(['code', 'pdf', 'count', 'geography']);
+  const tokens = (s) => String(s).toLowerCase().replace(/\([^)]*\)/g, ' ').replace(/[^a-z0-9' ]+/g, ' ').split(/\s+/).map((w) => w.replace(/'s$/, '').replace(/s$/, '')).filter(Boolean);
+  const have = new Set(tokens(t));
+  let best = null, score = 0;
+  for (const l of mod.LABS || []) {
+    if (SKIP.has(l.id) || l.subject === 'tools' || typeof l.mount !== 'function') continue;
+    const need = tokens(l.name).filter((w) => !STOP.has(w) && w.length > 2);
+    if (!need.length || !need.every((w) => have.has(w))) continue;
+    const sc = need.join('').length;
+    if (sc > score) { best = l; score = sc; }
+  }
+  return best ? (CHAT_LABS.find((c) => c.id === best.id) || { id: best.id, title: best.name, three: !!best.three, hint: 'Try it: drag, tap and change the settings under More to try.' }) : null;
+}
 // labs/labs.js is loaded once, for Learn and for the chat alike
-const labsLoad = () => (labsMod ? Promise.resolve(labsMod) : import('./labs/labs.js?v=406').then((m) => (labsMod = m)));
-async function labFromLearn(container, id) {
-  const pick = CHAT_LABS.find((l) => l.id === id);
+const labsLoad = () => (labsMod ? Promise.resolve(labsMod) : import('./labs/labs.js?v=407').then((m) => (labsMod = m)));
+async function labFromLearn(container, id, named = null) {
+  const pick = CHAT_LABS.find((l) => l.id === id) || (named && named.title ? { id, title: String(named.title).slice(0, 80), three: !!named.three, hint: 'Try it: drag, tap and change the settings under More to try.' } : null);
   if (!pick || isOffline()) return false;
+  if (pick.explore) { // (v407) the 3D cell or body: its own full view, opened from a card in the chat
+    const box = document.createElement('div'); box.className = 'ld ld-space ld-lab ld-explore'; box.dataset.lab = id;
+    box.innerHTML = '<p class="ld-kind">CASSIE BUILT IT IN 3D</p><h3 class="ld-space-title"></h3><p class="ld-space-hint"></p><button type="button" class="fu-chip ld-lab-open"></button>';
+    box.querySelector('.ld-space-title').textContent = pick.title;
+    box.querySelector('.ld-space-hint').textContent = pick.hint;
+    const go = box.querySelector('.ld-lab-open'); go.textContent = 'Open ' + pick.title.replace(/^(?:A|An|The)\s/, (m) => m.toLowerCase());
+    go.addEventListener('click', () => openExplore(pick.explore));
+    container.appendChild(box);
+    return true;
+  }
   try {
     await Promise.resolve(); // (a chat drawn while the app is still starting: Learn's loader is ready by then)
     const [kit, mod] = await Promise.all([import('./labs/kit.js'), labsLoad()]);
@@ -8252,7 +8288,8 @@ function liveLabReply(label, pick) {
   if (!state.messages.length) chatLog.innerHTML = '';
   state.messages.push({ role: 'user', content: label });
   const say = `Here is ${pick.title.replace(/^The /, 'the ')} from Learn, so every part is exact.`;
-  const fence = '```cassie-draw\n' + JSON.stringify({ lab: pick.id, title: pick.title }) + '\n```';
+  const fence = '```cassie-draw\n' + JSON.stringify({ lab: pick.id, title: pick.title, ...(pick.three ? { three: true } : {}) }) + '\n```';
+  if (pick.explore) setTimeout(() => openExplore(pick.explore), 350); // (asked just now: the 3D cell or body opens at once)
   state.messages.push({ role: 'assistant', content: `[I showed ${pick.title} from Learn, the app's own exact version of it.] ${say}`, display: say + '\n\n' + fence });
   touchChat(); save();
   renderMessage('user', label);
@@ -8264,11 +8301,12 @@ function liveDrawInto(container, body) {
   let bk = null; try { bk = JSON.parse(body); } catch (e) { bk = null; }
   if (bk && bk.lab) { // (v406: Learn's own lab, in the chat)
     const hold = document.createElement('div'); container.appendChild(hold);
-    labFromLearn(hold, bk.lab).then((ok) => {
+    labFromLearn(hold, bk.lab, bk).then((ok) => {
       if (ok) { hold.replaceWith(...hold.childNodes); scrollToBottom(); return; }
       hold.className = 'ld-lab-off';
+      const ex = /^explore-(plant|animal|body)$/.exec(bk.lab);
       const p = document.createElement('p'); p.textContent = isOffline() ? 'This opens from Learn once you are back online.' : 'This one opens in Learn.';
-      const b = document.createElement('button'); b.type = 'button'; b.className = 'fu-chip'; b.textContent = 'Open in Learn'; b.addEventListener('click', () => openLabs(bk.lab));
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'fu-chip'; b.textContent = 'Open in Learn'; b.addEventListener('click', () => (ex ? openExplore(ex[1]) : openLabs(bk.lab)));
       hold.append(p, b);
     });
     return;
@@ -10074,7 +10112,7 @@ async function openExplore(cell, ret, system = null) {
   try {
     if (!exploreMod) {
       islandShow('reading', 'Opening the 3D cell…');
-      exploreMod = await import('./explore/cell3d.js?v=406');
+      exploreMod = await import('./explore/cell3d.js?v=407');
       islandRest();
     }
     if (!exploreMod.supported()) {
