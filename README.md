@@ -5,7 +5,7 @@ or by voice, and shows it to you: drawings that draw themselves, 3D models you c
 simulations, games and a board to work on. It runs in the browser and installs on a phone, a tablet or a
 computer straight from the website. There is also a browser extension that brings Cassie to any page you read.
 
-**Try it:** [askcassie.pages.dev](https://askcassie.pages.dev). No account or login is needed; open the site and
+**Try it:** [askcassie.study](https://askcassie.study). No account or login is needed; open the site and
 start asking. Signing in is optional and only backs up your chats.
 
 ## Background
