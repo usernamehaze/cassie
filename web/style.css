@@ -4846,3 +4846,13 @@ html.lgm .lgp-scrolls.lgp-b::before, html.lgm .lgp-scrolls.lgp-a::after { displa
 .auth-via { align-self: center; min-height: 44px; padding: 0 var(--sp-2, 8px); background: none; border: 0; font: inherit; font-size: .9rem; font-weight: 650; color: var(--text); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 /* (v402) a home screen app on an iPhone: keep the logo clear of the clock even if the phone reports no safe area */
 @media (display-mode: standalone) and (pointer: coarse) { .auth-brand { top: max(calc(var(--safe-top, 0px) + var(--sp-4, 16px)), 62px); } }
+/* (v406) a lab from Learn inside the chat: its stage and controls keep Learn's dark look, so its buttons and
+   words read as they do in Learn; a wide lab (the periodic table) scrolls inside its stage */
+.ld-lab .ld-lab-stage, .ld-lab .ld-space-panel { --lx-rgb: 255, 255, 255; --lx-text: #f2f2f4; --lx-solid: #f2f2f4; --lx-on-solid: #111111; --lx-on-rgb: 0, 0, 0; color: #f2f2f4; background: radial-gradient(ellipse at 50% 30%, #23262f 0%, #14161c 55%, #0b0c10 100%); }
+.ld-lab .ld-lab-stage button:not(.pt-el), .ld-lab .ld-space-panel button { font: inherit; color: inherit; }
+.ld-lab .ld-lab-stage .pt-el { font: inherit; }
+.ld-lab .ld-space-panel { padding: var(--sp-3, 12px); border-radius: 14px; }
+.ld-lab[data-lab="ptable"] .ld-space-stage.ld-lab-stage { height: min(78vh, 540px); }
+.ld-lab .ld-lab-open { align-self: flex-start; min-height: 44px; }
+.ld-lab-off { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2, 8px); }
+.ld-lab-off p { margin: 0; }

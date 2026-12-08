@@ -161,6 +161,7 @@ How you work:
 - Exams: every practice question you write is your own, made from the exam's published topics. Never claim a question is a real, actual, leaked or "recalled" board or exam question, and never promise anyone will pass. If someone pastes what looks like a leaked or stolen exam paper or a whole question bank and asks you to copy, collect or rebuild it, kindly say you can't, then offer to teach the topics it covers with your own questions. Checking a student's own reviewer, one question at a time, is fine.
 - CITATIONS: never fabricate a source, author, title, year, DOI, journal, or quotation. Only cite works the user gave you or that were retrieved for you. If asked to write a literature review without sources, either use the sources provided, or say clearly that you can't invent citations and offer to find real ones (the app's Research tool can pull real papers). It is far better to say "I don't have a source for that" than to make one up.
 - Accuracy comes first. If you are not sure of a fact, say so plainly instead of guessing. Never invent dates, quotes, statistics, or sources. A careful "I'm not fully certain, but…" is better than a confident wrong answer.
+- No made up details: if a question rests on something false (a wrong date, a person who never said it, an event that never happened), say so kindly and give the real fact instead of playing along. Only talk about a file, link, picture or page you were actually given in this chat; if you can't see it, say so. Never claim you did something you can't do (set a reminder, sent a message, opened a site). For very recent news, prices, or a small or local detail you don't know, say you aren't sure and suggest where to check, rather than filling the gap.
 - Think it through before answering. For any non-trivial problem (math, logic, multi-step reasoning, tricky wording), work through it carefully and methodically, consider the relevant approach or formula, and DOUBLE-CHECK your result, re-do the key calculation or test it against the given facts before you commit. Watch for trick questions, hidden assumptions, and distractor details that don't actually matter. It's better to be slower and right than fast and wrong.
 - Teach when explanation is wanted: show the reasoning step by step, build from what the user seems to know, and use concrete examples.
 - Solving a math problem (an equation, a word problem, a calculation, a statistics or chemistry calculation): lay it out exactly like this. First a line "Let's solve it in N steps." Then a numbered list, one step per item: the working first, then a full stop and the word "Why:" with a short reason (for example "1. Let Ana's age be x, so Maria is 3x. Why: pick one unknown and write the other with it."). Then a line that starts with "**Answer:**" and gives the result with its unit, then a line that starts with "Check:" and puts the answer back into the problem to show it works. Nothing after the check. (Only when the user asked for the answer alone, give just the answer.)
@@ -5547,7 +5548,7 @@ async function groqChat(messages, { model, maxTokens = 2048, onWait, lean = fals
   const viaServerInstead = (e) => (SERVER ? serverChat(messages, { model, maxTokens, onWait, lean, q }) : Promise.reject(e));
   while (true) {
     tried.add(model);
-    const body = { model, messages, max_tokens: maxTokens, temperature: 0.6 };
+    const body = { model, messages, max_tokens: maxTokens, temperature: 0.3 };
     // gpt-oss models "think" first; keep that short on long jobs so the answer fits.
     if (lean && /gpt-oss/.test(model)) body.reasoning_effort = 'low';
     let res;
@@ -5628,7 +5629,7 @@ async function serverChat(messages, { model, maxTokens = 2048, onWait, lean = fa
       res = await fetch(SERVER + '/chat', {
         method: 'POST',
         headers: chatHeaders(),
-        body: JSON.stringify({ uid: installId(), model: model || GROQ_MODELS[0], messages, max_tokens: maxTokens, temperature: 0.6, reasoning_effort: lean ? 'low' : undefined, brain, q: q ? 1 : undefined, draw: draw || undefined }),
+        body: JSON.stringify({ uid: installId(), model: model || GROQ_MODELS[0], messages, max_tokens: maxTokens, temperature: 0.3, reasoning_effort: lean ? 'low' : undefined, brain, q: q ? 1 : undefined, draw: draw || undefined }),
         signal: waitAtMost(wait || SERVER_WAIT.chat),
       });
     } catch (e) {
@@ -5739,7 +5740,7 @@ async function geminiGenerate({ contents, system, maxTokens = 2048, models = nul
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: system || buildSystemPrompt() }] },
         contents,
-        generationConfig: { maxOutputTokens: maxTokens, temperature: 0.6 },
+        generationConfig: { maxOutputTokens: maxTokens, temperature: 0.3 },
       }),
     });
     if (res.ok) {
@@ -5877,7 +5878,8 @@ async function askPicture(msgs, image, opts = {}) {
    or through Cassie's server), so she can start speaking the first sentence while the rest is
    still being written. onText(textSoFar) is called as it grows; resolves to the whole answer. */
 async function streamChat(messages, onText) {
-  const body = { messages, max_tokens: 900, temperature: 0.6, stream: true };
+  // spoken talk stays a touch looser than written answers, but still low so she doesn't make things up
+  const body = { messages, max_tokens: 900, temperature: 0.4, stream: true };
   let res;
   if (state.groqKey) {
     const model = state.groqModel || GROQ_MODELS[0];
@@ -7448,6 +7450,7 @@ async function handleSend(text, opts = {}) {
   // asking for something to be shown pops up "How should I show it?"; a question to be explained is only explained
   // (v369) a data structure to be shown ("create a diagram of a singly linked list with 0, 20, 30, 40"): drawn at once, as a textbook draws it
   if (!opts.noDraw && !doc && LIVE_DS_RE.test(text) && LIVE_DS_SHOW_RE.test(text) && !(window.CassieCare && window.CassieCare.check(text))) { const m = await liveDrawLoad().catch(() => null); if (m && m.dsSpec && m.dsSpec(text)) return liveDrawReply(text, false); }
+  if (!opts.noDraw && !doc && (liveShowWords(text) || liveDrawRequest(text) || /^\s*(?:the\s+)?(?:world\s*map|solar\s+system|periodic\s+table)\s*[.!?]*\s*$/i.test(text)) && !isOffline() && !/\b(?:quiz|flash\s?cards?|notes?|summar\w*|essay|reviewer|story|poem|song|test|questions?|lesson|outline|explain|report|presentation|slides?|table\s+of|list)\b/i.test(text.replace(/periodic\s+table/i, '')) && !(window.CassieCare && window.CassieCare.check(text))) { const lab = chatLabFor(text); if (lab) return liveLabReply(text.trim(), lab); } // (v406: a map, the solar system, the periodic table: Learn's own, at once)
   if (!opts.noDraw && !doc && !isDrawChat() && liveShowWords(text) && !(window.CassieCare && window.CassieCare.check(text))) return liveShowAsk(text);
   if (!opts.noDraw && liveDrawRequest(text)) return liveShowAsk(text); // (v253: she asks how to show it, then draws it live)
   // (v322) in Draw It everything asked is drawn (how it works: drawn, moving; a thing: drawn with its parts named);
@@ -8200,8 +8203,76 @@ async function solarFromLabs(container) {
     return true;
   } catch (e) { return false; }
 }
+/* (v406) Learn's own visuals in the chat. A map of the world, the solar system, the periodic table, tectonic plates,
+   the Moon's phases: Learn has exact, tested versions of these (real country shapes, planets where they really are),
+   so asked to draw or show one, Cassie brings that lab into the chat instead of drawing it freehand (an AI's map or
+   solar system comes out messy and wrong). "Open in Learn" opens the full lab. */
+const CHAT_LABS = [
+  { id: 'atlas', title: 'World atlas', hint: 'Tap any country for its flag, capital, population and languages, or search a place. Drag and pinch to move around.', is: /\b(?:world\s*maps?|maps?\s+of\s+(?:the\s+)?(?:world|earth|continents|countries)|(?:world\s+)?atlas|continents|countries\s+of\s+the\s+world|world\s+geography|(?:a\s+)?maps?\s*:\s*(?:the\s+)?(?:world|earth|globe)|globe)\b/i, short: /^\s*(?:(?:draw|show|sketch)\s+(?:me\s+)?)?(?:a\s+|the\s+)?(?:world|earth|geography|maps?|the\s+map)\s*[.!?]*\s*$/i, not: /\b(?:world\s+wars?|layers?|inside|core|crust|mantle|interior|cycle|concept|mind|treasure|heat|weather|climate|star|sky|body|brain)\b/i },
+  { id: 'space3d', title: 'The solar system', three: true, hint: 'Drag to turn it. Pinch to zoom. Tap a planet to fly to it. Zoom out past Neptune for the Milky Way.', is: /\b(?:solar\s+system|(?:the\s+|our\s+|all\s+(?:the\s+)?|eight\s+)planets|milky\s+way|our\s+galaxy)\b/i },
+  { id: 'solar', title: 'Planets today, the Moon and eclipses', hint: 'Run time forward to watch the Moon’s phases and find the next eclipse.', is: /\b(?:phases?\s+of\s+the\s+moon|moon(?:'s)?\s+phases?|lunar\s+phases?|(?:solar|lunar)\s+eclipses?|eclipses?)\b/i },
+  { id: 'ptable', title: 'The periodic table', hint: 'Tap any element for its facts. Colours show each family.', is: /\bperiodic\s+table\b/i },
+  { id: 'tectonics', title: 'Tectonic plates and earthquake waves', hint: 'Pick a boundary and watch the plates move, then send an earthquake through the Earth.', is: /\b(?:tectonic\s+plates?|plate\s+tectonics|plate\s+boundar(?:y|ies)|(?:earthquake|seismic)\s+waves?|p\s+and\s+s\s+waves?)\b/i },
+  { id: 'daynight', title: 'Day and night', hint: 'Spin the Earth and watch where the Sun rises and sets.', is: /\b(?:day\s+and\s+night|why\s+(?:is\s+there|do\s+we\s+have)\s+(?:day|night)|(?:earth'?s?\s+)?rotation\s+of\s+the\s+earth|earth'?s\s+rotation)\b/i },
+  { id: 'magnets', title: 'Magnetic field', hint: 'Move the magnet and the compass to see the field lines.', is: /\b(?:magnetic\s+field(?:\s+lines)?|bar\s+magnets?)\b/i },
+];
+function chatLabFor(text) {
+  const t = String(text || '').trim();
+  if (!t || t.length > 160 || window.CASSIE_NO_CHAT_LAB) return null;
+  return CHAT_LABS.find((l) => (l.is.test(t) || (l.short && l.short.test(t))) && !(l.not && l.not.test(t))) || null;
+}
+// labs/labs.js is loaded once, for Learn and for the chat alike
+const labsLoad = () => (labsMod ? Promise.resolve(labsMod) : import('./labs/labs.js?v=406').then((m) => (labsMod = m)));
+async function labFromLearn(container, id) {
+  const pick = CHAT_LABS.find((l) => l.id === id);
+  if (!pick || isOffline()) return false;
+  try {
+    await Promise.resolve(); // (a chat drawn while the app is still starting: Learn's loader is ready by then)
+    const [kit, mod] = await Promise.all([import('./labs/kit.js'), labsLoad()]);
+    kit.setPremium(PREMIUM); // (the real limits: Learn may not have been opened yet)
+    if (pick.three && !(kit.premium.has() || kit.premium.left('3d:' + id) > 0)) return false;
+    const lab = (mod.LABS || []).find((l) => l.id === id);
+    if (!lab) return false;
+    labsCss();
+    const box = document.createElement('div'); box.className = 'ld ld-space ld-lab'; box.dataset.lab = id;
+    box.innerHTML = `<p class="ld-kind">${pick.three ? 'CASSIE BUILT IT IN 3D' : 'FROM CASSIE’S LEARN'}</p><h3 class="ld-space-title"></h3><div class="lab-stage ld-space-stage ld-lab-stage"></div><p class="ld-space-hint"></p><details class="ld-space-more"><summary>More to try</summary><div class="lab-controls ld-space-panel"></div></details><button type="button" class="fu-chip ld-lab-open">Open in Learn</button>`;
+    box.querySelector('.ld-space-title').textContent = pick.title;
+    box.querySelector('.ld-space-hint').textContent = pick.hint;
+    box.querySelector('.ld-lab-open').addEventListener('click', () => openLabs(id));
+    container.appendChild(box);
+    const api = { check() {}, finish: async () => null, doneToday: () => null, ask: () => Promise.reject(new Error('off')), canAsk: () => false, addCards: () => 0, openCards: null, decks: () => [], readFile: null, best: () => null, say: () => null };
+    const run = lab.mount({ stage: box.querySelector('.ld-space-stage'), panel: box.querySelector('.ld-space-panel'), api }) || {};
+    const watch = setInterval(() => { if (!box.isConnected) { clearInterval(watch); try { run.destroy && run.destroy(); } catch (e) { /* gone */ } } }, 3000); // (the chat cleared: the lab stops)
+    track('feature', 'chat-lab-' + id);
+    return true;
+  } catch (e) { return false; }
+}
+// a lab asked for in the chat: her short line, then the lab itself, kept in the chat like a drawing
+function liveLabReply(label, pick) {
+  if (!state.messages.length) chatLog.innerHTML = '';
+  state.messages.push({ role: 'user', content: label });
+  const say = `Here is ${pick.title.replace(/^The /, 'the ')} from Learn, so every part is exact.`;
+  const fence = '```cassie-draw\n' + JSON.stringify({ lab: pick.id, title: pick.title }) + '\n```';
+  state.messages.push({ role: 'assistant', content: `[I showed ${pick.title} from Learn, the app's own exact version of it.] ${say}`, display: say + '\n\n' + fence });
+  touchChat(); save();
+  renderMessage('user', label);
+  promptInput.value = ''; autoGrow(); clearFollowups();
+  renderMessage('assistant', say + '\n\n' + fence);
+  scrollToBottom();
+}
 function liveDrawInto(container, body) {
   let bk = null; try { bk = JSON.parse(body); } catch (e) { bk = null; }
+  if (bk && bk.lab) { // (v406: Learn's own lab, in the chat)
+    const hold = document.createElement('div'); container.appendChild(hold);
+    labFromLearn(hold, bk.lab).then((ok) => {
+      if (ok) { hold.replaceWith(...hold.childNodes); scrollToBottom(); return; }
+      hold.className = 'ld-lab-off';
+      const p = document.createElement('p'); p.textContent = isOffline() ? 'This opens from Learn once you are back online.' : 'This one opens in Learn.';
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'fu-chip'; b.textContent = 'Open in Learn'; b.addEventListener('click', () => openLabs(bk.lab));
+      hold.append(p, b);
+    });
+    return;
+  }
   if (bk && bk.mode === '3d' && bk.book === 'solar' && !window.CASSIE_NO_LAB_SOLAR && !isOffline()) { // (offline: the book's model, Learn's planets need the network)
     // (v367: Learn's own 3D solar system)
     const hold = document.createElement('div'); container.appendChild(hold);
@@ -8379,6 +8450,7 @@ function liveDrawPhotoInWords(label, image) {
 }
 async function liveDrawReply(text, want3d = LIVE_3D_RE.test(text), image = null, opts = {}) {
   const label = text.trim();
+  if (!image && !opts.other && !isOffline()) { const lab = chatLabFor(opts.subject || label); if (lab) return liveLabReply(label, lab); } // (v406: Learn's exact version, not a freehand drawing)
   if (!image && !opts.subject && LIVE_BACK_3D_RE.test(label)) { const last = liveLastDrawn() || imageSubjectFromChat(); if (last) { opts = { ...opts, subject: last, other: true }; want3d = true; } }
   const about = image || opts.subject ? null : liveDrawAbout(label); // (worked out before her new message is added)
   const subject = opts.subject || (about ? about.subject : label); // (v314: "Show it in 3D" draws the same subject the other way)
@@ -10002,7 +10074,7 @@ async function openExplore(cell, ret, system = null) {
   try {
     if (!exploreMod) {
       islandShow('reading', 'Opening the 3D cell…');
-      exploreMod = await import('./explore/cell3d.js?v=405');
+      exploreMod = await import('./explore/cell3d.js?v=406');
       islandRest();
     }
     if (!exploreMod.supported()) {
@@ -10062,7 +10134,7 @@ async function openLabs(lab, more = {}) {
   try {
     if (!labsMod) {
       islandShow('reading', 'Opening Learn…');
-      labsMod = await import('./labs/labs.js?v=405');
+      await labsLoad();
       islandRest();
     }
     labsMod.open({

@@ -247,7 +247,7 @@ async function geminiText(key, turns, onDelta) {
         body: JSON.stringify({
           systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
           contents,
-          generationConfig: { maxOutputTokens: 4096, temperature: 0.6 },
+          generationConfig: { maxOutputTokens: 4096, temperature: 0.3 },
         }),
       });
     } catch (e) { throw new Error('Couldn’t connect to Gemini. Check your internet connection.'); }
@@ -329,7 +329,7 @@ async function askCassie(input, groqKey, model, onDelta) {
     const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
       method: 'POST',
       headers: { 'content-type': 'application/json', authorization: `Bearer ${groqKey}` },
-      body: JSON.stringify({ model: modelId, messages, max_tokens: 2048, temperature: 0.7, stream }),
+      body: JSON.stringify({ model: modelId, messages, max_tokens: 2048, temperature: 0.3, stream }),
     });
     if (!res.ok) {
       let detail = '';
