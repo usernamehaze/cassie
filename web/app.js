@@ -7441,6 +7441,7 @@ async function handleSend(text, opts = {}) {
   if (!images.length && !docs.length && !opts.mode) {
     liveShowClose(false); // (a new message closes an open "How should I show it?")
   if (!opts.noDraw && !doc && liveDrawUnclear(text)) return; // (v403: "draw me", "draw something": she asks what to draw)
+  if (!opts.noDraw && !doc && canChat()) { const ans = liveDrawAnswer(text); if (ans) return liveDrawReply(text, LIVE_3D_RE.test(text), null, { subject: ans.subject, question: ans.ask, drawAsk: ans.subject }); } // (v404: the answer to her question)
   if (!opts.noDraw && !doc && LIVE_BACK_3D_RE.test(text.trim()) && liveLastDrawn() && canChat()) return liveDrawReply(text, true); // (v315: "make it 3D": the drawing on screen, in 3D)
   if (!opts.noDraw && !doc && liveDrawFollowFits(text)) return liveDrawFollow(text); // (v306: a question about the drawing on screen is answered on it)
   // (v323) a chat draws again, in the chat itself: "draw", "sketch", "build", "make", "show" (and their kin: SHOW_WORDS)
@@ -8319,7 +8320,7 @@ function liveDrawUnclear(text) {
   liveShowClose(false); clearFollowups();
   if (!state.messages.length) { chatLog.innerHTML = ''; setDeskPage(chatPageOf()); }
   state.messages.push({ role: 'user', content: t });
-  state.messages.push({ role: 'assistant', content: say });
+  state.messages.push({ role: 'assistant', content: say, ask: 'draw' });
   touchChat(); save();
   renderMessage('user', t); renderMessage('assistant', say);
   promptInput.value = ''; autoGrow();
@@ -8329,6 +8330,24 @@ function liveDrawUnclear(text) {
   chatLog.appendChild(row); followupRow = row; scrollToBottom();
   track('feature', 'draw-unclear');
   return true;
+}
+// (v404) a short answer to her own "What should I draw?" or "Which map?" is drawn with that question in mind: "a map", then
+// "world", draws a world map, never a guess from the one word "world"
+function liveDrawAnswer(text) {
+  const t = String(text || '').trim();
+  if (!t || t.length > 60 || t.split(/\s+/).length > 6 || /\?\s*$/.test(t) || /^(?:what|why|how|who|when|where|which|is|are|can|do|does|no|nope|never\s?mind|cancel|stop)\b/i.test(t)) return null;
+  if ((window.CassieCare && window.CassieCare.check(t)) || liveDrawRequest(t) || liveShowWords(t) || LIVE_BACK_3D_RE.test(t)) return null;
+  const ms = state.messages, a = ms[ms.length - 1], u = ms[ms.length - 2];
+  if (!a || a.role !== 'assistant' || /```cassie-draw/.test(String(a.display || '') + String(a.content || ''))) return null;
+  const q = String(a.content || '').replace(/```[\s\S]*?```/g, ' ').replace(/[#*_>`]/g, '').trim();
+  if (!q.includes('?')) return null;
+  let base = '';
+  if (a.ask === 'draw') base = 'something they study';
+  else if (u && u.role === 'user' && u.drawAsk) base = u.drawAsk;
+  else return null;
+  const asked = (q.split('\n').find((l) => l.includes('?')) || q).trim().slice(0, 160);
+  const subject = base === 'something they study' ? t : `${base}: ${t}`;
+  return { subject, ask: `Draw ${subject}.\n(They are answering your question "${asked}". Draw what they chose, not anything else.)` };
 }
 function liveDrawAbout(label) {
   if (!LIVE_BACK_RE.test(label) || !state.messages.length) return null;
@@ -8363,9 +8382,9 @@ async function liveDrawReply(text, want3d = LIVE_3D_RE.test(text), image = null,
   if (!image && !opts.subject && LIVE_BACK_3D_RE.test(label)) { const last = liveLastDrawn() || imageSubjectFromChat(); if (last) { opts = { ...opts, subject: last, other: true }; want3d = true; } }
   const about = image || opts.subject ? null : liveDrawAbout(label); // (worked out before her new message is added)
   const subject = opts.subject || (about ? about.subject : label); // (v314: "Show it in 3D" draws the same subject the other way)
-  const question = opts.subject || (about ? about.ask : label);
+  const question = opts.question || opts.subject || (about ? about.ask : label); // (v404: an answer to her own question carries it)
   if (!state.messages.length) chatLog.innerHTML = '';
-  state.messages.push({ role: 'user', content: image ? `[I sent a picture.] ${label}` : label, ...(image ? { display: label } : {}) });
+  state.messages.push({ role: 'user', content: image ? `[I sent a picture.] ${label}` : label, ...(image ? { display: label } : { drawAsk: String(opts.drawAsk || subject).slice(0, 200) }) }); // (v404: what was asked to be drawn, for a short answer to a question she asks back)
   touchChat(); save();
   const asked = renderMessage('user', label);
   if (image && image.dataUrl && asked) addImageToBubble(asked, image.dataUrl);
@@ -8413,7 +8432,7 @@ async function liveDrawReply(text, want3d = LIVE_3D_RE.test(text), image = null,
       state.messages.push({ role: 'assistant', content: say }); save();
       const bubble = renderMessage('assistant', say);
       if (bubble) {
-        const e = CassieErrors.empty({ title: 'The drawing is taking too long', text: 'Cassie\u2019s drawing brain is slow right now.', action: 'Try again', onAction: () => { e.remove(); state.messages.pop(); state.messages.pop(); save(); bubble.remove(); const u = [...chatLog.querySelectorAll('.bubble-user')].pop(); if (u) u.remove(); liveDrawReply(label, want3d, image); } });
+        const e = CassieErrors.empty({ title: 'The drawing is taking too long', text: 'Cassie\u2019s drawing brain is slow right now.', action: 'Try again', onAction: () => { e.remove(); state.messages.pop(); state.messages.pop(); save(); bubble.remove(); const u = [...chatLog.querySelectorAll('.bubble-user')].pop(); if (u) u.remove(); liveDrawReply(label, want3d, image, opts); } });
         e.classList.add('es-inline'); bubble.appendChild(cassieEmpty(e, 'failed'));
         const words = document.createElement('button'); words.type = 'button'; words.className = 'fu-chip'; words.textContent = 'Just explain'; words.addEventListener('click', () => { words.remove(); handleSend(label, { noDraw: true }); }); bubble.appendChild(words);
       }
@@ -8422,7 +8441,7 @@ async function liveDrawReply(text, want3d = LIVE_3D_RE.test(text), image = null,
     if (first.spec) first.spec.q = subject.slice(0, 300); // (Draw again redraws the real subject)
     typing.remove();
     if (!first.spec) { // she answered in words: show them as usual (never drawing code: v310)
-      liveDrawWords(first.text, () => liveDrawReply(label, want3d, image)); return;
+      liveDrawWords(first.text, () => liveDrawReply(label, want3d, image, opts)); return;
     }
   } catch (err) {
     clearTimeout(slow1); clearTimeout(slow2);
@@ -8436,7 +8455,7 @@ async function liveDrawReply(text, want3d = LIVE_3D_RE.test(text), image = null,
       // (v381) a photo she couldn't draw: she answers it in words with the photo instead of an error (the same photo, so
       // a homework sheet still gets solved)
       if (image && !opts.wordsTried) { liveDrawPhotoInWords(label, image); return; }
-      renderError(err, () => liveDrawReply(label, want3d, image), 'unknown');
+      renderError(err, () => liveDrawReply(label, want3d, image, opts), 'unknown');
       return;
     }
   }
@@ -8454,7 +8473,7 @@ async function liveDrawReply(text, want3d = LIVE_3D_RE.test(text), image = null,
   for (let k = 0; k < 40 && bubble.isConnected && !bubble.querySelector('.ld-part > [data-drawing], .ld-part > [data-drawn], .ld-canvas'); k++) await new Promise((r) => setTimeout(r, 50));
   let final = first.spec;
   try {
-    const better = await liveDrawVerify(about ? about.subject : label, first);
+    const better = await liveDrawVerify(about ? about.subject : (opts.question ? subject : label), first);
     if (better && bubble.isConnected) { // swap it in place, and say so
       msg.content = note(better); msg.display = fenced(better); save();
       bubble.replaceChildren(); liveDrawFresh = true; renderFormatted(bubble, fenced(better));
@@ -9983,7 +10002,7 @@ async function openExplore(cell, ret, system = null) {
   try {
     if (!exploreMod) {
       islandShow('reading', 'Opening the 3D cell…');
-      exploreMod = await import('./explore/cell3d.js?v=403');
+      exploreMod = await import('./explore/cell3d.js?v=404');
       islandRest();
     }
     if (!exploreMod.supported()) {
@@ -10043,7 +10062,7 @@ async function openLabs(lab, more = {}) {
   try {
     if (!labsMod) {
       islandShow('reading', 'Opening Learn…');
-      labsMod = await import('./labs/labs.js?v=403');
+      labsMod = await import('./labs/labs.js?v=404');
       islandRest();
     }
     labsMod.open({
