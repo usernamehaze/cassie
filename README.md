@@ -20,6 +20,9 @@ asking. Signing in is optional and only backs up your study data across devices.
 - [Folders](#folders)
 - [Setup and running it](#setup-and-running-it)
 - [Tests](#tests)
+- [Development process and challenges](#development-process-and-challenges)
+- [Use of AI (disclosure)](#use-of-ai-disclosure)
+- [Credits and licences](#credits-and-licences)
 - [Team](#team)
 
 ## Background
@@ -199,6 +202,9 @@ Open `http://localhost:8000` in Chrome, Edge, Firefox or Safari. There is no bui
 CSS and JavaScript. Installing the app and working offline need a real `http://` or `https://` address, not a
 file opened from disk.
 
+**On a school or university computer** nothing needs installing: open https://askcassie.study in any up to date
+browser. Lite mode (in Settings) keeps it smooth on older computers.
+
 The app uses the live Cassie server by default (set in `web/config.js`), so AI answers work locally with no keys.
 The labs, games, board and Cassie's own drawings work even with no server at all.
 
@@ -242,6 +248,66 @@ npm test
 ```
 
 One test runs with `node smoke.cjs "<part of its name>"`.
+
+## Development process and challenges
+
+We built Cassie in small releases: decide a feature or fix, build it, test it in a real browser with our automated
+tests and on real phones, then ship. Some of the hardest problems and how we solved them:
+
+- **AI drawings were often wrong.** Asking an AI to draw a heart gave misplaced parts. We built our own drawing
+  kits and a checked drawing book, so school topics are drawn exactly, and the AI is only asked for what the kits
+  don't know. Even then, parts the kits know are drawn by the kits.
+- **Cheap phones and slow data.** 3D anatomy and animals are heavy. We compress every model (meshopt), load
+  only what is opened, added a Lite mode, and made the labs, games and drawings work offline.
+- **AI outages and free limits.** One provider going down used to stop Cassie. The server now picks the right
+  AI for each job and falls back to another when one fails.
+- **Accuracy.** A low temperature, rules to admit uncertainty and flag false premises, and exact labs for
+  anything with one right answer keep Cassie from making things up.
+- **Privacy.** We kept chats, flashcards and settings on the device, and count limits under a random ID.
+- **Browser rules for the extension.** Chrome's security rules blocked the 3D decoder in the extension until we
+  allowed WebAssembly in its content security policy.
+- **Licences for 3D anatomy.** Many anatomy models online can't be used freely. We used only openly licensed
+  ones and credit them below.
+
+## Use of AI (disclosure)
+
+- **Building Cassie:** we used Claude Code, an AI coding assistant, to help write code to our design. Every
+  feature, rule and decision is ours, and we review and test everything it writes.
+- **Inside the app:** Cassie's answers come from AI models (Claude, Gemini, Groq, Workers AI), always behind the
+  accuracy rules above.
+- **Voice:** Cassie's studio voice and the two podcast voices are AI text to speech (ElevenLabs). Otherwise she
+  uses the device's own voice.
+- **Pictures on request:** when a student asks Cassie to make a picture, it is AI-generated (Gemini) and kept on
+  the device. Pictures of real people and places are never AI-made: they come from the web with their source.
+- **The app's own art and sound:** Cassie's mascot, icons, drawings and sounds are made in code; the 3D models
+  are made in Blender or come from the openly licensed sources below.
+
+## Credits and licences
+
+Open-source libraries and data, each used under its licence (licence files are kept beside them in the repo):
+
+| What | Used for | Licence |
+|---|---|---|
+| [Three.js](https://threejs.org) (with its GLTFLoader, OrbitControls, RoomEnvironment and helpers) | 3D models, labs and explorers | MIT (`web/explore/THREE-LICENSE.txt`) |
+| [meshoptimizer](https://github.com/zeux/meshoptimizer) decoder | Loading compressed 3D models | MIT |
+| [Pyodide](https://pyodide.org) | Running Python in the code lab | MPL 2.0 |
+| [PDF.js](https://mozilla.github.io/pdf.js/) | Reading PDFs | Apache 2.0 (`web/vendor/licenses/`) |
+| [mammoth.js](https://github.com/mwilliamson/mammoth.js) | Reading Word files | BSD 2-Clause (`web/vendor/licenses/`) |
+| [jsPDF](https://github.com/parallax/jsPDF) | Saving as PDF | MIT (`web/vendor/licenses/`) |
+| [JSZip](https://stuk.github.io/jszip/) | Reading slides and zip files | MIT (`web/vendor/licenses/`) |
+| [anatomy kit](https://github.com/wheresryan22/anatomy) | Machine view drawings | MIT (`web/vendor/anatomy/LICENSE.txt`) |
+| [Z-Anatomy](https://www.z-anatomy.com), based on BodyParts3D (DBCLS) | 3D human body; heart, lungs, eye and brain models | CC BY-SA 4.0 (`web/explore/body/LICENSES.md`, `web/models/README.md`) |
+| Human Reference Atlas kidney and ureter; OpenEar temporal bone | 3D human body | CC BY 4.0 |
+| [Natural Earth](https://www.naturalearthdata.com) via world-atlas | World map | Public domain; ISC |
+| [world-countries](https://github.com/mledoze/countries); World Bank population | World atlas | ODbL 1.0; CC BY 4.0 |
+| [flag-icons](https://github.com/lipis/flag-icons) | Flags in the atlas | MIT |
+| NASA 3D Resources, NASA and JPL planet data | Planet maps and the solar system | Free of copyright (NASA media guidelines) |
+| Wikimedia Commons and The Met (CC0, public domain) | Museum and history dress-up pictures | Public domain / CC0 |
+| Wikipedia | Facts and summaries, shown with a link | CC BY-SA |
+
+Full details: [web/labs/CREDITS.md](web/labs/CREDITS.md), [web/models/README.md](web/models/README.md) and
+[web/explore/body/LICENSES.md](web/explore/body/LICENSES.md). Everything else (the drawing kits and book, the labs,
+games, mascot, icons, sounds and the Blender animals) is our own work.
 
 ## Team
 
