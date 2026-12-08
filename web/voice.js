@@ -80,7 +80,11 @@
   const line = () => {
     const E = window.CassieErrors;
     if (!E) return 'Cassie’s voice isn’t available right now, so she’ll type her answers instead.';
-    if (studio.why === 'guest' || studio.guest) return E.say('voice_signin');
+    if (studio.why === 'guest' || studio.guest) { // (v404) signed in on this device, but the server didn't know the sign-in: never "for guests"
+      const signedIn = typeof studio.token === 'function' && !!studio.token();
+      if (signedIn) { studio.guest = false; studio.why = ''; refresh(); }
+      return E.say(signedIn ? 'voice_signin_again' : 'voice_signin');
+    }
     if (studio.why === 'mine') return E.say('voice_mine', { date: backWhen(studio.back) });
     if (studio.why === 'day' || (studio.known && studio.on && studio.left < 400 && studio.back === dayFrom(1))) return E.say('voice_today');
     if (studio.why === 'month' || (studio.known && studio.on && studio.left < 400)) return E.say('voice_resting', { date: backWhen(studio.back) });
