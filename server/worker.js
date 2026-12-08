@@ -834,13 +834,13 @@ async function askClaude(env, cleaned, family = 'opus', ms = 120000) {
    Free, Plus or Pro. A plan belongs to an account (sign in to subscribe), so it follows the
    student to every device. The owner can give one with /admin/plan; payments will write here too. */
 // (one read on every signed-in question: the session and its plan, not the whole account)
-// (v380) Until 23 December 2026 (Philippine time) everyone gets Pro, signed in or not; a paid plan stays as it is.
-// From 24 December the plans come back by themselves. DEMO_PRO = off in the Worker's settings ends it sooner.
-const DEMO_PRO_UNTIL = Date.parse('2026-12-24T00:00:00+08:00');
-const demoPro = (env) => Date.now() < DEMO_PRO_UNTIL && String((env && env.DEMO_PRO) || '').toLowerCase() !== 'off';
+// (v380, v404) While paid plans are on the waitlist, everyone gets Pro free, signed in or not, with Pro's daily caps
+// (150 questions) so no one account can run up the AI bill; a paid plan stays as it is. It ends by itself once
+// payments go live (a sk_live_ PAYMONGO_SECRET_KEY), or sooner with DEMO_PRO = off in the Worker's settings.
+const demoPro = (env) => !payLive(env || {}) && String((env && env.DEMO_PRO) || '').toLowerCase() !== 'off';
 async function planOf(request, env) {
   const p = await realPlanOf(request, env);
-  return p.plan === 'free' && demoPro(env) ? { ...p, plan: 'pro', demo: true } : p;
+  return (p.plan === 'free' || p.trial) && demoPro(env) ? { ...p, plan: 'pro', demo: true } : p; // (a Plus trial never means less than everyone's free Pro)
 }
 async function realPlanOf(request, env) {
   const token = (request.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
