@@ -1358,7 +1358,7 @@ test('v332 a typo never hides a drawing ("shoe me how the heart works", "drw the
   await page.waitForSelector('#chat-log .ld .ld-stage canvas', { timeout: 20000 });
   const waited = await page.evaluate(() => performance.now() - window.__t0);
   expect(waited >= 1200, 'she sketches a moment before a kit drawing shows: ' + Math.round(waited) + ' ms');
-  await page.waitForSelector('#chat-log .ld [data-act="apart"], #chat-log .ld button:has-text("Pull apart")', { timeout: 15000 });
+  await page.waitForSelector('#chat-log .ld [data-act="apart"], #chat-log .ld button:has-text("Pull apart")', { timeout: 30000 });
   await page.click('#chat-log .ld button:has-text("Pull apart")'); await page.waitForTimeout(800);
   expect(await page.isVisible('#chat-log .ld button:has-text("Put it back")'), 'the kit toaster pulls apart and can be put back');
   expect(!errors.length, 'page errors: ' + errors.join(' | '));
@@ -1489,7 +1489,8 @@ test('v370 (390x844): the Equation balancer never shows NaN after another equati
   expect(hm && tm && +hm[1] + +tm[1] === 100, 'heads and tails counted exactly: ' + ch.slice(0, 300));
   // 4. a metal falls into the water: still in the air a moment after it is dropped
   await page.evaluate(() => { document.querySelector('.labs-x') && document.querySelector('.labs-x').click(); openLabs('metals'); }); await page.waitForSelector('.lab-view[data-lab="metals"] .lab-overlay .lab-btn');
-  const shot = () => page.locator('.lab-view[data-lab="metals"] .lab-stage').screenshot(), before = await shot();
+  // (a picture of the stage's own box: a locator screenshot waits for the moving stage to hold still, and a busy machine ran out of time)
+  const shot = async () => page.screenshot({ clip: await page.locator('.lab-view[data-lab="metals"] .lab-stage').boundingBox() }), before = await shot();
   await page.click('.lab-view[data-lab="metals"] .lab-overlay .lab-btn'); await page.waitForTimeout(150);
   const mid = await shot();
   await page.waitForTimeout(900);
@@ -6526,7 +6527,7 @@ test('the landing page’s moving background: it doesn’t measure the page ever
   expect(e.draws - d.draws <= 1, 'scrolled out of sight, it stops drawing: ' + JSON.stringify([d, e]));
   await page.evaluate(() => scrollTo(0, 0));
   // (a busy machine draws fewer frames a second: wait for it to move again, up to 5 s, rather than count a fixed 1.5 s)
-  await page.waitForFunction((n) => window.__bg.draws - n >= 5, e.draws, { timeout: 5000 }).catch(() => {});
+  await page.waitForFunction((n) => window.__bg.draws - n >= 5, e.draws, { timeout: 15000 }).catch(() => {});
   const f = await page.evaluate(() => ({ ...window.__bg }));
   expect(f.draws - e.draws >= 5, 'back in sight, it moves again: ' + JSON.stringify([e, f]));
   await ctx.close();

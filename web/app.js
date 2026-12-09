@@ -9160,7 +9160,7 @@ async function askGeminiGrounded(q) {
 // No Gemini key of their own: Cassie's server searches (its key; a few a day, see /web on the server)
 async function askServerWeb(q) {
   let res;
-  try { res = await fetch(SERVER + '/web', { method: 'POST', headers: chatHeaders(), body: JSON.stringify({ q, uid: installId(), system: buildSystemPrompt() }) }); }
+  try { res = await fetch(SERVER + '/web', { method: 'POST', headers: chatHeaders(), body: JSON.stringify({ q, uid: installId(), system: buildSystemPrompt().slice(0, 12000) }) }); } // (the server reads 12000 of it, and a body over 16 KB is refused whole: her instructions grew past that)
   catch (e) { throw friendlyError(CassieErrors.say('network')); }
   let d = {};
   try { d = await res.json(); } catch (e) { /* empty */ }
