@@ -1787,7 +1787,7 @@ ${EXAMPLES_PART}  Use the student's language (English, Filipino or Taglish). No 
     // (v389) as in the app, a subject with a real 3D model (Blender, or the body atlas) shows it even when the
     // question doesn't say draw ("how does blood flow through the heart"); other subjects still ask the AI
     const bk = await import(chrome.runtime.getURL('drawbook.js')).catch(() => null);
-    const b3 = bk && can3d() ? bk.fromBook(q, true) : null, real3d = !!(b3 && (b3.glb || b3.atlas));
+    const b3 = bk && can3d() ? bk.fromBook(q, true, false, wants3d(q)) : null, real3d = !!(b3 && (b3.glb || b3.atlas));
     if (draw || real3d) {
       // a subject with a real 3D model (made in Blender, or cut from the body atlas) opens in 3D when this computer can show it
       const d3 = wants3d(q) || real3d;

@@ -1016,7 +1016,7 @@ const words = (q) => String(q || '').toLowerCase().replace(/[^a-z0-9\s-]/g, ' ')
 // the book's drawing for a question, or null. want3d: the student asked for 3D (a 3D model when the book has one,
 // else its flat drawing); otherwise a flat drawing, or the model when the book only has the model.
 const NO_ATLAS = /^(chrome|moz|safari-web)-extension:/.test(import.meta.url); // (v343: the extension has no Labs body)
-export function fromBook(question, want3d = false, loose = false) { // (loose, v333: when every AI failed, the book's drawing of a subject the question names, even with more asked)
+export function fromBook(question, want3d = false, loose = false, asked3d = true) { // (loose, v333: when every AI failed, the book's drawing of a subject the question names, even with more asked)
   const q = fixTypos(question);
   if (q.length > 160) return null;
   for (const e of BOOK) {
@@ -1027,7 +1027,7 @@ export function fromBook(question, want3d = false, loose = false) { // (loose, v
     const noAtlas = NO_ATLAS || globalThis.CASSIE_NO_ATLAS, d3 = want3d && e['3d'] && !(noAtlas && e['3d'].atlas) ? e['3d'] : null;
     // (v408) asked in 3D, a real model (made in Blender, or cut from the Labs' body) is always shown, even for a narrower
     // question ("how does the heart pump blood in 3D"): an AI-built 3D organ is only blobs and pipes
-    const real3d = !!(d3 && (d3.glb || d3.atlas));
+    const real3d = asked3d && !!(d3 && (d3.glb || d3.atlas)); // (asked3d false: a probe that only wonders whether 3D is there, so a narrow question stays the AI's)
     if (left.length && !loose && !real3d) return null; // (a narrow question, about one part or for a project: the AI's, which can focus on it)
     const spec = d3 || e['2d'] || (noAtlas && e['3d'] && e['3d'].atlas ? null : e['3d']);
     if (!spec) continue;

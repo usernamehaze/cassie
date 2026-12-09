@@ -8284,6 +8284,13 @@ async function labFromLearn(container, id, named = null) {
   } catch (e) { return false; }
 }
 // a lab asked for in the chat: her short line, then the lab itself, kept in the chat like a drawing
+async function chatLabCanShow(pick, text = '', want3d = false) { // (a 3D lab counts the free student's views, as in Learn)
+  if (pick.explore === 'body' && want3d) { // (a body system asked in 3D: the drawing book's, cut from the same body, its organs named and its flows moving, with See the whole body)
+    try { const bk = await liveBookLoad(), b = bk.fromBook(text, true); if (b && (b.atlas || b.glb)) return false; } catch (e) { /* no book: the card */ }
+  }
+  if (!pick.three) return true;
+  try { const kit = await import('./labs/kit.js'); kit.setPremium(PREMIUM); return kit.premium.has() || kit.premium.left('3d:' + pick.id) > 0; } catch (e) { return false; }
+}
 function liveLabReply(label, pick) {
   if (!state.messages.length) chatLog.innerHTML = '';
   state.messages.push({ role: 'user', content: label });
@@ -8488,7 +8495,7 @@ function liveDrawPhotoInWords(label, image) {
 }
 async function liveDrawReply(text, want3d = LIVE_3D_RE.test(text), image = null, opts = {}) {
   const label = text.trim();
-  if (!image && !opts.other && !isOffline()) { const lab = chatLabFor(opts.subject || label); if (lab) return liveLabReply(label, lab); } // (v406: Learn's exact version, not a freehand drawing)
+  if (!image && !opts.other && !isOffline()) { const lab = chatLabFor(opts.subject || label); if (lab && await chatLabCanShow(lab, opts.subject || label, want3d)) return liveLabReply(label, lab); } // (v406: Learn's exact version, not a freehand drawing; a 3D one past its free views: the drawing book's model, as before)
   if (!image && !opts.subject && LIVE_BACK_3D_RE.test(label)) { const last = liveLastDrawn() || imageSubjectFromChat(); if (last) { opts = { ...opts, subject: last, other: true }; want3d = true; } }
   const about = image || opts.subject ? null : liveDrawAbout(label); // (worked out before her new message is added)
   const subject = opts.subject || (about ? about.subject : label); // (v314: "Show it in 3D" draws the same subject the other way)
