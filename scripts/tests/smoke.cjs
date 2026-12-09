@@ -17240,14 +17240,10 @@ test('museum: every painting’s picture really loads (all 35, from the app, no 
     const n = await page.locator('.tl-work').count();
     expect(n === 35, `${size}: 35 works (${n})`);
     for (let i = 0; i < n; i++) await page.locator('.tl-work').nth(i).scrollIntoViewIfNeeded();
-    // 25 public domain works have a picture; the 10 still under copyright keep only their title card (no copy in Cassie)
-    const COPYRIGHTED = ['memory', 'guernica', 'fridas', 'medicine', 'amorsolo', 'builders', 'madonna', 'genesis', 'sabel', 'arabesque'];
-    await page.waitForFunction(() => [...document.querySelectorAll('.tl-gallery .tl-frame img')].length === 25 && [...document.querySelectorAll('.tl-gallery .tl-frame img')].every((im) => im.complete), null, { timeout: 30000 }).catch(() => {});
-    const pics = await page.evaluate(() => [...document.querySelectorAll('.tl-gallery .tl-frame')].map((f) => { const im = f.querySelector('img'); return { id: f.dataset.pic, img: !!im, w: im ? im.naturalWidth : 0 }; }));
-    const broken = pics.filter((p) => !COPYRIGHTED.includes(p.id) && !(p.w > 0)).map((p) => p.id);
-    const copied = pics.filter((p) => COPYRIGHTED.includes(p.id) && p.img).map((p) => p.id);
-    expect(pics.length === 35 && !broken.length, `${size}: every public domain picture loads; empty frames: ${broken.join(', ')}`);
-    expect(!copied.length, `${size}: no copyrighted work shows a picture: ${copied.join(', ')}`);
+    await page.waitForFunction(() => [...document.querySelectorAll('.tl-gallery .tl-frame img')].length === 35 && [...document.querySelectorAll('.tl-gallery .tl-frame img')].every((im) => im.complete), null, { timeout: 30000 }).catch(() => {});
+    const pics = await page.evaluate(() => [...document.querySelectorAll('.tl-gallery .tl-frame')].map((f) => { const im = f.querySelector('img'); return { id: f.dataset.pic, w: im ? im.naturalWidth : 0 }; }));
+    const broken = pics.filter((p) => !(p.w > 0)).map((p) => p.id);
+    expect(pics.length === 35 && !broken.length, `${size}: every picture loads; empty frames: ${broken.join(', ')}`);
     // the frame: carved gold moulding, a beaded band, corner ornaments (inline SVG) and a gilt lip round the picture
     const frames = await page.evaluate(() => [...document.querySelectorAll('.tl-frame')].map((f) => {
       const cs = getComputedStyle(f), before = getComputedStyle(f, '::before'), after = getComputedStyle(f, '::after'), lip = getComputedStyle(f.querySelector('.tl-canvas'));
@@ -17260,12 +17256,6 @@ test('museum: every painting’s picture really loads (all 35, from the app, no 
     await page.waitForFunction(() => { const im = document.querySelector('.tl-big img'); return im && im.complete && im.naturalWidth > 0; }, null, { timeout: 15000 });
     expect(await page.evaluate(() => document.querySelector('.tl-big img').naturalWidth) >= 600, `${size}: the large picture is the large copy`);
     expect(await page.locator('.tl-one a[href*="commons.wikimedia.org"]').count() === 1, `${size}: the picture credits Wikimedia Commons`);
-    await page.click('[data-close]');
-    // a copyrighted work opened: no picture, a note and a link to where it is shown
-    await page.click('[data-open="guernica"]');
-    await page.waitForSelector('.tl-one');
-    expect(await page.locator('.tl-big img').count() === 0, `${size}: Guernica has no copy in Cassie`);
-    expect(await page.locator('.tl-one a:has-text("See the painting")').count() === 1, `${size}: Guernica links to where it is shown`);
     expect(!outside.length, `${size}: no picture is fetched from Wikipedia: ` + outside.slice(0, 2).join(' '));
     if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/museum-${size}.png` });
     expect(!errors.length, `${size}: page errors: ` + errors.join('; '));
