@@ -275,8 +275,8 @@ tests and on real phones, then ship. Some of the hardest problems and how we sol
   feature, rule and decision is ours, and we review and test everything it writes.
 - **Inside the app:** Cassie's answers come from AI models (Claude, Gemini, Groq, Workers AI), always behind the
   accuracy rules above.
-- **Voice:** Cassie's studio voice and the two podcast voices are AI text to speech (ElevenLabs). Otherwise she
-  uses the device's own voice.
+- **Voice:** Cassie's studio voice and the two podcast voices are AI text to speech (ElevenLabs). When the
+  month's voice allowance runs out, she types her answers instead.
 - **Pictures on request:** when a student asks Cassie to make a picture, it is AI-generated (Gemini) and kept on
   the device. Pictures of real people and places are never AI-made: they come from the web with their source.
 - **The app's own art and sound:** Cassie's mascot, icons, drawings and sounds are made in code; the 3D models
