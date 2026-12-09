@@ -282,19 +282,19 @@
     function label(x, y, t) { const e = svgEl('text', { x, y, fill: css('--text', '#ecebf5'), 'font-size': 13, 'font-weight': 700, 'text-anchor': 'middle', 'font-family': 'sans-serif' }); e.textContent = t; svg.appendChild(e); }
 
     if (kind === 'rectangle' || kind === 'square') {
-      const w = spec.w != null ? spec.w : spec.side, h = spec.h != null ? spec.h : spec.side;
+      const w = +(spec.w != null ? spec.w : spec.side), h = +(spec.h != null ? spec.h : spec.side); // (numbers only: they go into the page)
       svg.appendChild(svgEl('rect', { x: 45, y: 40, width: 170, height: 100, fill: 'rgba(128,128,128,.14)', stroke: pink, 'stroke-width': 3, rx: 4 }));
       label(130, 32, String(w)); label(228, 95, String(h));
       area = w * h; perim = 2 * (w + h); areaFormula = `${w} × ${h}`; perimFormula = `2(${w} + ${h})`;
     } else if (kind === 'triangle') {
-      const b = spec.base, ht = spec.height;
+      const b = +spec.base, ht = +spec.height;
       svg.appendChild(svgEl('polygon', { points: '50,140 210,140 90,45', fill: 'rgba(128,128,128,.14)', stroke: pink, 'stroke-width': 3 }));
       svg.appendChild(svgEl('line', { x1: 90, y1: 45, x2: 90, y2: 140, stroke: pink, 'stroke-dasharray': '4 4', 'stroke-width': 1.5 }));
       label(130, 158, 'base ' + b); label(112, 95, 'h ' + ht);
       area = 0.5 * b * ht; areaFormula = `½ × ${b} × ${ht}`;
-      if (spec.sides && spec.sides.length === 3) { perim = spec.sides.reduce((a, c) => a + c, 0); perimFormula = spec.sides.join(' + '); }
+      if (spec.sides && spec.sides.length === 3) { perim = spec.sides.reduce((a, c) => a + +c, 0); perimFormula = spec.sides.map(Number).join(' + '); }
     } else if (kind === 'circle') {
-      const r = spec.r;
+      const r = +spec.r;
       svg.appendChild(svgEl('circle', { cx: 130, cy: 90, r: 60, fill: 'rgba(128,128,128,.14)', stroke: pink, 'stroke-width': 3 }));
       svg.appendChild(svgEl('line', { x1: 130, y1: 90, x2: 190, y2: 90, stroke: pink, 'stroke-width': 2 }));
       label(160, 82, 'r = ' + r);
@@ -304,8 +304,8 @@
     wrap.appendChild(svg);
     const out = el('div', 'cb-geo-out');
     if (spec.title) { const t = el('div', 'cb-geo-name'); t.textContent = pretty(spec.title); out.appendChild(t); }
-    if (area != null) { const a = el('div'); a.innerHTML = `Area = ${areaFormula} = <b>${fmt(area)}</b>`; out.appendChild(a); }
-    if (perim != null) { const pr = el('div'); pr.innerHTML = `Perimeter = ${perimFormula} = <b>${fmt(perim)}</b>`; out.appendChild(pr); }
+    if (area != null && Number.isFinite(area)) { const a = el('div'); a.innerHTML = `Area = ${areaFormula} = <b>${fmt(area)}</b>`; out.appendChild(a); }
+    if (perim != null && Number.isFinite(perim)) { const pr = el('div'); pr.innerHTML = `Perimeter = ${perimFormula} = <b>${fmt(perim)}</b>`; out.appendChild(pr); }
     wrap.appendChild(out);
     board.appendChild(wrap);
   }

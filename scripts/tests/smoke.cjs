@@ -2742,7 +2742,7 @@ test('support.html: the help page the stores link to loads with no errors, every
   // every link on the page (on this site) answers
   const links = await page.evaluate(() => [...document.querySelectorAll('a[href]')].map((a) => a.href).filter((h) => h.startsWith(location.origin)));
   // (the extension zip is made when the site is built, like the landing page's own download link)
-  for (const l of links) { if (/cassie-extension\.zip$/.test(l)) { expect(fs.existsSync(fileAt('_site/cassie-extension.zip')), 'the built site has the extension download'); continue; } const r = await page.request.get(l); expect(r.ok(), 'a link on the help page is broken: ' + l + ' ' + r.status()); }
+  for (const l of links) { if (/cassie-extension\.zip$/.test(l)) { expect(fs.existsSync(fileAt('_site/cassie-extension.zip')) || /^\/cassie-extension\.zip https:\/\/chromewebstore\.google\.com\//m.test(fs.existsSync(fileAt('_site/_redirects')) ? fs.readFileSync(fileAt('_site/_redirects'), 'utf8') : ''), 'the built site has the extension download, or sends it to the Chrome Web Store'); continue; } const r = await page.request.get(l); expect(r.ok(), 'a link on the help page is broken: ' + l + ' ' + r.status()); }
   expect(links.length >= 4, 'it links home, privacy, terms and the extension in the store: ' + links.length);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'no sideways scroll on a phone');
   for (const scheme of ['light', 'dark']) { await page.emulateMedia({ colorScheme: scheme }); await page.waitForTimeout(150); const { bad } = await contrastIssues(page, 'body'); expect(!bad.length, `readable in ${scheme} mode: ` + bad.join(' | ')); }
@@ -6534,10 +6534,15 @@ test('the Chrome extension: its button sits beside Open Cassie on computers (non
   const extver = JSON.parse(fs.readFileSync(fileAt('extension/manifest.json'), 'utf8')).version;
   // the build: the zip on the site is the extension as it is now, and extension-version.json says so
   const built = fileAt('_site');
-  if (!fs.existsSync(path.join(built, 'cassie-extension.zip'))) require('child_process').execFileSync('bash', ['scripts/build-site.sh'], { cwd: ROOT, stdio: 'ignore' }); // (GitHub's test run has no _site yet: build it)
-  expect(fs.existsSync(path.join(built, 'cassie-extension.zip')), 'run bash scripts/build-site.sh first');
-  const zipped = JSON.parse(require('child_process').execFileSync('unzip', ['-p', path.join(built, 'cassie-extension.zip'), 'cassie-extension/manifest.json'], { encoding: 'utf8' })).version;
-  expect(zipped === extver, `the built zip is version ${zipped}, the extension is ${extver}`);
+  if (!fs.existsSync(path.join(built, 'extension-version.json'))) require('child_process').execFileSync('bash', ['scripts/build-site.sh'], { cwd: ROOT, stdio: 'ignore' }); // (GitHub's test run has no _site yet: build it)
+  // (v408) a zip over Cloudflare's 25 MB is left out, and /cassie-extension.zip sends people to the Chrome Web Store
+  const toStore = fs.existsSync(path.join(built, '_redirects')) && /^\/cassie-extension\.zip https:\/\/chromewebstore\.google\.com\/detail\/\S+ 302$/m.test(fs.readFileSync(path.join(built, '_redirects'), 'utf8'));
+  expect(fs.existsSync(path.join(built, 'cassie-extension.zip')) || toStore, 'the built site has the extension download, or sends it to the Chrome Web Store');
+  if (fs.existsSync(path.join(built, 'cassie-extension.zip'))) {
+    expect(fs.statSync(path.join(built, 'cassie-extension.zip')).size <= 25000000, 'the zip is under Cloudflare’s 25 MB');
+    const zipped = JSON.parse(require('child_process').execFileSync('unzip', ['-p', path.join(built, 'cassie-extension.zip'), 'cassie-extension/manifest.json'], { encoding: 'utf8' })).version;
+    expect(zipped === extver, `the built zip is version ${zipped}, the extension is ${extver}`);
+  }
   expect(JSON.parse(fs.readFileSync(path.join(built, 'extension-version.json'), 'utf8')).version === extver, 'extension-version.json has the extension’s version');
   const site = fs.readFileSync(path.join(built, 'index.html'), 'utf8');
   // (the Version under Add to Chrome is the Chrome Web Store's: that button installs the store's copy)

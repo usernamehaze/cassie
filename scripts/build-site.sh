@@ -40,6 +40,14 @@ with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as z:
             z.write(p, os.path.relpath(p, src))
 PY
 rm -rf "$tmp"
+# (v408) Cloudflare refuses any file over 25 MB, and with all of Learn's labs and models the extension's zip is bigger
+# than that: then the site has no zip, and /cassie-extension.zip sends people to the Chrome Web Store instead (the
+# same extension), so the site keeps deploying
+if [ "$(stat -c %s _site/cassie-extension.zip)" -gt 25000000 ]; then
+  rm -f _site/cassie-extension.zip
+  printf '\n/cassie-extension.zip https://chromewebstore.google.com/detail/hnafgijhojdheggkcjliffbgpdhikbpj 302\n' >> _site/_redirects
+  echo "The extension zip is over 25 MB: /cassie-extension.zip now goes to the Chrome Web Store"
+fi
 # Always the newest extension: its download links and the "Version" under the button carry
 # extension/manifest.json's version, and the extension checks extension-version.json for a newer one.
 extver="$(python3 -c 'import json; print(json.load(open("extension/manifest.json"))["version"])')"

@@ -1022,10 +1022,13 @@ export function fromBook(question, want3d = false, loose = false) { // (loose, v
   for (const e of BOOK) {
     if (!e.is.test(q) || (e.not && e.not.test(q))) continue;
     const left = words(q.replace(new RegExp(e.is.source, 'gi'), ' ').replace(e.ok ? new RegExp(e.ok.source, 'gi') : /$^/, ' ')).filter((w) => w.length > 2); // (e.ok: more words that still ask for this very subject)
-    if (left.length && !loose) return null; // (a narrow question, about one part or for a project: the AI's, which can focus on it)
     // (v343) the body systems are cut from the Labs' 3D body, which the browser extension does not carry: there, the
     // book's flat drawing of it, or (with none) the next of the book's or the kits' drawings that fit
     const noAtlas = NO_ATLAS || globalThis.CASSIE_NO_ATLAS, d3 = want3d && e['3d'] && !(noAtlas && e['3d'].atlas) ? e['3d'] : null;
+    // (v408) asked in 3D, a real model (made in Blender, or cut from the Labs' body) is always shown, even for a narrower
+    // question ("how does the heart pump blood in 3D"): an AI-built 3D organ is only blobs and pipes
+    const real3d = !!(d3 && (d3.glb || d3.atlas));
+    if (left.length && !loose && !real3d) return null; // (a narrow question, about one part or for a project: the AI's, which can focus on it)
     const spec = d3 || e['2d'] || (noAtlas && e['3d'] && e['3d'].atlas ? null : e['3d']);
     if (!spec) continue;
     const out = JSON.parse(JSON.stringify({ ...spec, book: e.key }));
