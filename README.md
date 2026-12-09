@@ -302,7 +302,7 @@ Open-source libraries and data, each used under its licence (licence files are k
 | [world-countries](https://github.com/mledoze/countries); World Bank population | World atlas | ODbL 1.0; CC BY 4.0 |
 | [flag-icons](https://github.com/lipis/flag-icons) | Flags in the atlas | MIT |
 | NASA 3D Resources, NASA and JPL planet data | Planet maps and the solar system | Free of copyright (NASA media guidelines) |
-| Wikimedia Commons and The Met (CC0, public domain) | Museum and history dress-up pictures | Public domain / CC0 |
+| Wikimedia Commons and The Met (CC0, public domain) | Museum and history dress-up pictures (Museum works still under copyright are linked, not copied) | Public domain / CC0 |
 | Wikipedia | Facts and summaries, shown with a link | CC BY-SA |
 
 Full details: [web/labs/CREDITS.md](web/labs/CREDITS.md), [web/models/README.md](web/models/README.md) and

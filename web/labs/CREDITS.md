@@ -19,7 +19,7 @@
   summaries from Wikipedia (CC BY-SA), always shown with a link to the article.
 
 ## Museum of Famous Arts (museum.js)
-Pictures of the paintings are loaded from Wikipedia (the lead image of each artwork's article, hosted on Wikimedia Commons) and are only shown for works whose artists died long ago and that are free to show. Works still under copyright show a description and a link instead. The facts on each card (artist, year, medium, where it is now) are written for Cassie.
+Pictures are kept only for the 25 public domain works, copied from Wikimedia Commons (each picture links to its Commons file page) and resized to WebP in `museum/`. The 10 works still under copyright (Dali, Picasso, Kahlo, Botong Francisco, Amorsolo, Edades, Manansala, Ocampo, Joya, BenCab) have no copy in Cassie: their card shows the title, artist and facts, and a link to where the painting is shown. The facts on each card (artist, year, medium, where it is now) are written for Cassie.
 
 ## History dress-up (games2.js, `dressup/`)
 Photos from Wikimedia Commons, each public domain or CC0 (checked on its Commons file page), resized to WebP for Cassie:

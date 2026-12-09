@@ -1,7 +1,8 @@
 /* The Museum of Famous Arts: masterpieces by Filipino artists and from around the world —
    who made each one, when, what it is made of, where it is now, and the story behind it.
    Every picture is kept here (labs/museum/), so it always loads, even offline: a public domain copy
-   from Wikimedia Commons, or for works still under copyright, the copy Wikipedia shows, credited. */
+   from Wikimedia Commons. Works still under copyright have no picture in Cassie: their card shows the
+   title and artist, and a link to see the painting where it is shown. */
 import { el, esc, group, seg, button, row, stats, shuffle, plusOnly, errorWords, errorWordsFor } from './kit.js';
 
 // [id, title, artist, year, medium, where it is, the story, Wikipedia article]
@@ -59,8 +60,7 @@ const WORLD = [
 ];
 const ALL = [...PH.map((x) => ({ from: 'ph', x })), ...WORLD.map((x) => ({ from: 'world', x }))].map(({ from, x }) => ({ from, id: x[0], title: x[1], artist: x[2], year: x[3], medium: x[4], where: x[5], story: x[6], wiki: x[7] }));
 
-// each painting's picture, kept here (labs/museum/), and where it comes from: a public domain file on
-// Wikimedia Commons, or (works still under copyright) the copy Wikipedia or another public page shows, credited to it
+// each painting's picture, kept here (labs/museum/): a public domain file on Wikimedia Commons
 const COMMONS = {
   spoliarium: 'Spoliarium.jpg',
   virgenes: 'Las Virgenes Cristianas Expuestas Al Populacho (The Christian Virgins Being Exposed to the Populace) by Felix Ressureccion Hidalgo 1884.jpg',
@@ -88,14 +88,12 @@ const COMMONS = {
   kiss: 'The Kiss - Gustav Klimt - Google Cultural Institute.jpg',
   gothic: 'Grant Wood - American Gothic (1930).jpg',
 };
-const WIKI = {
-  memory: 'The Persistence of Memory.jpg',
-  guernica: 'PicassoGuernica.jpg',
-  fridas: 'The Two Fridas.jpg',
-  medicine: 'The Progress of Medicine in the Philippines.jpg',
-};
-// (and those not on Wikipedia: the page each picture comes from)
-const ELSEWHERE = {
+// works still under copyright: no copy is kept in Cassie, only a link to where the painting is shown
+const SEE = {
+  memory: ['Wikipedia', 'https://en.wikipedia.org/wiki/The_Persistence_of_Memory'],
+  guernica: ['Wikipedia', 'https://en.wikipedia.org/wiki/Guernica_(Picasso)'],
+  fridas: ['Wikipedia', 'https://en.wikipedia.org/wiki/The_Two_Fridas'],
+  medicine: ['Wikipedia', 'https://en.wikipedia.org/wiki/The_Progress_of_Medicine_in_the_Philippines'],
   amorsolo: ['the CCP Encyclopedia of Philippine Art', 'https://epa.culturalcenter.gov.ph/3/82/2272'],
   builders: ['the CCP Encyclopedia of Philippine Art', 'https://epa.culturalcenter.gov.ph/3/82/2156/'],
   madonna: ['the CCP Encyclopedia of Philippine Art', 'https://epa.culturalcenter.gov.ph/3/82/2222'],
@@ -103,12 +101,11 @@ const ELSEWHERE = {
   sabel: ['Salcedo Auctions', 'https://salcedoauctions.com/stories/the-many-faces-of-bencabs-iconic-sabel'],
   arabesque: ['the Ateneo Art Gallery (via Art & Market)', 'https://www.artandmarket.net/exhibition/2019/10/20/yellow-ambiguities-at-ateneo-art-gallery'],
 };
-const hasPic = (a) => !!(COMMONS[a.id] || WIKI[a.id] || ELSEWHERE[a.id]);
+const hasPic = (a) => !!COMMONS[a.id];
 const picUrl = (a, big) => new URL(`./museum/${a.id}${big ? '' : '-s'}.webp`, import.meta.url).href; // (a small copy for the gallery)
-const fileLink = (a) => (COMMONS[a.id] ? `https://commons.wikimedia.org/wiki/File:${encodeURIComponent(COMMONS[a.id].replace(/ /g, '_'))}` : `https://en.wikipedia.org/wiki/File:${encodeURIComponent(WIKI[a.id].replace(/ /g, '_'))}`);
+const fileLink = (a) => `https://commons.wikimedia.org/wiki/File:${encodeURIComponent(COMMONS[a.id].replace(/ /g, '_'))}`;
 const credit = (a) => (COMMONS[a.id] ? `Picture: public domain, from <a href="${fileLink(a)}" target="_blank" rel="noopener">Wikimedia Commons</a>`
-  : WIKI[a.id] ? `Picture: © the artist or their estate. A copy from <a href="${fileLink(a)}" target="_blank" rel="noopener">Wikipedia</a>, shown for study.`
-    : `Picture: © the artist or their estate. A copy from <a href="${ELSEWHERE[a.id][1]}" target="_blank" rel="noopener">${ELSEWHERE[a.id][0]}</a>, shown for study.`);
+  : SEE[a.id] ? `This work is still under copyright, so Cassie keeps no copy of it. <a href="${SEE[a.id][1]}" target="_blank" rel="noopener">See the painting on ${SEE[a.id][0]} ↗</a>` : '');
 const wikiLink = (a) => `https://en.wikipedia.org/wiki/${encodeURIComponent(a.wiki.replace(/ /g, '_'))}`;
 
 const museumLab = {
@@ -218,7 +215,7 @@ const museumLab = {
         <h3>${esc(a.title)}</h3>
         <dl class="tl-facts"><div><dt>Artist</dt><dd>${esc(a.artist)}</dd></div><div><dt>Year</dt><dd>${esc(a.year)}</dd></div><div><dt>Medium</dt><dd>${esc(a.medium)}</dd></div>${a.where ? `<div><dt>Where it is</dt><dd>${esc(a.where)}</dd></div>` : ''}<div><dt>Gallery</dt><dd>${a.from === 'ph' ? 'Filipino artists' : 'Around the world'}</dd></div></dl>
         <p class="tl-story">${esc(a.story)}</p>
-        ${hasPic(a) ? `<p class="tl-hint">${credit(a)}</p>` : ''}
+        ${credit(a) ? `<p class="tl-hint">${credit(a)}</p>` : ''}
         <p class="tl-onebtns"><a class="lab-btn" href="${wikiLink(a)}" target="_blank" rel="noopener">Read more on Wikipedia ↗</a><button type="button" class="lab-btn" data-askart>Ask Cassie about it</button></p>
         <p class="tl-msg" hidden></p></div>`;
       hydrate();
@@ -228,7 +225,8 @@ const museumLab = {
     }
     function show(id) { open = id; game = null; stopTurning(); draw(); page.scrollTop = 0; }
     function startGame() {
-      const pool = shuffle(shown().length >= 8 ? shown() : ALL, Math.random).slice(0, 8); // (always a round of 8: a gallery with fewer plays from every work)
+      const pics = shown().filter(hasPic); // (only works with a picture: a card without one shows its artist's name)
+      const pool = shuffle(pics.length >= 8 ? pics : ALL.filter(hasPic), Math.random).slice(0, 8); // (always a round of 8: a gallery with fewer plays from every work)
       game = { pool, i: 0, score: 0, picked: null };
       draw();
     }
