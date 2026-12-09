@@ -1550,7 +1550,7 @@ html.x3d-open, html.x3d-open body { overflow: hidden; }
 .x3d-sheet-x[hidden] { display: none; }
 /* (v386) the head keeps clear of the close button (and the shrink button when it shows), with 12px to spare, so Listen never touches them */
 .x3d-sheet-head { display: flex; align-items: center; gap: var(--sp-2, 8px); padding-right: 64px; min-height: 44px; }
-.x3d-sheet:has(.x3d-sheet-min:not([hidden])) .x3d-sheet-head { padding-right: 114px; }
+.x3d-sheet:has(.x3d-sheet-min:not([hidden])) .x3d-sheet-head { padding-right: 114px; } /* grid: clears the two buttons at its right */
 .x3d-sheet h3 { margin: 0; font-size: 1.1rem; }
 .x3d-like { margin: var(--sp-2, 8px) 0 0; color: rgba(var(--hi-rgb), .62); font-size: .85rem; font-style: italic; }
 .x3d-does { margin: var(--sp-2, 8px) 0 0; line-height: 1.5; font-size: .92rem; }
@@ -1787,7 +1787,7 @@ html.native .sidebar { padding-bottom: calc(88px + var(--safe-bottom)); }
   .x3d-sex button, .x3d-seg button, .x3d-act, .x3d-reassemble, .x3d-results button { min-height: var(--tap, 48px); }
   .x3d-search { min-height: var(--tap, 48px); }
   .x3d-sheet-x { width: var(--tap, 48px); height: var(--tap, 48px); right: 6px; top: 6px; }
-  .x3d-sheet-head { padding-right: 66px; }
+  .x3d-sheet-head { padding-right: 66px; } /* grid: clears the close button */
   .x3d .x3d-sheet .x3d-sheet-min { right: 60px; }
   .x3d-sheet:has(.x3d-sheet-min:not([hidden])) .x3d-sheet-head, .x3d-body-mode .x3d-sheet .x3d-sheet-head { padding-right: 120px; }
   .x3d-spread { height: var(--tap, 48px); }
@@ -1810,7 +1810,7 @@ html.native .sidebar { padding-bottom: calc(88px + var(--safe-bottom)); }
 .x3d-sheet .x3d-sheet-min { right: 58px; }
 .x3d-sheet.mini { max-height: none; padding: var(--sp-3, 12px) var(--sp-4, 16px); cursor: pointer; }
 .x3d-sheet.mini > :not(.x3d-sheet-head):not(.x3d-sheet-x) { display: none; }
-.x3d-sheet.mini .x3d-sheet-head { flex-wrap: wrap; row-gap: 0; padding-right: 114px; }
+.x3d-sheet.mini .x3d-sheet-head { flex-wrap: wrap; row-gap: 0; padding-right: 114px; } /* grid: clears the two buttons at its right */
 .x3d-sheet.mini .x3d-sheet-head h3 { font-size: .98rem; }
 @media (pointer: coarse) { .x3d-sheet.mini .x3d-sheet-head { padding-right: 120px; } }
 .x3d-sheet.mini .x3d-sheet-sub { display: block; flex-basis: 100%; padding-left: var(--sp-4, 16px); font-size: .74rem; color: rgba(var(--hi-rgb), .55); }
@@ -4209,7 +4209,7 @@ html.native:not(.lite) .bubble-assistant.error, html.native:not(.lite) .bubble.e
 .bp-lesson ul { margin: 0; padding-left: 1.2em; display: grid; gap: var(--sp-1, 4px); line-height: 1.5; }
 .bp-lcard { padding: var(--sp-3, 12px) var(--sp-4, 16px); border-radius: 16px; background: color-mix(in srgb, var(--primary) 7%, transparent); }
 .bp-lcard p { margin: 0; line-height: 1.55; }
-.bp-lcard .bp-pts { margin: var(--sp-2, 8px) 0 0; padding-left: 20px; line-height: 1.5; } /* (v384: each subtopic's key facts) */
+.bp-lcard .bp-pts { margin: var(--sp-2, 8px) 0 0; padding-left: 24px; line-height: 1.5; } /* (v384: each subtopic's key facts) */
 .bp-lcard .bp-pts li + li { margin-top: var(--sp-1, 4px); }
 .bp-ex { padding: var(--sp-3, 12px) var(--sp-4, 16px); border-radius: 16px; border: 1px dashed var(--lg-line, var(--border)); }
 .bp-ex ol { margin: var(--sp-2, 8px) 0; padding-left: 1.6em; display: grid; gap: var(--sp-1, 4px); }
@@ -4848,7 +4848,8 @@ html.lgm .lgp-scrolls.lgp-b::before, html.lgm .lgp-scrolls.lgp-a::after { displa
 @media (display-mode: standalone) and (pointer: coarse) { .auth-brand { top: max(calc(var(--safe-top, 0px) + var(--sp-4, 16px)), 62px); } }
 /* (v406) a lab from Learn inside the chat: its stage and controls keep Learn's dark look, so its buttons and
    words read as they do in Learn; a wide lab (the periodic table) scrolls inside its stage */
-.ld-lab .ld-lab-stage, .ld-lab .ld-space-panel { --lx-rgb: 255, 255, 255; --lx-text: #f2f2f4; --lx-solid: #f2f2f4; --lx-on-solid: #111111; --lx-on-rgb: 0, 0, 0; color: #f2f2f4; background: radial-gradient(ellipse at 50% 30%, #23262f 0%, #14161c 55%, #0b0c10 100%); }
+:root { --ld-lab-text: #f2f2f4; --ld-lab-on: #111111; --ld-lab-bg: radial-gradient(ellipse at 50% 30%, #23262f 0%, #14161c 55%, #0b0c10 100%); } /* (v408: the dark stage of a lab in the chat, as tokens) */
+.ld-lab .ld-lab-stage, .ld-lab .ld-space-panel { --lx-rgb: 255, 255, 255; --lx-text: var(--ld-lab-text); --lx-solid: var(--ld-lab-text); --lx-on-solid: var(--ld-lab-on); --lx-on-rgb: 0, 0, 0; color: var(--ld-lab-text); background: var(--ld-lab-bg); }
 .ld-lab .ld-lab-stage button:not(.pt-el), .ld-lab .ld-space-panel button { font: inherit; color: inherit; }
 .ld-lab .ld-lab-stage .pt-el { font: inherit; }
 .ld-lab .ld-space-panel { padding: var(--sp-3, 12px); border-radius: 14px; }

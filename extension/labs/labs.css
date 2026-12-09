@@ -787,7 +787,7 @@ html:not(.lite) .labs-shelf .labs-card, html:not(.lite) .labs-shelf .labs-featur
 .kid-field:has(.kid-ten) { flex-direction: column; flex-wrap: nowrap; align-items: center; }
 .kid-many { justify-content: flex-start; align-content: flex-start; gap: var(--sp-3, 12px); }
 .kid-many .kid-ten { gap: var(--sp-2, 8px); }
-.kid-many .kid-thing { width: 56px; height: 56px; min-width: 48px; min-height: 48px; padding: 6px; border-radius: 14px; }
+.kid-many .kid-thing { width: 56px; height: 56px; min-width: 48px; min-height: 48px; padding: 8px; border-radius: 14px; }
 .kid-many .kid-num { top: -8px; right: -8px; min-width: 26px; height: 26px; font-size: .85rem; line-height: 26px; }
 .kid-range { font-size: 1.1rem; }
 .kid-range[aria-pressed="true"] { border-color: var(--kid-yes); background: rgba(255, 207, 90, .16); }

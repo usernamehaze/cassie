@@ -1453,8 +1453,8 @@ test('v372 the website leads with the drawing (a live drawing in the hero), then
   await ctx2.close();
   // 3. the app during the demo: a free student has every Plus extra and is never shown a price
   const A = await open(b, { device: 'iPhone 13', server: false, demo: true, state: { groqKey: 'gsk_test', plan: null } });
-  const app = await A.page.evaluate(() => { plusSheet('Real 3D', 'x'); return { has: PREMIUM.has(), sheet: !!document.querySelector('.plus-sheet'), cls: document.documentElement.classList.contains('demo-free'), until: new Date(DEMO_FREE_UNTIL).toISOString() }; });
-  expect(app.has && !app.sheet && app.cls && app.until === '2026-12-23T16:00:00.000Z', 'the demo opens every Plus extra, with no price sheet, until the end of 23 December in the Philippines: ' + JSON.stringify(app));
+  const app = await A.page.evaluate(() => { plusSheet('Real 3D', 'x'); return { has: PREMIUM.has(), sheet: !!document.querySelector('.plus-sheet'), cls: document.documentElement.classList.contains('demo-free'), open: PAID_PLANS_OPEN }; });
+  expect(app.has && !app.sheet && app.cls && app.open === false, 'the demo opens every Plus extra, with no price sheet, until paid plans open (v408: no end date): ' + JSON.stringify(app));
   expect(!A.errors.length, 'app errors: ' + A.errors.join(' | '));
   await A.ctx.close();
 });
@@ -3477,7 +3477,7 @@ test('v380 until 23 December everyone is Pro (signed in or not), and a Groq "too
     expect(hits.some((u) => /groq/.test(u)) && hits.some((u) => /generativelanguage/.test(u)), 'Groq first, then Gemini: ' + hits.length);
   } finally { global.fetch = real; }
   const src = fs.readFileSync(fileAt('server/worker.src.js'), 'utf8');
-  expect(/DEMO_PRO_UNTIL = Date\.parse\('2026-12-24T00:00:00\+08:00'\)/.test(src), 'it ends by itself at the start of 24 December, Philippine time');
+  expect(/const demoPro = \(env\) => !payLive\(env \|\| \{\}\) && String\(\(env && env\.DEMO_PRO\) \|\| ''\)\.toLowerCase\(\) !== 'off';/.test(src), 'v408: it ends when payments go live (a live PayMongo key), or sooner with DEMO_PRO = off, not on a date');
   const say = fs.readFileSync(fileAt('errors.js'), 'utf8');
   expect(!/free plan has a size limit/.test(say), 'the too-long message no longer blames the free plan');
 });
@@ -4442,9 +4442,9 @@ test('the FAQ tells the truth: what an account syncs is what the app syncs, chat
   const notes = answer('Where do my notes and chats go\\?'), pay = answer('How do I pay from the Philippines\\?');
   const app = fs.readFileSync(fileAt('app.js'), 'utf8');
   const synced = app.match(/function accountData\(\) \{\s*return \{([^\n]+)\};/)[1].match(/(\w+):/g).map((k) => k.slice(0, -1));
-  const SAYS = { letCourse: 'LET course', profile: 'profile', mistakes: 'saved quiz mistakes', cards: 'flashcards', exams: 'exam plans', calItems: 'Calendar notes', progress: 'weekly study counts', audience: 'settings', level: 'settings', accent: 'settings', citationStyle: 'settings', textSize: 'settings', easyRead: 'settings', analytics: 'settings', tour: 'settings', answerStyle: 'settings', helpWith: 'settings', streak: 'study streak', labs: 'Learn progress', subjects: 'subject folders' };
+  const SAYS = { letCourse: 'LET course', profile: 'profile', mistakes: 'saved quiz mistakes', cards: 'flashcards', exams: 'exam plans', calItems: 'Calendar notes', progress: 'weekly study counts', audience: 'settings', level: 'settings', accent: 'settings', citationStyle: 'settings', textSize: 'settings', easyRead: 'settings', analytics: 'settings', tour: 'settings', answerStyle: 'settings', helpWith: 'settings', streak: 'study streak', labs: 'Learn progress', subjects: 'subject folders', chats: 'the words of your chats', chatsGone: 'the words of your chats' }; // (v408: chats are backed up to an account, words only)
   for (const k of synced) expect(SAYS[k] && notes.includes(SAYS[k]), `the FAQ names what syncs: ${k} (“${SAYS[k]}”) in: ` + notes);
-  expect(!synced.includes('chats') && /Your chats stay on your device/.test(notes), 'chats are not synced, and the FAQ says so');
+  expect(synced.includes('chats') && /never the photos or files in them/.test(notes), 'chats are backed up (their words only), and the FAQ says so');
   expect(/Lemon Squeezy/.test(pay) && /debit or credit card, Google Pay or Apple Pay/.test(pay) && /GCash and Maya aren’t offered yet/.test(pay) && !/pay in pesos with local options/.test(pay), 'paying lists only what is offered: ' + pay);
   expect(!/[—–]/.test(notes + pay), 'no dashes');
 });
@@ -4459,6 +4459,7 @@ test('privacy.html explains every table Cassie’s server keeps (a new table fai
     rooms: /Study rooms/, room_members: /Study rooms/, room_ops: /Study rooms/, room_here: /where your pointer is/, plans: /your plan \(Free, Plus or Pro\) and when it ends/,
     scores: /Daily puzzles/, identities: /Google or Apple, we keep which one/, push_subs: /Study reminders/, early: /The early list/, payments: /Payments\s*, if you buy a plan/, trials: /Free trial\s*, if you start one/,
     drawing_candidates: /Drawings for Cassie.s drawing book/, drawings_verified: /Drawings for Cassie.s drawing book/,
+    phones: /your mobile number, if you sign up with a number/, // (v408: phone sign in: the number and its account)
   };
   const unknown = tables.filter((t) => !(t in SAID));
   expect(!unknown.length, 'the server keeps a table privacy.html doesn’t explain: ' + unknown.join(', ') + '. Say on the page what it holds, then add it here.');
@@ -5801,6 +5802,7 @@ test('privacy.html names every outside service the code calls (a new one fails u
     'chromewebstore.google.com': 'a link the student taps (Add to Chrome: the extension in the Chrome Web Store)',
     'epa.culturalcenter.gov.ph': 'a museum picture’s credit link', '21am.culturalcenter.gov.ph': 'a museum picture’s credit link', 'salcedoauctions.com': 'a museum picture’s credit link', 'www.artandmarket.net': 'a museum picture’s credit link',
     'ncmh.gov.ph': 'where care.js’s crisis numbers were checked (a note in the code)',
+    'open.spotify.com': 'a link the student taps (Open Spotify, under study music: nothing is sent)',
   };
   const SERVICES = [ // [which addresses, the name privacy.html must use]
     [/^api\.groq\.com$/, 'Groq'], [/^generativelanguage\.googleapis\.com$/, 'Google Gemini'], [/^api\.anthropic\.com$/, 'Anthropic'], [/^openrouter\.ai$/, 'OpenRouter'],
@@ -11779,7 +11781,7 @@ test('Cassie’s live drawing in 3D: asked for 3D, or to be shown how parts go t
   expect(same('explore/three.module.min.js', 'extension/vendor/three.module.min.js') && same('explore/OrbitControls.js', 'extension/vendor/OrbitControls.js') && same('explore/THREE-LICENSE.txt', 'extension/vendor/THREE-LICENSE.txt'), 'the extension’s three.js, its controls and its licence are the repo’s own');
   const manifest = JSON.parse(fs.readFileSync(fileAt('extension/manifest.json'), 'utf8'));
   expect(manifest.permissions.slice().sort().join() === 'activeTab,contextMenus,scripting,sidePanel,storage' && manifest.host_permissions.join() === 'https://api.groq.com/*,<all_urls>', 'no new permission: ' + JSON.stringify([manifest.permissions, manifest.host_permissions]));
-  expect(JSON.stringify(manifest.web_accessible_resources) === JSON.stringify([{ resources: ['livedraw.js', 'drawbook.js', 'vendor/three.module.min.js', 'vendor/OrbitControls.js', 'isoview.js', 'vendor/anatomy/iso-kit.mjs', 'vendor/anatomy/lathe.mjs', 'vendor/anatomy/tube.mjs'], matches: ['<all_urls>'] }]) && ['iso-kit.mjs', 'lathe.mjs', 'tube.mjs'].every((f) => fs.readFileSync(fileAt('extension/vendor/anatomy/' + f), 'utf8') === fs.readFileSync(fileAt('web/vendor/anatomy/' + f), 'utf8')), 'only the model builder, her drawing book, three.js and (v319) Machine view with the Anatomy kit, the same files as the app, can be loaded by her page script: ' + JSON.stringify(manifest.web_accessible_resources));
+  expect(JSON.stringify(manifest.web_accessible_resources) === JSON.stringify([{ resources: ['livedraw.js', 'drawbook.js', 'vendor/three.module.min.js', 'vendor/OrbitControls.js', 'models/*.glb', 'explore/*.js', 'explore/body/index.json', 'explore/body/*/*.glb', 'isoview.js', 'vendor/anatomy/iso-kit.mjs', 'vendor/anatomy/lathe.mjs', 'vendor/anatomy/tube.mjs', 'lab.html', 'lab-index.json'], matches: ['<all_urls>'] }]) && ['iso-kit.mjs', 'lathe.mjs', 'tube.mjs'].every((f) => fs.readFileSync(fileAt('extension/vendor/anatomy/' + f), 'utf8') === fs.readFileSync(fileAt('web/vendor/anatomy/' + f), 'utf8')), 'only the model builder, her drawing book, three.js and (v319) Machine view with the Anatomy kit, the same files as the app, can be loaded by her page script: ' + JSON.stringify(manifest.web_accessible_resources));
   // the plan-first 3D guide is the app's own: its lines are the same in both
   const appSrc = fs.readFileSync(fileAt('app.js'), 'utf8'), liveSrc = fs.readFileSync(fileAt('extension/live.js'), 'utf8');
   for (const line of ['every part touches or sits inside the part it connects to; nothing floats in the air', 'parts that are inside a case are placed inside it, and the case is "shell": true so the student can open it', 'real proportions: a part that is small in the real object is small here; a part inside another is smaller than it', 'Shapes: cylinder {r,r2,len,axis,pos,open,cut}, disc {r,thick,axis,pos}, cone {r,len,axis,pos,dir}, sphere {r,pos,cut}, box {size:[w,h,d],pos}, torus {r,tube,axis,pos}, blades {n,len,width,hub,axis,pos}']) expect(appSrc.includes(line) && liveSrc.includes(line), 'the 3D guide in the extension keeps the app’s line: ' + line);
@@ -18232,7 +18234,7 @@ test('forms check each field as you type: the reason shows under the field in pl
   const all = await page.evaluate(() => Object.entries(window.CassieErrors.STRINGS).map(([k, v]) => [k, v.replace(/\{\w+\}/g, 'Try again.')])); // each {gap} filled the way the app fills it
   const bad = all.filter(([, t]) => !/[.!?”]$/.test(t) || /[—–]|\b(error|undefined|null|status|error code)\b|\b[45]\d\d\b/i.test(t));
   expect(!bad.length, 'messages that aren’t plain: ' + bad.map(([k]) => k).join(', '));
-  expect(await page.evaluate(() => CassieErrors.explain(new Error('Failed to fetch')) === CassieErrors.say('network') && CassieErrors.explain(Object.assign(new Error('x'), { status: 500 })) === CassieErrors.say('unknown')), 'raw failures become plain words');
+  expect(await page.evaluate(() => CassieErrors.explain(new Error('Failed to fetch')) === CassieErrors.say('network') && CassieErrors.explain(Object.assign(new Error('x'), { status: 500 })) === CassieErrors.say('server_hiccup')), 'raw failures become plain words (a 500: the server’s hiccup, not “unknown”)');
   await ctx.close();
 });
 
