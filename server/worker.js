@@ -323,7 +323,16 @@ async function sendReminders(env, now = Date.now()) {
 }
 
 // counted with nothing else: no words, no id
-const countCare = (env, ctx) => ctx.waitUntil(countChat(env, dayOf(Date.now()), 'care').catch(() => {}));
+// counted once per network a day (kept only in this Worker's memory, never stored): the same student
+// sending more messages, a page reloading, or anything asking over and over doesn't add up
+const careSeen = new Map();
+function countCare(env, ctx, request) {
+  const day = dayOf(Date.now()), ip = request && request.headers.get('cf-connecting-ip'), k = day + '|' + ip;
+  if (ip && careSeen.has(k)) return; // (no address: not on Cloudflare, nothing to tell apart)
+  if (careSeen.size > 5000) careSeen.clear();
+  careSeen.set(k, 1);
+  ctx.waitUntil(countChat(env, day, 'care').catch(() => {}));
+}
 
 const DEFAULT_ORIGINS = ['https://askcassie.study', 'https://www.askcassie.study', 'http://localhost'];
 const EVENTS = new Set(['open', 'feature', 'signup']);
@@ -459,7 +468,7 @@ const BACKUP_MODEL = '@cf/meta/llama-3.3-70b-instruct-fp8-fast'; // Workers AI
 const minuteHits = new Map(); // per-person counts for the current minute (per Worker instance)
 // A per-network speed limit for everything that writes to the database, so nobody can flood it.
 // (Counted per Worker instance, so it's a guard rail, not an exact number.)
-const SPEED = { '/push/': 60, '/e': 400, '/f': 100, '/scores/': 200, '/room/create': 30, '/room': 3000, '/auth/': 200, '/transcribe': 300, '/image': 100, '/speak': 240 };
+const SPEED = { '/push/': 60, '/e': 400, '/f': 100, '/scores/': 200, '/room/create': 30, '/room': 3000, '/auth/': 200, '/transcribe': 300, '/image': 100, '/speak': 240, '/care': 10 };
 function tooFast(request, path) {
   const rule = Object.keys(SPEED).find((p) => (p.endsWith('/') ? path.startsWith(p) : path === p || path.startsWith(p + '/')));
   if (!rule) return false;
@@ -1153,7 +1162,7 @@ async function ask(request, env, ctx) {
   const now = Date.now(), today = dayOf(now), ip = request.headers.get('cf-connecting-ip') || 'unknown';
   await ensureSchema(env.DB);
   const care = Care.check(text); // safety first
-  if (care) { countCare(env, ctx); return out(Care.reply(care.lang)); }
+  if (care) { countCare(env, ctx, request); return out(Care.reply(care.lang)); }
   const used = await countUse(env.DB, 'a:' + ip, today);
   const limit = +env.ASK_LIMIT || 40;
   if (used > limit) return out(`That's today's ${limit} quick answers from this network. Open Cassie for more: askcassie.study`, 429);
@@ -1171,7 +1180,7 @@ async function ask(request, env, ctx) {
     try { const o = await env.AI.run(BACKUP_MODEL, { messages, max_tokens: 1200, temperature: 0.4 }); reply = (o && (o.response ?? o.result?.response)) || null; } catch (e) { reply = null; }
   }
   const flagged = reply && Care.fromAI(reply);
-  if (flagged) { countCare(env, ctx); return out(Care.reply(Care.langOf(text), flagged.aiWords)); }
+  if (flagged) { countCare(env, ctx, request); return out(Care.reply(Care.langOf(text), flagged.aiWords)); }
   if (!reply) { ctx.waitUntil(logProblem(env, 'iPhone Shortcut', 'no AI answered')); return out('Cassie is very busy right now. Try again in a minute.', 503); }
   ctx.waitUntil(countChat(env, today, src));
   return out(`${plainText(reply)}\n\nCassie · askcassie.study`);
@@ -1188,7 +1197,7 @@ async function chat(request, env, ctx) {
   // Safety first: before any limit or AI, a student at risk gets care (a question they typed, not a file)
   const care = body.q === 1 || body.q === true ? Care.check(studentWords(cleaned.messages)) : null;
   if (care) {
-    if (env.DB) { await ensureSchema(env.DB); countCare(env, ctx); }
+    if (env.DB) { await ensureSchema(env.DB); countCare(env, ctx, request); }
     return json({ choices: [{ index: 0, message: { role: 'assistant', content: Care.reply(care.lang) }, finish_reason: 'stop' }] }, 200, { ...h, 'x-cassie-source': 'care', 'access-control-expose-headers': 'x-cassie-source' });
   }
 
@@ -2340,7 +2349,7 @@ export default {
       if (request.method === 'POST' && url.pathname === '/drawings/suggest') return await drawingSuggest(request, env);
       if (request.method === 'GET' && url.pathname === '/drawings') return await drawingsPublic(request, env);
       if (url.pathname === '/admin/drawings' && (request.method === 'GET' || request.method === 'POST')) return await adminDrawings(request, env);
-      if (request.method === 'POST' && url.pathname === '/care') { const h = allowedOrigin(request, env); if (!h) return new Response('forbidden', { status: 403 }); if (env.DB) { await ensureSchema(env.DB); countCare(env, ctx); } return new Response(null, { status: 204, headers: h }); }
+      if (request.method === 'POST' && url.pathname === '/care') { const h = allowedOrigin(request, env); if (!h) return new Response('forbidden', { status: 403 }); if (env.DB) { await ensureSchema(env.DB); countCare(env, ctx, request); } return new Response(null, { status: 204, headers: h }); }
       if (url.pathname.startsWith('/auth/')) return await auth(request, env, url.pathname);
       if (request.method === 'POST' && url.pathname === '/early') return await early(request, env);
       if (request.method === 'POST' && url.pathname === '/web') return await web(request, env, ctx);

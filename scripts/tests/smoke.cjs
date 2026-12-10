@@ -5921,7 +5921,7 @@ test('care first in the chat: 6 at-risk messages (English, Tagalog, Taglish) get
   expect(/\[\[CARE\]\]/.test(groqCalls.at(-1).messages[0].content) && /Never write any phone number/.test(groqCalls.at(-1).messages[0].content), 'the system prompt has the care rule');
   // the dashboard counts it, with nothing else: no words, no id
   await page.waitForTimeout(500);
-  expect(await cares() === before + CARE_AT_RISK.length, 'the dashboard counts each time');
+  expect(await cares() === before + 1, 'the dashboard counts it once for the conversation (not once a message): ' + (await cares() - before));
   const dump = JSON.stringify((await (await fetch(SERVER + '/__dump')).json()).tables);
   expect(!/kill myself|mamatay|magpapakamatay|cutting myself|end my life/i.test(dump), 'none of the words reach the server');
   // a saved chat shows the care card again when it's opened

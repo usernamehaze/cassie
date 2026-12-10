@@ -950,6 +950,16 @@
       const reply = await send(tries ? ask + STRICT : ask, 2000);
       const steps = parse(reply, count), said = q ? answer(reply) : '';
       if (steps.length || said) return { steps, answer: said || (q ? steps.map((x) => x.say).join(' ') : '') };
+      // the second reply is still plain words, no JSON (a backup AI that won't write it): a real lesson in
+      // words is taught as it is, a sentence or two a step, with no arrow
+      const plain = tries && !String(reply || '').includes('{') ? String(reply || '').replace(/[*#_`>]+/g, '').replace(/\s+/g, ' ').trim() : '';
+      const sents = plain.match(/[^.!?]+[.!?]+/g) || [];
+      if (plain.length >= 80 && sents.length >= 2) {
+        const words = [];
+        for (let k = 0; k < sents.length && words.length < 5; k += 2) words.push(sents.slice(k, k + 2).join(' ').trim().slice(0, 400));
+        const st = words.map((say) => ({ say, point: null, draw: [] }));
+        return { steps: st, answer: q ? plain.slice(0, 1500) : '' };
+      }
       if (tries) {
         try { chrome.runtime.sendMessage({ type: 'CASSIE_TEACH_FAIL', code: whyUnusable(reply) }).catch(() => {}); } catch (e) { /* the extension was reloaded */ }
       }

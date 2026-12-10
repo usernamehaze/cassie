@@ -2401,11 +2401,12 @@ function renderCare(lang, aiWords) {
   return bubble;
 }
 function giveCare(lang, aiWords) {
+  const already = state.messages.some((m) => m.care); // (counted once a conversation, however often care shows in it)
   state.messages.push({ role: 'assistant', content: window.CassieCare.reply(lang, aiWords), care: { lang, ...(aiWords ? { aiWords } : {}) } });
   touchChat();
   save();
   setCursorMode('idle');
-  countCare();
+  if (!already) countCare();
   return renderCare(lang, aiWords);
 }
 
