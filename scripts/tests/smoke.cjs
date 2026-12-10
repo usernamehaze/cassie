@@ -5006,6 +5006,9 @@ test('v252: live drawing is drawn line by line (one stroke at a time, each name 
   await page.fill('#prompt-input', 'draw me a house that is being built'); await page.click('#send-btn'); await pickWay(page); // (v254: asked every time)
   await page.waitForFunction(() => document.querySelectorAll('#chat-log .ld').length === 4, null, { timeout: 60000 });
   expect(/goes outside the 400 by 260 picture/.test(calls.filter((c) => !c.look)[1].all), 'a part outside the picture is re-asked, naming the problem');
+  // (let that drawing's own look finish first: a slow machine could still be asking, and it would get the bad look meant for the next one)
+  for (let t = 0; t < 80 && !calls.some((c) => c.look); t++) await page.waitForTimeout(250);
+  await page.waitForTimeout(500);
   // the look finds something wrong: one redraw, with what it saw
   calls.length = 0; mode = 'badlook';
   await page.fill('#prompt-input', 'draw me a house that is being built'); await page.click('#send-btn'); await pickWay(page); // (v254: asked every time)
@@ -12391,7 +12394,9 @@ test.slow('Explore 3D body like an atlas: Front/Back/Side views, spread every pi
   // the skin can be tapped: with only the skin on, a tap on the belly names a region of the skin
   for (const sys of ['respiratory', 'digestive', 'endocrine', 'urinary', 'reproductive']) await page.click(`.x3d-sys[data-sys="${sys}"]`);
   await page.click('.x3d-view-x');
-  await page.click('.x3d-gizmo [data-face="A"]').catch(() => page.click('.x3d-tools [data-tool="reset"]'));
+  // (a letter on the far side can't be tapped, by design: then Reset brings the front round)
+  if (await page.locator('.x3d-gizmo [data-face="A"]').evaluate((e) => getComputedStyle(e).pointerEvents !== 'none')) await page.click('.x3d-gizmo [data-face="A"]');
+  else await page.click('.x3d-tools [data-tool="reset"]');
   await page.waitForTimeout(1000);
   const cb = await page.locator('.x3d-canvas').boundingBox();
   await page.mouse.click(cb.x + cb.width / 2, cb.y + cb.height * 0.5);
