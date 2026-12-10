@@ -12337,6 +12337,9 @@ test.slow('Explore 3D body like an atlas: Front/Back/Side views, spread every pi
   await open3d(page, 'body3d');
   await page.waitForSelector('.x3d:not([hidden]) .x3d-sys', { timeout: 20000 });
   await page.waitForFunction(() => document.querySelector('.x3d-loading').hidden && +document.querySelector('.x3d-count b').textContent.replace(/\D/g, '') > 50, null, { timeout: 40000 });
+  // (a tap that times out says which one, and what Playwright was waiting for)
+  const click0 = page.click.bind(page);
+  page.click = (s, o) => click0(s, o).catch((e) => { throw new Error('tap ' + s + ': ' + e.message.split('\n').filter((l) => /Timeout|waiting|not |intercepts|unstable|outside/.test(l)).slice(-3).join(' / ')); });
   expect(await page.locator('.x3d-view').isVisible(), 'the view controls are open at the start');
   const count0 = +(await page.locator('.x3d-count b').innerText()).replace(/\D/g, '');
   // the body's left is +x: the liver (right side) is on -x, the heart leans to +x
