@@ -8171,6 +8171,16 @@ async function liveDrawLoose(subject, want3d) { // (v333) the book's or a kit's 
   spec.q = String(subject).slice(0, 300); spec.book = raw.book;
   return { text: JSON.stringify(raw), spec, book: true };
 }
+async function liveDraw3dKit(subject, label = '') { // (v410) the drawing kit's 3D model of what is asked (looser than liveDrawBook), or null
+  if (window.CASSIE_NO_BOOK) return null;
+  for (const t of [...new Set([subject, label].filter(Boolean))]) {
+    const own = await liveDrawLoose(t, true).catch(() => null);
+    if (own && own.spec && own.spec.mode === '3d') return own;
+    const real = await liveDrawReal(t).catch(() => null);
+    if (real) return real;
+  }
+  return null;
+}
 async function liveDrawReal(text) { // (v410) the real 3D model of a body subject (Blender's, or cut from the Labs' body), or null
   if (window.CASSIE_NO_BOOK) return null;
   const bk = await liveBookLoad(), m = await liveDrawLoad();
@@ -8519,6 +8529,11 @@ async function liveDrawReply(text, want3d = LIVE_3D_RE.test(text), image = null,
   // (v310) her drawing book needs no AI: it draws with no key and with no internet
   let fromBook = image ? null : await liveDrawBook(subject, want3d, opts.subject ? '' : label).catch(() => null);
   if (fromBook && (opts.other || want3d) && (fromBook.spec.mode === '3d') !== want3d && fromBook.spec.book !== 'kit:ds') fromBook = null; // (the book has it one way only: the AI draws the other; v315: asked in 3D, it is built in 3D)
+  // (v410) A STANDING RULE: anything asked for in 3D (the 3D option, "Show it in 3D", or 3D said in the chat) is looked for in
+  // Cassie's own drawing kit first (her book, her kits, the Blender models, the organs of the Labs' body), even when the
+  // question asks for more than the thing itself; only when the kit has nothing for it does an AI build the 3D. The test
+  // "3D always checks the drawing kit first" keeps it so.
+  if (!fromBook && want3d && !image) fromBook = await liveDraw3dKit(subject, label).catch(() => null);
   if (!fromBook && !canChat()) { const b = renderMessage('assistant', 'I need a key to draw. Add one in Settings.'); b.classList.add('need-key-msg'); openSettings(); return; }
   mascotReact('image'); setCursorMode('thinking'); botMood('drawing');
   const typing = renderTyping(); setTypingStatus(typing, 'Cassie is sketching…');

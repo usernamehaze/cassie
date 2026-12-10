@@ -210,7 +210,7 @@ export function clean(raw) {
     return pts.length >= 2 ? { ...base, pts } : via.length >= 2 ? { ...base, via } : null;
   }).filter(Boolean);
   const glb = mode === '3d' && typeof s.glb === 'string' && /^models\/[\w-]{1,40}\.glb$/.test(s.glb) ? s.glb : null; // (v320: a Blender model from the drawing book, only from Cassie's own folder)
-  return { ...(glb ? { glb } : {}), ...(mode === '3d' && s.atlas === true ? { atlas: true, ...(/^[a-z]{3,20}$/.test(s.explore || '') ? { explore: s.explore } : {}) } : {}), ...(next.length ? { next } : {}), ...(flows.length ? { flows } : {}), ...(s.nolabels === true ? { nolabels: true } : {}), title: words(s.title, 90) || 'How it works', ...(typeof s.domain === 'string' && s.domain.trim() ? { domain: words(s.domain, 40) } : {}), mode, intro: words(s.intro, 300), summary: words(s.summary, 300), photo: words(s.photo, 300), simple: !!s.simple, axis: ['x', 'y', 'z'].includes(s.axis) ? s.axis : 'x', parts, ref, ...(fresh ? { fresh } : {}), ...(focus ? { focus } : {}) };
+  return { ...(glb ? { glb, ...(s.tint === true ? { tint: true } : {}) } : {}), ...(mode === '3d' && s.atlas === true ? { atlas: true, ...(/^[a-z]{3,20}$/.test(s.explore || '') ? { explore: s.explore } : {}) } : {}), ...(next.length ? { next } : {}), ...(flows.length ? { flows } : {}), ...(s.nolabels === true ? { nolabels: true } : {}), title: words(s.title, 90) || 'How it works', ...(typeof s.domain === 'string' && s.domain.trim() ? { domain: words(s.domain, 40) } : {}), mode, intro: words(s.intro, 300), summary: words(s.summary, 300), photo: words(s.photo, 300), simple: !!s.simple, axis: ['x', 'y', 'z'].includes(s.axis) ? s.axis : 'x', parts, ref, ...(fresh ? { fresh } : {}), ...(focus ? { focus } : {}) };
 }
 
 // ---------- is it a good drawing? (2d) the points every shape reaches, and what is wrong ----------
@@ -4093,6 +4093,7 @@ async function draw3d(stage, spec, { animate, setSay, hint, turn = false, zoom =
       copy.traverse((m) => {
         if (!m.isMesh) return;
         const was = m.material, kind = m.userData && m.userData.tissue;
+        if (spec.tint && /^#[0-9a-f]{6}$/i.test(p.color || '') && was.color) { was.color = was.color.clone().lerp(new T.Color(p.color), 0.75); } // (v410: the brain's lobes in the book's own colours)
         // (v321) living tissue looks as it does in the Labs' 3D body: a wet shine, fine detail in the surface, no two patches
         // the same shade (explore/tissue.js); see-through parts (the cornea, the lens, the lungs) keep their own glass
         if (kind && T.tissueMaterial && !(was.transmission > 0) && was.opacity >= 1) {

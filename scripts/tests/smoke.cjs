@@ -1050,9 +1050,8 @@ test('v320 Blender models and real materials: the book’s airplane and bicycle 
       await page.waitForFunction(() => { const s = document.querySelector('#chat-log .ld-stage'); return s && s.dataset.model; }, null, { timeout: 30000 });
       await page.waitForFunction((n) => document.querySelectorAll('#chat-log .ld-tag').length >= n, n, { timeout: 30000 });
       const r = await page.evaluate(() => ({ model: document.querySelector('#chat-log .ld-stage').dataset.model, tags: [...document.querySelectorAll('#chat-log .ld-tag')].map((t) => t.textContent.trim()) }));
-      // (v365) the brain is built from the biology kit (its coloured lobes), no longer brain.glb
-      if (name === 'brain') expect(r.model === 'built' && r.tags.length === n, 'brain: the biology kit, every lobe named: ' + JSON.stringify(r));
-      else expect(r.model === 'blender' && r.tags.length === n && got.includes(name + '.glb'), name + ': the Blender model, every part named: ' + JSON.stringify(r) + ' ' + got.join());
+      // (v410) the brain is the Blender model again (real cerebellum and brain stem), its lobes in the book's colours
+      expect(r.model === 'blender' && r.tags.length === n && got.includes(name + '.glb'), name + ': the Blender model, every part named: ' + JSON.stringify(r) + ' ' + got.join());
       if (process.env.SHOTS) { await page.waitForTimeout(1500); await page.locator('#chat-log .ld').last().screenshot({ path: `${process.env.SHOTS}/v320-${name}-blender.png` }); }
     }
     expect(!drawCalls.length, 'from the book: no AI asked');
@@ -1070,6 +1069,30 @@ test('v320 Blender models and real materials: the book’s airplane and bicycle 
     expect(guess === 'metal,rubber,skin,glass,fabric,', 'a part with no finish said takes the one its name tells (a turbine is metal, a tyre rubber, a ventricle living tissue): ' + guess);
     const sys = await page.evaluate(() => liveDrawPrompt(true));
     expect(/"chrome", "aluminum", "gold", "copper", "plastic", "paint"/.test(sys) && /"glass", "water", "skin"/.test(sys), 'the AI is told the real finishes it can use');
+    expect(!errors.length, 'page errors: ' + errors.join(' | '));
+  } finally { await ctx.close(); }
+});
+
+// (v410) A STANDING RULE the owner asked for: 3D always checks the drawing kit first. Whatever way 3D is asked (said in the
+// chat, the 3D option, Show it in 3D), Cassie's own kit (book, kits, Blender models, the Labs body's organs) answers before
+// any AI, even when the question asks for more than the thing itself. Do not loosen this test: change the code instead.
+test('3D always checks the drawing kit first: said in the chat, the 3D option or Show it in 3D, the kit’s model comes before any AI (a lion, a volcano, the heart, the liver, the brain)', async (b) => {
+  const drawCalls = [];
+  const { ctx, page, errors } = await open(b, { book: true, lite: 'off', device: 'Desktop Chrome', viewport: { width: 1280, height: 860 }, state: { groqKey: 'gsk_test', theme: 'dark' }, fakeGroq: (body) => { if (/explains by DRAWING/.test(JSON.stringify(body.messages || []))) drawCalls.push(1); return { text: 'Words.' }; } });
+  try {
+    for (const [how, run, model] of [
+      ['3D said in the chat', () => liveDrawReply('how does a lion hunt in 3d', true), 'built'],
+      ['the 3D option', () => liveDrawReply('why do volcanoes erupt so violently', true), 'built'],
+      ['Show it in 3D', () => liveDrawReply('Show it in 3D', true, null, { subject: 'how does the heart pump blood to the legs', other: true }), 'blender'],
+      ['an organ', () => liveDrawReply('what does the liver do in 3d', true), 'atlas'],
+      ['the brain', () => liveDrawReply('show me the brain in 3D', true), 'blender'],
+    ]) {
+      await page.evaluate(() => { chatLog.innerHTML = ''; state.messages = []; });
+      await page.evaluate(run);
+      await page.waitForFunction(() => { const s = document.querySelector('#chat-log .ld-stage'); return s && s.dataset.model; }, null, { timeout: 60000 });
+      const got = await page.evaluate(() => document.querySelector('#chat-log .ld-stage').dataset.model);
+      expect(got === model && !drawCalls.length, how + ': the kit’s own 3D model (' + model + '), no AI asked: ' + got + ' / AI calls ' + drawCalls.length);
+    }
     expect(!errors.length, 'page errors: ' + errors.join(' | '));
   } finally { await ctx.close(); }
 });
