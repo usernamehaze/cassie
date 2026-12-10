@@ -16993,8 +16993,9 @@ test('Get started screen: Cassie is 3D and black and white like her icon (floats
     const shot = await page.locator('canvas.cassie-3d').screenshot();
     expect(shot.length > 4000, `${size}: Cassie is drawn (${shot.length} bytes)`);
     // black and white like her icon, whatever the palette: plenty of white (no colour in it) and some
-    // near-black (her eyes)
-    const px = await page.evaluate(async (b64) => {
+    // near-black (her eyes). She blinks, so a shot taken mid-blink can show almost no eye: up to three
+    // shots a moment apart, keeping the one with the most eye.
+    const pxOf = (png) => page.evaluate(async (b64) => {
       const img = new Image(); img.src = 'data:image/png;base64,' + b64; await img.decode();
       const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
       const g = c.getContext('2d'); g.drawImage(img, 0, 0);
@@ -17006,7 +17007,13 @@ test('Get started screen: Cassie is 3D and black and white like her icon (floats
         if (hi < 80) black++;
       }
       return { white: white / (d.length / 4), black: black / (d.length / 4) };
-    }, shot.toString('base64'));
+    }, png.toString('base64'));
+    let px = await pxOf(shot);
+    for (let k = 0; k < 2 && px.black <= 0.0008; k++) {
+      await page.waitForTimeout(450);
+      const p2 = await pxOf(await page.locator('canvas.cassie-3d').screenshot());
+      if (p2.black > px.black) px = p2;
+    }
     expect(px.white > 0.08 && px.black > 0.0008, `${size}: Cassie is white with black eyes: ` + JSON.stringify(px));
     // she follows the pointer: the picture changes when it moves across the screen
     await page.mouse.move(5, 5); await page.waitForTimeout(900);
