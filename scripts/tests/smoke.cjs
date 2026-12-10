@@ -12390,6 +12390,8 @@ test.slow('Explore 3D body like an atlas: Front/Back/Side views, spread every pi
   await page.click('.x3d-gizmo [data-face="R"]');
   await page.waitForTimeout(900);
   expect(await page.locator('.x3d-seg [data-look="side"]').getAttribute('aria-pressed') === 'true', 'R looks from the side');
+  // (while the body is still turning, P can be behind or crowded and so not tappable: wait for the turn to settle)
+  await page.waitForFunction(() => !document.querySelector('.x3d-gizmo [data-face="P"]').classList.contains('far'), null, { timeout: 20000 });
   await page.click('.x3d-gizmo [data-face="P"]');
   await page.waitForTimeout(900);
   expect(await page.locator('.x3d-seg [data-look="back"]').getAttribute('aria-pressed') === 'true', 'P looks from the back');
