@@ -1796,7 +1796,7 @@ ${EXAMPLES_PART}  Use the student's language (English, Filipino or Taglish). No 
       if (!book && bk && bk.fromKit) book = bk.fromKit(q, wants3d(q), await import(chrome.runtime.getURL('livedraw.js')).catch(() => null)); // (v330: one animal, appliance, food or vehicle, from the kits)
       // (v410) A STANDING RULE, as in the app: asked in 3D, her own drawing kit is looked in first (even when more is asked);
       // only when it has nothing does an AI build the 3D
-      if (!book && bk && wants3d(q) && can3d()) { const lb = bk.fromBookOrKit ? bk.fromBookOrKit(q, true, await import(chrome.runtime.getURL('livedraw.js')).catch(() => null), true) : null; book = lb && lb.mode === '3d' ? lb : bk.real3d ? bk.real3d(q) : null; }
+      if (!book && bk && wants3d(q) && can3d()) { const lb = bk.fromBookOrKit ? bk.fromBookOrKit(q, true, await import(chrome.runtime.getURL('livedraw.js')).catch(() => null), true) : null; book = lb && lb.mode === '3d' && bk.kitFits(q, lb) ? lb : bk.assembling(q) ? null : bk.real3d(q); } // (v410: kit first, for the thing itself)
       if (!book) { // (v407) nothing in her book: a lab of Learn's named in the question ("show me a pendulum") before a sketch
         const named = navigator.onLine === false ? null : labNamed(q);
         if (named && playLab(named)) return { kind: 'card', lab: named.id, answer: '', scene: null };

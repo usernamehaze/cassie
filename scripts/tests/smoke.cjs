@@ -1078,7 +1078,7 @@ test('v320 Blender models and real materials: the book’s airplane and bicycle 
 // any AI, even when the question asks for more than the thing itself. Do not loosen this test: change the code instead.
 test('3D always checks the drawing kit first: said in the chat, the 3D option or Show it in 3D, the kit’s model comes before any AI (a lion, a volcano, the heart, the liver, the brain)', async (b) => {
   const drawCalls = [];
-  const { ctx, page, errors } = await open(b, { book: true, lite: 'off', device: 'Desktop Chrome', viewport: { width: 1280, height: 860 }, state: { groqKey: 'gsk_test', theme: 'dark' }, fakeGroq: (body) => { if (/explains by DRAWING/.test(JSON.stringify(body.messages || []))) drawCalls.push(1); return { text: 'Words.' }; } });
+  const { ctx, page, errors } = await open(b, { book: true, noOffline: true, lite: 'off', device: 'Desktop Chrome', viewport: { width: 1280, height: 860 }, state: { groqKey: 'gsk_test', theme: 'dark' }, fakeGroq: (body) => { if (/explains by DRAWING/.test(JSON.stringify(body.messages || []))) drawCalls.push(1); return { text: 'Words.' }; } });
   try {
     for (const [how, run, model] of [
       ['3D said in the chat', () => liveDrawReply('how does a lion hunt in 3d', true), 'built'],
@@ -1087,8 +1087,9 @@ test('3D always checks the drawing kit first: said in the chat, the 3D option or
       ['an organ', () => liveDrawReply('what does the liver do in 3d', true), 'atlas'],
       ['the brain', () => liveDrawReply('show me the brain in 3D', true), 'blender'],
     ]) {
+      await page.waitForFunction(() => typeof liveDrawReply === 'function', null, { timeout: 20000 });
       await page.evaluate(() => { chatLog.innerHTML = ''; state.messages = []; });
-      await page.evaluate(run);
+      await page.evaluate(`(${run})(); 0`); // (started, not awaited: the test watches the chat for it)
       await page.waitForFunction(() => { const s = document.querySelector('#chat-log .ld-stage'); return s && s.dataset.model; }, null, { timeout: 60000 });
       const got = await page.evaluate(() => document.querySelector('#chat-log .ld-stage').dataset.model);
       expect(got === model && !drawCalls.length, how + ': the kit’s own 3D model (' + model + '), no AI asked: ' + got + ' / AI calls ' + drawCalls.length);
@@ -1110,6 +1111,9 @@ test('v410 one organ in 3D (a kidney, the liver, the stomach) is the real organ 
     expect(!drawCalls.length, 'no AI was asked to build them');
     const real = await page.evaluate(async () => { const bk = await liveBookLoad(); const k = (t) => { const s = bk.real3d(t); return s ? s.glb || (s.atlas ? 'atlas' : 'built') : null; }; return [k('how the heart pumps The human heart'), k('pancreas Insulin and the pancreas'), k('a frog heart'), k('kidney beans'), k('a toaster')]; });
     expect(real.join() === 'models/heart.glb,atlas,,,', 'an AI-built 3D of the heart or the pancreas gives way to the real one; a frog’s heart, kidney beans and a toaster do not: ' + JSON.stringify(real));
+    // the kit goes first only for the thing itself: not a word they share, not how to attach something
+    const kit = await page.evaluate(async () => { const out = []; for (const t of ['why do volcanoes erupt so violently', 'show how a geyser erupts in 3D', 'how do plants make food', 'How do I attach a camera to this board? Can you show me exactly how?', 'how does a camera work']) { const r = await liveDraw3dKit(t, ''); out.push(r ? r.spec.book : null); } return out; });
+    expect(kit.join() === 'volcano,,,,camera', 'a volcano and a camera from the kit; a geyser, plants making food and attaching a camera are not the kit’s: ' + JSON.stringify(kit));
     expect(!errors.length, 'page errors: ' + errors.join(' | '));
   } finally { await ctx.close(); }
 });
@@ -8870,7 +8874,7 @@ test('v315 drawings: the book dragon is a solid illustrated animal; "make it 3D"
   expect(h3.mode === '3d' && !calls.some((c) => /explains by DRAWING/.test(c.sys)), 'the heart asked in 3D is shown in 3D from the book, no AI: ' + JSON.stringify(h3));
   await page.evaluate(() => { chatLog.innerHTML = ''; state.messages = []; });
   calls.length = 0;
-  await page.fill('#prompt-input', 'show me a kidney in 3D'); /* (v330: not a jellyfish, which the animal kit now builds with no AI) */ await page.click('#send-btn');
+  await page.fill('#prompt-input', 'show me a marshmallow in 3D'); /* (v330: not a jellyfish, which the animal kit now builds with no AI; v410: not a kidney, which is the real one from the Labs body) */ await page.click('#send-btn');
   for (let k = 0; k < 60 && !calls.some((c) => /explains by DRAWING/.test(c.sys)); k++) await page.waitForTimeout(250);
   const h = calls.find((c) => /explains by DRAWING/.test(c.sys));
   expect(h && /building a 3D model/.test(h.sys) && /spheres, capsules and lathes/.test(h.sys) && !/so draw it flat/.test(h.sys), 'a soft thing asked in 3D is built in 3D: ' + (h ? h.sys.slice(0, 160) : 'no call'));

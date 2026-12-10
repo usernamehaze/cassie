@@ -8173,9 +8173,11 @@ async function liveDrawLoose(subject, want3d) { // (v333) the book's or a kit's 
 }
 async function liveDraw3dKit(subject, label = '') { // (v410) the drawing kit's 3D model of what is asked (looser than liveDrawBook), or null
   if (window.CASSIE_NO_BOOK) return null;
+  const bk = await liveBookLoad();
+  if (!bk || !bk.kitFits || bk.assembling(subject)) return null; // (how to attach or put something together: the AI shows those steps)
   for (const t of [...new Set([subject, label].filter(Boolean))]) {
     const own = await liveDrawLoose(t, true).catch(() => null);
-    if (own && own.spec && own.spec.mode === '3d') return own;
+    if (own && own.spec && own.spec.mode === '3d' && bk.kitFits(t, own.spec)) return own; // (the thing itself, named: not just a word they share)
     const real = await liveDrawReal(t).catch(() => null);
     if (real) return real;
   }
@@ -8580,7 +8582,7 @@ async function liveDrawReply(text, want3d = LIVE_3D_RE.test(text), image = null,
       }
       return;
     }
-    if (first.spec && !first.book && first.spec.mode === '3d' && !image) { const real = await liveDrawReal(subject + ' ' + (first.spec.title || '')).catch(() => null); if (real) first = real; } // (v410: an organ the AI built of blobs and pipes: the real one instead)
+    if (first.spec && !first.book && first.spec.mode === '3d' && !image && !/\b(attach|connect|install|assembl|mount)/i.test(subject)) { const real = await liveDrawReal(subject + ' ' + (first.spec.title || '')).catch(() => null); if (real) first = real; } // (v410: an organ the AI built of blobs and pipes: the real one instead)
     if (first.spec) first.spec.q = subject.slice(0, 300); // (Draw again redraws the real subject)
     typing.remove();
     if (!first.spec) { // she answered in words: show them as usual (never drawing code: v310)
