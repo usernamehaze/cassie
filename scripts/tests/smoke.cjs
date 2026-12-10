@@ -428,6 +428,21 @@ test('web search for everyone: with no Gemini key of their own, Web asks Cassie�
   } finally { await ctx.close(); await serverMode({ gemini: gem0, webDaily: null, webCalls: [] }); await fetch(`${SERVER}/__reset`); }
 });
 
+test('web search that fails on the server (Google billing, a limit): Cassie answers from what she knows and says plainly that she could not search', async (b) => {
+  await fetch(`${SERVER}/__reset`);
+  const gem0 = (await serverMode({})).gemini;
+  await serverMode({ groq: 'ok', ai: 'ok', gemini: gem0 === 'off' ? 'busy' : gem0, webSearch: 'down', webCalls: [] });
+  const { ctx, page, errors } = await open(b, {});
+  try {
+    const before = await page.locator('#chat-log .bubble-assistant').count();
+    await page.evaluate(() => runWebCheck('Latest Doctor X season?'));
+    await page.waitForFunction((n) => document.querySelectorAll('#chat-log .bubble-assistant').length > n && /already know/.test([...document.querySelectorAll('#chat-log .bubble-assistant')].at(-1).innerText), before, { timeout: 15000 });
+    const last = await page.locator('#chat-log .bubble-assistant').last().innerText();
+    expect(/couldn’t search the web just now/.test(last) && /may be out of date/.test(last) && !/Try again in a minute/.test(last), 'an answer that says it was not searched: ' + last);
+    expect(!errors.length, 'page errors: ' + errors.join('; '));
+  } finally { await ctx.close(); await serverMode({ gemini: gem0, webSearch: 'ok', webCalls: [] }); await fetch(`${SERVER}/__reset`); }
+});
+
 test('the service worker: a file with its version in the address (app.js?v=…) comes from the device once fetched (no network), a file without one is still checked with the network each time', async () => {
   const handlers = [], store = new Map(), fetched = [];
   const cacheObj = { match: async (r) => store.get(typeof r === 'string' ? r : r.url), put: async (r, res) => { store.set(typeof r === 'string' ? r : r.url, res); }, addAll: async () => {} };

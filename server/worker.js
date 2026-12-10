@@ -663,6 +663,16 @@ async function web(request, env, ctx) {
   if (!out.text) {
     await uncountUses(env.DB, keys);
     ctx.waitUntil(logProblem(env, 'web', out.detail));
+    // no search (Google's billing, a limit, a blocked place): Cassie answers from what she knows, and says so plainly
+    const sys = GUARD + '\n\n' + (typeof body.system === 'string' ? body.system.slice(0, 12000) : '') + '\n\nThe web search failed just now, so answer from what you already know. If the answer may have changed recently, say it may be out of date.';
+    const msgs = [{ role: 'system', content: sys }, { role: 'user', content: q }];
+    let text = '';
+    if (env.GROQ_KEY) for (const model of CHAT_MODELS.slice(0, 2)) { try { text = (await groqAsk(env, model, msgs, 1500)).trim(); if (text) break; } catch (e) { /* the next one */ } }
+    if (!text) { try { text = ((await askGemini(env, msgs, 1500, { fast: true, ms: 20000 })).reply || '').trim(); } catch (e) { /* none */ } }
+    if (text) {
+      ctx.waitUntil(countChat(env, today, 'web: answered without search'));
+      return json({ text: 'I couldn’t search the web just now, so this is from what I already know. It may be out of date.\n\n' + text, sources: [], left: Math.max(0, mine - used + 1), searched: false }, 200, h);
+    }
     return chatError('Web search isn’t answering right now. Try again in a minute.', 503, h, {}, 'web_failed');
   }
   ctx.waitUntil(countChat(env, today, 'web'));
