@@ -444,7 +444,11 @@ function createView() {
   if (window.ResizeObserver) new ResizeObserver(markBar).observe($('.x3d-parts'));
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  // Lite mode (a slower phone): fewer pixels to draw; Lite or Reduce Motion: the cell doesn't spin on its own
+  const lite = () => document.documentElement.classList.contains('lite');
+  const still = () => lite() || !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const dpr = (max) => Math.min(window.devicePixelRatio || 1, lite() ? 1 : max);
+  renderer.setPixelRatio(dpr(2));
   renderer.localClippingEnabled = true;
   renderer.toneMapping = THREE.NeutralToneMapping; // keeps the organelles' colours true
   renderer.toneMappingExposure = 1.0;
@@ -458,7 +462,7 @@ function createView() {
   const controls = new OrbitControls(camera, canvas);
   controls.enableDamping = true; controls.dampingFactor = 0.08;
   controls.enablePan = false; controls.minDistance = 3; controls.maxDistance = 30;
-  controls.autoRotate = true; controls.autoRotateSpeed = 0.7;
+  controls.autoRotate = !still(); controls.autoRotateSpeed = 0.7;
   controls.addEventListener('start', () => { controls.autoRotate = false; flyTo = null; });
 
   const cells = {};
@@ -494,7 +498,7 @@ function createView() {
     $('.x3d-gizmo').hidden = !inBody;
     if (!inBody) showViewPanel(false);
     camera.near = inBody ? 0.002 : 0.05; camera.updateProjectionMatrix();
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, inBody ? 1.5 : 2)); // the body has a lot to draw
+    renderer.setPixelRatio(dpr(inBody ? 1.5 : 2)); // the body has a lot to draw
     invalidate();
     // zoom goes where the finger or mouse is, right up close to any part; drag with two fingers
     // (or right-drag) to move around
@@ -536,7 +540,7 @@ function createView() {
     const target = inBody ? body.target : new THREE.Vector3();
     camera.position.copy(target).add(v.camera.clone().sub(target).setLength(dist));
     controls.target.copy(target);
-    controls.autoRotate = !inBody; // the body stays still until you turn it
+    controls.autoRotate = !inBody && !still(); // the body stays still until you turn it
     invalidate();
     flyTo = null;
     controls.update();

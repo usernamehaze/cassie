@@ -225,7 +225,7 @@ Each moves one meaningful part or draws its lines, never a whole-icon bounce, wi
 | cap | Research a topic, Study settings | the cap lifts as if tossed, the tassel swings |
 | star | Plans | the star draws round and twinkles |
 | sparkle | Ideas to get started | it twinkles a quarter turn and two small sparkles flash |
-| tune | Set your study and break times | the two knobs slide opposite ways |
+| tune | Set your study and break times, and study sounds | the two knobs slide opposite ways |
 | people | Study room, Study together | the two heads bob one after the other |
 | flame | Streak | it draws up and flickers |
 | bulb | Explain a topic, Hint | it glows and rays draw out round it |

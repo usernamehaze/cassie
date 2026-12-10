@@ -1130,6 +1130,8 @@ html.lite .hub-say { animation: none; }
 .pomo-chime { display: flex; align-items: center; gap: var(--sp-2, 8px); min-height: 44px; font-size: .78rem; font-weight: 600; cursor: pointer; }
 .pomo-chime input { width: 20px; height: 20px; accent-color: var(--primary); }
 @media (pointer: coarse) { .pomo-sound-pick, .pomo-vol, .pomo-spotify, .pomo-chime { min-height: 48px; } }
+/* a phone's menu is short: the study sounds wait behind the settings button (while none is playing), so the chats stay in view */
+@media (max-width: 760px) { .pomo:has(#pomo-edit[aria-expanded="false"]):has(#pomo-sound option[value="off"]:checked) .pomo-sound { display: none; } }
 
 /* ---------- ELI5 / complexity control in the highlight popover ---------- */
 .popover-complexity { display: flex; gap: var(--sp-2, 8px); margin: var(--sp-2, 8px) 0; }
@@ -1812,6 +1814,7 @@ html.native .sidebar { padding-bottom: calc(88px + var(--safe-bottom)); }
 .x3d-sheet.mini > :not(.x3d-sheet-head):not(.x3d-sheet-x) { display: none; }
 .x3d-sheet.mini .x3d-sheet-head { flex-wrap: wrap; row-gap: 0; padding-right: 114px; } /* grid: clears the two buttons at its right */
 .x3d-sheet.mini .x3d-sheet-head h3 { font-size: .98rem; }
+.x3d-sheet.mini .listen-btn { display: none; } /* folded: the whole bar opens the details (Listen comes back with them) */
 @media (pointer: coarse) { .x3d-sheet.mini .x3d-sheet-head { padding-right: 120px; } }
 .x3d-sheet.mini .x3d-sheet-sub { display: block; flex-basis: 100%; padding-left: var(--sp-4, 16px); font-size: .74rem; color: rgba(var(--hi-rgb), .55); }
 .x3d-up { border: 0; background: none; padding: 0; font: inherit; color: var(--on-dark); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
