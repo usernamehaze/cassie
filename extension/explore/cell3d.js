@@ -920,7 +920,7 @@ function createView() {
       b.style.transform = `translate(${gz.x * gizmoR}px, ${-gz.y * gizmoR}px) scale(${tap ? 1 : 0.8 + 0.25 * (gz.z + 1) / 2})`; // (a finger: full size, the fading shows the depth)
       b.style.opacity = String(0.45 + 0.55 * (gz.z + 1) / 2);
       b.style.zIndex = String(Math.round((gz.z + 1) * 10));
-      const x = gz.x * gizmoR, y = -gz.y * gizmoR, crowded = tap && taken.some(([tx, ty]) => Math.abs(tx - x) < tap && Math.abs(ty - y) < tap);
+      const x = gz.x * gizmoR, y = -gz.y * gizmoR, crowded = tap && taken.some(([tx, ty]) => Math.abs(tx - x) < tap - 8 && Math.abs(ty - y) < tap - 8); // (a few px of overlap is fine: a letter exactly one ring out, as in a side view, stays tappable)
       b.classList.toggle('far', gz.z < -0.35 || !!crowded); // behind or crowded by a nearer letter: not tapped through it
       if (!b.classList.contains('far')) taken.push([x, y]);
     });
