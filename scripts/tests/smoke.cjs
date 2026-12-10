@@ -1074,6 +1074,23 @@ test('v320 Blender models and real materials: the book’s airplane and bicycle 
   } finally { await ctx.close(); }
 });
 
+test('v410 one organ in 3D (a kidney, the liver, the stomach) is the real organ cut from the Labs body, never one the AI builds of blobs and pipes; a frog’s heart or a kidney bean is left to the AI', async (b) => {
+  const drawCalls = [];
+  const { ctx, page, errors } = await open(b, { book: true, lite: 'off', device: 'Desktop Chrome', viewport: { width: 1280, height: 860 }, state: { groqKey: 'gsk_test', theme: 'dark' }, fakeGroq: (body) => { if (/explains by DRAWING/.test(JSON.stringify(body.messages || []))) drawCalls.push(1); return { text: 'Words.' }; } });
+  try {
+    for (const [q, tag] of [['show me the kidney in 3d', 'Kidneys'], ['liver in 3d', 'Liver'], ['3d model of the stomach', 'Stomach']]) {
+      await page.evaluate((q) => { chatLog.innerHTML = ''; state.messages = []; liveDrawReply(q, true); }, q);
+      await page.waitForSelector('#chat-log .ld .ld-live.off', { state: 'attached', timeout: 120000 });
+      const r = await page.evaluate(() => ({ model: document.querySelector('#chat-log .ld-stage').dataset.model, tags: [...document.querySelectorAll('#chat-log .ld-tag')].map((t) => t.textContent.replace(/^\d+\s*/, '').trim()) }));
+      expect(r.model === 'atlas' && r.tags.includes(tag), q + ': the real organ, named: ' + JSON.stringify(r));
+    }
+    expect(!drawCalls.length, 'no AI was asked to build them');
+    const real = await page.evaluate(async () => { const bk = await liveBookLoad(); const k = (t) => { const s = bk.real3d(t); return s ? s.glb || (s.atlas ? 'atlas' : 'built') : null; }; return [k('how the heart pumps The human heart'), k('pancreas Insulin and the pancreas'), k('a frog heart'), k('kidney beans'), k('a toaster')]; });
+    expect(real.join() === 'models/heart.glb,atlas,,,', 'an AI-built 3D of the heart or the pancreas gives way to the real one; a frog’s heart, kidney beans and a toaster do not: ' + JSON.stringify(real));
+    expect(!errors.length, 'page errors: ' + errors.join(' | '));
+  } finally { await ctx.close(); }
+});
+
 test('v343 body systems from the Labs body: blood, food, nerve signals and urine each go their real way through the real organs (cut from the 3D body, no AI); an appliance in 3D is shown cut open, each part inside named, with Open it up / Close the case; "only" a toaster is the closed toaster', async (b) => {
   const drawCalls = [];
   const { ctx, page, errors } = await open(b, { book: true, lite: 'off', device: 'Desktop Chrome', viewport: { width: 1280, height: 860 }, state: { groqKey: 'gsk_test', theme: 'dark' }, fakeGroq: (body) => { if (/explains by DRAWING/.test(JSON.stringify(body.messages || []))) drawCalls.push(1); return { text: 'Words.' }; } });

@@ -8171,6 +8171,15 @@ async function liveDrawLoose(subject, want3d) { // (v333) the book's or a kit's 
   spec.q = String(subject).slice(0, 300); spec.book = raw.book;
   return { text: JSON.stringify(raw), spec, book: true };
 }
+async function liveDrawReal(text) { // (v410) the real 3D model of a body subject (Blender's, or cut from the Labs' body), or null
+  if (window.CASSIE_NO_BOOK) return null;
+  const bk = await liveBookLoad(), m = await liveDrawLoad();
+  const raw = bk && bk.real3d && bk.real3d(text);
+  const spec = raw && m.clean(raw);
+  if (!spec) return null;
+  spec.q = String(text).slice(0, 300); spec.book = raw.book;
+  return { text: JSON.stringify(raw), spec, book: true };
+}
 async function liveDrawBook(subject, want3d, full = '') {
   if (window.CASSIE_NO_BOOK) return null; // (tests of the AI's own drawing turn the book off)
   const bk = await liveBookLoad(), m = await liveDrawLoad();
@@ -8556,6 +8565,7 @@ async function liveDrawReply(text, want3d = LIVE_3D_RE.test(text), image = null,
       }
       return;
     }
+    if (first.spec && !first.book && first.spec.mode === '3d' && !image) { const real = await liveDrawReal(subject + ' ' + (first.spec.title || '')).catch(() => null); if (real) first = real; } // (v410: an organ the AI built of blobs and pipes: the real one instead)
     if (first.spec) first.spec.q = subject.slice(0, 300); // (Draw again redraws the real subject)
     typing.remove();
     if (!first.spec) { // she answered in words: show them as usual (never drawing code: v310)

@@ -1040,7 +1040,7 @@ export function fromBook(question, want3d = false, loose = false, asked3d = true
     if (/\b(only|just)\b/i.test(q)) { delete out.flows; out.parts = out.parts.filter((p) => !/\b(flows?|blood ?flow|air ?flow|arrows?|path)\b/i.test(`${p.id} ${p.label}`)); } // (v335) "only show me the heart": the heart alone, not the blood running round it (v336: nor a part that is only the flow)
     return out;
   }
-  return null;
+  return want3d && asked3d ? organ3d(question) : null; // (v410: any other organ asked in 3D: the real one from the Labs' body)
 }
 // (v330) one animal, appliance, food or vehicle asked for by name and nothing more ("draw a lion", "how does a toaster
 // work", "a sandwich in 3D"): built from the kits (m: livedraw.js, which has them), so it never waits for the AI
@@ -1061,6 +1061,62 @@ export const isOnly = (q) => /\b(only|just)\b/i.test(String(q || ''));
 export function fromBookOrKit(question, want3d, m, loose = false) {
   const kit = () => (m ? fromKit(question, want3d, m, loose) : null), book = () => fromBook(question, want3d, loose);
   return isOnly(question) ? kit() || book() : book() || kit();
+}
+// (v410) one organ asked for in 3D ("the kidney in 3D", "a 3D liver"): the real organ cut from the Labs' body, in its
+// place in a faint body, never an AI-built one of blobs and pipes. The heart, lungs, eye, skin and brain have their own
+// book entries; these are the rest of the body's organs that the Labs' body has.
+const ORGANS = [
+  { re: /\bkidneys?\b/, not: /\bkidney beans?\b/, label: 'Kidneys', of: ['kidney_l', 'kidney_r'], color: '#8a3b3b', sys: 'urinary', say: 'Two bean-shaped filters at the back of the belly: they take waste and extra water out of the blood and make urine.', near: [['Ureters', ['ureter_l', 'ureter_r'], '#e0b070'], ['Bladder', ['urinary_bladder'], '#e8c070']] },
+  { re: /\b(urinary )?bladder\b/, not: /\bgall ?bladder\b/, label: 'Bladder', of: ['urinary_bladder'], color: '#e8c070', sys: 'urinary', say: 'A stretchy bag low in the belly that stores urine until you go to the toilet.', near: [['Ureters', ['ureter_l', 'ureter_r'], '#e0b070'], ['Urethra', ['urethra'], '#e0a070']] },
+  { re: /\bliver\b/, label: 'Liver', of: ['liver'], color: '#8a3a2a', sys: 'digestive', say: 'The biggest organ inside you, on the right under the ribs: it cleans the blood, stores energy and makes bile.', near: [['Gallbladder', ['gallbladder'], '#6a9a40'], ['Stomach', ['stomach'], '#d89080']] },
+  { re: /\bgall ?bladder\b/, label: 'Gallbladder', of: ['gallbladder'], color: '#6a9a40', sys: 'digestive', say: 'A small bag under the liver that stores bile and squeezes it into the intestine to help digest fat.', near: [['Liver', ['liver'], '#8a3a2a']] },
+  { re: /\bstomach\b|\btiyan\b/, label: 'Stomach', of: ['stomach'], color: '#d89080', sys: 'digestive', say: 'A J-shaped bag of muscle: it churns food with acid and juices into a thick paste.', near: [['Oesophagus', ['oesophagus'], '#d0a090'], ['Small intestine', ['small_intestine'], '#e0a890']] },
+  { re: /\bpancreas\b/, label: 'Pancreas', of: ['pancreas'], color: '#e0b060', sys: 'digestive', say: 'A long gland behind the stomach: it makes digestive juices and the hormones insulin and glucagon.', near: [['Stomach', ['stomach'], '#d89080'], ['Spleen', ['spleen'], '#7a3a5a']] },
+  { re: /\bspleen\b/, label: 'Spleen', of: ['spleen'], color: '#7a3a5a', sys: 'lymphatic', say: 'A soft organ on the left under the ribs: it filters the blood and helps fight infection.', near: [['Stomach', ['stomach'], '#d89080']] },
+  { re: /\bsmall intestines?\b|\bsmall bowel\b/, label: 'Small intestine', of: ['small_intestine'], color: '#e0a890', sys: 'digestive', say: 'A long coiled tube, about 6 metres: most food is digested and taken into the blood here.', near: [['Large intestine', ['large_intestine'], '#c08060']] },
+  { re: /\b(large intestines?|colon|large bowel)\b/, label: 'Large intestine', of: ['large_intestine'], color: '#c08060', sys: 'digestive', say: 'A wider tube framing the small intestine: it takes water back from what is left and forms stool.', near: [['Small intestine', ['small_intestine'], '#e0a890']] },
+  { re: /\bintestines?\b|\bbituka\b/, label: 'Intestines', of: ['small_intestine', 'large_intestine'], color: '#d89a80', sys: 'digestive', say: 'The small intestine digests food and takes it into the blood; the large intestine takes back water.', near: [['Stomach', ['stomach'], '#d89080']] },
+  { re: /\b(o?esophagus|gullet|food ?pipe)\b/, label: 'Oesophagus', of: ['oesophagus'], color: '#d0a090', sys: 'digestive', say: 'The food pipe: a muscle tube that squeezes food down from the throat to the stomach.', near: [['Stomach', ['stomach'], '#d89080']] },
+  { re: /\b(trachea|wind ?pipe)\b/, label: 'Trachea', of: ['trachea'], color: '#e0c0b0', sys: 'respiratory', say: 'The windpipe: a tube held open by rings of cartilage that carries air down to the lungs.', near: [['Bronchi', ['bronchi'], '#d8b0a0'], ['Larynx', ['larynx'], '#c8a090']] },
+  { re: /\b(larynx|voice ?box)\b/, label: 'Larynx', of: ['larynx'], color: '#c8a090', sys: 'respiratory', say: 'The voice box at the top of the windpipe: air passing its vocal folds makes your voice.', near: [['Trachea', ['trachea'], '#e0c0b0']] },
+  { re: /\bpharynx\b|\bthroat\b/, label: 'Pharynx', of: ['pharynx'], color: '#d0a0a0', sys: 'respiratory', say: 'The throat: the shared passage behind the nose and mouth for air and food.', near: [['Larynx', ['larynx'], '#c8a090']] },
+  { re: /\bthyroid( gland)?\b/, label: 'Thyroid gland', of: ['thyroid_gland'], color: '#c07070', sys: 'endocrine', say: 'A butterfly-shaped gland in the neck: its hormones set how fast your body uses energy.', near: [['Larynx', ['larynx'], '#c8a090'], ['Trachea', ['trachea'], '#e0c0b0']] },
+  { re: /\bthymus\b/, label: 'Thymus', of: ['thymus'], color: '#d0a0b0', sys: 'lymphatic', say: 'A gland behind the breastbone where T cells, a kind of white blood cell, learn to fight germs.', near: [['Heart', ['heart'], '#c84a4a']] },
+  { re: /\badrenal( glands?)?\b|\bsuprarenal\b/, label: 'Adrenal glands', of: ['suprarenal_gland_l', 'suprarenal_gland_r'], color: '#e0a040', sys: 'endocrine', say: 'Small glands on top of the kidneys: they make adrenaline and cortisol for stress and energy.', near: [['Kidneys', ['kidney_l', 'kidney_r'], '#8a3b3b']] },
+  { re: /\bpituitary( gland)?\b/, label: 'Pituitary gland', of: ['hypophysis'], color: '#b07ad8', sys: 'endocrine', say: 'A pea-sized gland under the brain: the master gland whose hormones control the other glands.', near: [['Brain', ['brain'], '#d8a8b0']] },
+  { re: /\bdiaphragm\b/, label: 'Diaphragm', of: ['diaphragm'], color: '#b05050', sys: 'respiratory', say: 'A dome of muscle under the lungs: it pulls down to draw air in and relaxes to let it out.', near: [['Lungs', ['lungs'], '#e0a0a0']] },
+  { re: /\bspinal cord\b/, label: 'Spinal cord', of: ['spinal_cord'], color: '#e8d080', sys: 'nervous', say: 'A thick bundle of nerves inside the backbone that carries messages between the brain and the body.', near: [['Brain', ['brain'], '#d8a8b0']] },
+  { re: /\buterus\b|\bwomb\b/, label: 'Uterus', of: ['uterus'], color: '#d07090', sys: 'reproductive', say: 'The womb: a hollow muscle where a baby grows during pregnancy.', near: [['Ovaries', ['ovary_l', 'ovary_r'], '#e0a0b0'], ['Fallopian tubes', ['uterine_tube_l', 'uterine_tube_r'], '#e0b0c0']] },
+  { re: /\bovar(y|ies)\b/, label: 'Ovaries', of: ['ovary_l', 'ovary_r'], color: '#e0a0b0', sys: 'reproductive', say: 'Two small glands that hold the egg cells and make the hormones oestrogen and progesterone.', near: [['Uterus', ['uterus'], '#d07090']] },
+  { re: /\btest(is|es|icles?)\b/, label: 'Testes', of: ['testis_l', 'testis_r'], color: '#d8a0a0', sys: 'reproductive', say: 'Two glands that make sperm and the hormone testosterone.', near: [['Epididymis', ['epididymis_l', 'epididymis_r'], '#c09090']] },
+  { re: /\bprostate\b/, label: 'Prostate', of: ['prostate'], color: '#c09080', sys: 'reproductive', say: 'A walnut-sized gland under the bladder that adds fluid to semen.', near: [['Bladder', ['urinary_bladder'], '#e8c070']] },
+  { re: /\btonsils?\b/, label: 'Tonsils', of: ['palatine_tonsil_l', 'palatine_tonsil_r'], color: '#d07080', sys: 'lymphatic', say: 'Two lumps at the back of the throat that catch germs coming in through the mouth.', near: [['Pharynx', ['pharynx'], '#d0a0a0']] },
+  { re: /\b(skull|cranium)\b/, label: 'Skull', of: ['cranium', 'extracranial_bones_of_head'], color: '#e8dcc0', sys: 'musculoskeletal', say: 'The bones of the head: the cranium protects the brain, the face bones hold the eyes, nose and teeth.', near: [] },
+  { re: /\b(spine|backbone|vertebral column|vertebrae)\b/, label: 'Spine', of: ['vertebral_column'], color: '#e8dcc0', sys: 'musculoskeletal', say: 'A column of 33 vertebrae that holds you up, lets you bend, and guards the spinal cord.', near: [['Spinal cord', ['spinal_cord'], '#e8d080']] },
+  { re: /\b(rib ?cage|ribs)\b/, label: 'Rib cage', of: ['thoracic_skeleton'], color: '#e8dcc0', sys: 'musculoskeletal', say: 'The ribs, breastbone and backbone together: a cage that guards the heart and lungs and moves when you breathe.', near: [['Lungs', ['lungs'], '#e0a0a0'], ['Heart', ['heart'], '#c84a4a']] },
+];
+export function organ3d(question) {
+  if (NO_ATLAS || globalThis.CASSIE_NO_ATLAS) return null;
+  const q = fixTypos(String(question || '')).toLowerCase();
+  if (q.length > 160 || /\b(animals?|frogs?|cats?|dogs?|cows?|pigs?|fish|birds?|horses?|sharks?|plants?|cells?|nephrons?)\b/.test(q)) return null; // (an animal's or a cell's: not the human body's)
+  const o = ORGANS.find((x) => x.re.test(q) && !(x.not && x.not.test(q)));
+  if (!o) return null;
+  const parts = [
+    { id: 'body', label: 'Body', say: 'The outline of the body, to show where it sits.', color: '#e2b095', of: ['regions'], outline: true, shell: true },
+    { id: 'organ', label: o.label, say: o.say, color: o.color, of: o.of },
+    ...o.near.map(([label, of, color], i) => ({ id: 'near' + i, label, say: `The ${label.toLowerCase()}, next to the ${o.label.toLowerCase()}.`, color, of, faint: true })),
+  ];
+  return { title: `The ${o.label.toLowerCase()} in 3D`, mode: '3d', axis: 'y', atlas: true, explore: o.sys, book: 'organ:' + o.of[0],
+    intro: `The real ${o.label.toLowerCase()} of a human body, in its place. Turn it, zoom in, and tap a part to read about it.`,
+    summary: o.say, photo: `the human ${o.label.toLowerCase()}, anatomy`, next: [`What does the ${o.label.toLowerCase()} do?`, `What happens if the ${o.label.toLowerCase()} gets sick?`], parts, flows: [] };
+}
+// (v410) a 3D model for a body subject: the book's real one (Blender or the Labs' body), else the organ's from the Labs'
+// body; null when the subject has none (then a drawing the AI built is kept)
+export function real3d(text) {
+  if (/\b(animals?|frogs?|cats?|dogs?|cows?|pigs?|fish|birds?|horses?|sharks?|snakes?|insects?|plants?|robots?|toys?|cartoons?|emoji|love|shapes?)\b/i.test(String(text || ''))) return null; // (a frog's heart, a heart shape: not the human body's)
+  const b = fromBook(text, true, true);
+  if (b && (b.glb || b.atlas)) return b;
+  return organ3d(text);
 }
 export const bookKeys = () => BOOK.map((e) => e.key);
 // (v346) every Labs body structure the book's body systems are built from: Save for offline keeps their 3D files
