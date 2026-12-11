@@ -1787,10 +1787,14 @@ html.native .sidebar { padding-bottom: calc(88px + var(--safe-bottom)); }
 .x3d-spread::-moz-range-thumb { width: 26px; height: 26px; border-radius: 50%; background: var(--dark-1) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='100 80 305 350'%3E%3Cpath d='M108 90 L395 259 L275 281 L342 399 L287 422 L225 300 L108 382 Z' fill='white' stroke='%230b0a0f' stroke-width='22' stroke-linejoin='round' paint-order='stroke'/%3E%3C/svg%3E") 58% 55%/12px 14px no-repeat; border: 2px solid var(--on-dark); }
 .x3d-spread:focus-visible { outline: 2px solid var(--white); outline-offset: 4px; border-radius: 99px; }
 .x3d-spread-ends { display: flex; justify-content: space-between; font-size: .72rem; color: rgba(var(--hi-rgb), .55); }
-.x3d-gizmo { position: absolute; right: 22px; bottom: calc(var(--x3d-bar, calc(58px + var(--safe-bottom, 0px))) + 38px); width: 76px; height: 76px; border-radius: 50%; background: rgba(var(--hi-rgb), .04); border: 1px solid rgba(var(--hi-rgb), .08); }
+.x3d-gizmo { position: absolute; right: 24px; bottom: calc(var(--x3d-bar, calc(58px + var(--safe-bottom, 0px))) + 40px); width: 96px; height: 96px; border-radius: 50%; background: rgba(var(--dark-rgb), .55); border: 1px solid rgba(var(--hi-rgb), .1); }
 .x3d-gizmo[hidden] { display: none; }
-.x3d-gizmo button { position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; margin: calc(-1 * var(--sp-3, 12px)) 0 0 calc(-1 * var(--sp-3, 12px)); padding: 0; border-radius: 50%; border: 1px solid rgba(var(--hi-rgb), .22); background: rgba(var(--dark-rgb), .85); color: var(--on-dark); font: inherit; font-size: .64rem; font-weight: 700; cursor: pointer; }
-.x3d-gizmo button[data-face="A"], .x3d-gizmo button[data-face="S"] { background: var(--on-dark); color: var(--dark-1); }
+/* (v400) three axes: a line from the middle to each side's letter; the sides facing away are smaller and quieter */
+.x3d-gz-lines { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.x3d-gz-lines line { stroke: var(--on-dark); stroke-width: 1.5; stroke-linecap: round; }
+.x3d .x3d-gizmo button, .x3d-gizmo button { position: absolute; left: 50%; top: 50%; width: 24px; height: 24px; min-width: 0; min-height: 0; margin: -12px 0 0 -12px; padding: 0; border-radius: 50%; border: 1px solid rgba(var(--hi-rgb), .3); background: var(--dark-1, #16161a); color: var(--on-dark); font: inherit; font-size: .66rem; font-weight: 800; line-height: 22px; cursor: pointer; transition: opacity .15s; }
+.x3d-gizmo button[data-face="A"], .x3d-gizmo button[data-face="S"], .x3d-gizmo button[data-face="R"] { background: var(--on-dark); color: var(--dark-1); border-color: transparent; }
+.x3d-gizmo button.back { font-size: .58rem; }
 @media (max-width: 560px) { .x3d-gizmo { right: 14px; top: calc(var(--x3d-top, 108px) + 66px); bottom: auto; transform: scale(.85); transform-origin: top right; } }
 /* touch screens: every control in the 3D views is 44 x 44 to touch; the letters spread out on a
    bigger ring (--gz-r, read by explore/cell3d.js) so each has its own 44px, and a letter on the far
@@ -1803,8 +1807,8 @@ html.native .sidebar { padding-bottom: calc(88px + var(--safe-bottom)); }
   .x3d .x3d-sheet .x3d-sheet-min { right: 60px; }
   .x3d-sheet:has(.x3d-sheet-min:not([hidden])) .x3d-sheet-head, .x3d-body-mode .x3d-sheet .x3d-sheet-head { padding-right: 120px; }
   .x3d-spread { height: var(--tap, 48px); }
-  .x3d-gizmo { --gz-r: 44px; width: 132px; height: 132px; }
-  .x3d-gizmo button { width: 30px; height: 30px; min-width: 0; min-height: 0; margin: calc(-1 * var(--sp-4, 16px)) 0 0 calc(-1 * var(--sp-4, 16px)); font-size: .74rem; }
+  .x3d-gizmo { --gz-r: 46px; width: 136px; height: 136px; }
+  .x3d-gizmo button { width: 30px; height: 30px; min-width: 0; min-height: 0; margin: -15px 0 0 -15px; font-size: .74rem; line-height: 28px; }
   .x3d-gizmo button::after { content: ""; position: absolute; left: -7px; top: -7px; right: -7px; bottom: -7px; border-radius: 50%; }
   .x3d-gizmo button.far { pointer-events: none; }
 }
@@ -3999,6 +4003,16 @@ html.home-edit .hw.gl-up, html.home-edit .hw.gl-down { transform: none; }
 .pod-use ul { margin: var(--sp-2, 8px) 0; padding-left: var(--sp-4, 16px); font-size: .86rem; }
 .pod-use small { color: var(--muted); font-size: .78rem; }
 .pod-src-sheet .plus-actions button { min-height: var(--tap, 48px); }
+/* (v400) the podcasts made before, kept on this device */
+.pod-past { margin: var(--sp-4, 16px) 0 0; }
+.pod-past h4 { margin: 0 0 var(--sp-2, 8px); font-size: .9rem; }
+.pod-past-list { list-style: none; margin: 0; padding: 0; max-height: 240px; overflow: auto; display: grid; gap: var(--sp-2, 8px); }
+.pod-past-item { display: flex; align-items: stretch; gap: var(--sp-2, 8px); }
+.pod-past-open { flex: 1; min-width: 0; display: grid; gap: 2px; align-content: center; min-height: var(--tap, 48px); padding: var(--sp-2, 8px) var(--sp-3, 12px); border-radius: 12px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.pod-past-open b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .9rem; }
+.pod-past-open small { color: var(--muted); font-size: .8rem; }
+.pod-past-del { flex: none; min-height: var(--tap, 48px); min-width: var(--tap, 48px); padding: 0 var(--sp-3, 12px); border-radius: 12px; border: 1px solid var(--border); background: transparent; color: var(--muted); font: inherit; font-size: .82rem; cursor: pointer; }
+.pod-past-open:focus-visible, .pod-past-del:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .pod-src-sheet [hidden] { display: none !important; } /* (Next and what will be used show only once there is something to use) */
 /* (v225) Calendar: a day's own notes and labels. The label colours are tokens; every label shows its words too */
 :root { --cal-quiz: #2f6bd8; --cal-exam: #c2364b; --cal-assign: #b86a00; --cal-project: #6a4bc4; --cal-reading: #1f8a5b; --cal-other: #6b6b78; --cal-plan: var(--muted); }

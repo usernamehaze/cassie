@@ -198,6 +198,16 @@ function createView() {
     b.setAttribute('role', 'listitem');
     const p = lab.explore ? null : progress(lab);
     const tag3d = lab.three ? '<span class="labs-3d">3D</span>' : '';
+    if (shelfOf(lab) === 'games') {
+      // (v400) a game is a row like a simulation: its picture, name, subject and how it is going, its levels, and ›
+      b.classList.add('labs-row');
+      const how = p.game ? (p.best ? `Best · ${p.best}` : 'New game') : p.puzzle ? (p.done ? `Done today · ${p.shown || ''}` : 'Today’s puzzle') : '';
+      const mine = myWords();
+      b.innerHTML = `<span class="lp-thumb labs-icon">${iconSvg(lab.icon)}</span>
+        <span class="lp-row-text"><b>${esc(lab.name)}</b><small>${esc(GAME_SUBJECT[lab.id] || NAMES[lab.subject] || '')}${how ? ` · <span class="labs-prog${p.best || p.done ? ' all' : ''}">${esc(how)}</span>` : ''}</small>${lab.levels && lab.levels.length ? `<span class="labs-lvl lp-lvls">${levelWords(lab.levels).split(' · ').map((w) => `<em${mine.has(w) ? ' class="me"' : ''}>${esc(w)}</em>`).join('')}</span>` : ''}</span><i aria-hidden="true">›</i>`;
+      b.setAttribute('aria-label', `${lab.name}. ${lab.blurb}`);
+      return b;
+    }
     const badge = is3d(lab) && !p ? '<span class="labs-3d">3D</span>'
       : p.game ? (p.best ? `<span class="labs-prog all">Best · ${esc(p.best)}</span>` : '<span class="labs-prog">New game</span>')
       : p.tool ? ''
@@ -251,9 +261,19 @@ function createView() {
       // (v386) under each heading the easiest game comes first and the hardest last (by the youngest level it is for, then the oldest)
       const LV = ['pre', 'elem', 'hs', 'college'], lv = (l, f) => { const xs = (l.levels || ['hs']).map((x) => LV.indexOf(x)).filter((x) => x >= 0); return xs.length ? Math[f](...xs) : 2; };
       const easyFirst = (a2, b2) => lv(a2, 'min') - lv(b2, 'min') || lv(a2, 'max') - lv(b2, 'max');
-      const by = new Map(); list.forEach((l) => { const k = GAME_SUBJECT[l.id] || 'More games'; if (!by.has(k)) by.set(k, []); by.get(k).push(l); });
-      const keys = [...by.keys()].sort((a2, b2) => (GAME_ORDER.indexOf(a2) + 99) % 99 - (GAME_ORDER.indexOf(b2) + 99) % 99);
-      grid.replaceChildren(...keys.flatMap((k) => { const h = el('h3', 'labs-gsub'); h.textContent = k; h.setAttribute('role', 'presentation'); return [h, ...by.get(k).slice().sort(easyFirst).map(card)]; }));
+      // (v400) laid out like Simulations: a chip per subject, a switch for only the student's level, then rows
+      const subOf = (l) => GAME_SUBJECT[l.id] || 'More games';
+      const allKeys = [...new Set(list.map(subOf))].sort((a2, b2) => (GAME_ORDER.indexOf(a2) + 99) % 99 - (GAME_ORDER.indexOf(b2) + 99) % 99);
+      if (gamesSub !== 'all' && !allKeys.includes(gamesSub)) gamesSub = 'all';
+      const k0 = levelNow(), my = (k0 && LAB_LEVELS[k0]) || [];
+      const chips = el('div', 'ls-chips labs-gchips'); chips.setAttribute('role', 'group'); chips.setAttribute('aria-label', 'Subjects');
+      chips.innerHTML = [['all', `All ${list.length}`], ...allKeys.map((x) => [x, x])].map(([x, name]) => `<button type="button" class="ls-chip" data-gamesub="${esc(x)}" aria-pressed="${x === gamesSub}">${esc(name)}</button>`).join('');
+      const head = [chips];
+      if (my.length) { const t = el('label', 'ls-mine labs-gmine'); t.innerHTML = `<span>Only my level (${esc(levelName(k0))})</span><input type="checkbox" role="switch" data-gamemine${gamesMine ? ' checked' : ''}>`; head.push(t); }
+      const shown = list.filter((l) => (gamesSub === 'all' || subOf(l) === gamesSub) && (!gamesMine || !my.length || (l.levels || []).some((x) => my.includes(x))));
+      const by = new Map(); shown.forEach((l) => { const k = subOf(l); if (!by.has(k)) by.set(k, []); by.get(k).push(l); });
+      const keys = allKeys.filter((k) => by.has(k));
+      grid.replaceChildren(...head, ...keys.flatMap((k) => { const h = el('h3', 'labs-gsub ls-h'); h.textContent = `${k} · ${by.get(k).length}`; h.setAttribute('role', 'presentation'); return [h, ...by.get(k).slice().sort(easyFirst).map(card)]; }));
     } else grid.replaceChildren(...list.map(card));
     const none = $('.labs-empty');
     none.hidden = list.length > 0;
@@ -448,7 +468,7 @@ function createView() {
   }
   // (v359) Simulations: every lab of every level, each tagged with its levels; the student's level first, then the rest.
   // A chip per subject, and a switch to see only their level (off at first: nothing is hidden)
-  let simsSub = 'all', simsMine = false;
+  let simsSub = 'all', simsMine = false, gamesSub = 'all', gamesMine = false;
   function simsView() {
     const k = levelNow(), my = (k && LAB_LEVELS[k]) || [], all = allSims(), box = el('div', 'ls');
     const subs = SUBJECT_FOLDERS.filter(([x]) => all.some((l) => l.subject === x));
@@ -965,7 +985,7 @@ function createView() {
     if (opts.onQuiz) opts.onQuiz(topic);
   });
   $('.lab-back').addEventListener('click', backToShelf);
-  root.addEventListener('change', (e) => { if (!e.target.matches('[data-simmine]')) return; simsMine = e.target.checked; if (phoneOn()) lpShow(lp.dataset.view); else renderShelf(); });
+  root.addEventListener('change', (e) => { if (e.target.matches('[data-gamemine]')) { gamesMine = e.target.checked; renderShelf(); return; } if (!e.target.matches('[data-simmine]')) return; simsMine = e.target.checked; if (phoneOn()) lpShow(lp.dataset.view); else renderShelf(); });
   $('.labs-x').addEventListener('click', () => close());
   window.cassieThemeButtons?.(); // (the sun and moon button: app.js draws it and flips light and dark)
   root.addEventListener('click', (e) => {
@@ -979,6 +999,8 @@ function createView() {
       else { deskPath = key === 'home' ? [] : [key]; renderShelf(); $('.labs-scroll').scrollTop = 0; keep(pick); }
       return;
     }
+    const gs = e.target.closest('[data-gamesub]');
+    if (gs && shelf.contains(gs)) { const keep = keepScroll(); gamesSub = gs.dataset.gamesub; renderShelf(); keep('[data-gamesub="' + CSS.escape(gamesSub) + '"]'); return; }
     const ss = e.target.closest('[data-simsub]');
     if (ss && shelf.contains(ss)) { const keep = keepScroll(); simsSub = ss.dataset.simsub; if (phoneOn()) lpShow(lp.dataset.view); else renderShelf(); keep('[data-simsub="' + simsSub + '"]'); return; }
     if (e.target.closest('[data-ln-setlevel]')) { close(); if (typeof openProfile === 'function') openProfile(false); return; }

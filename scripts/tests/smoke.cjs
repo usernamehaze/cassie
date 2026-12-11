@@ -19152,6 +19152,11 @@ test('v351: answers keep Listen, Copy and Flashcards only (no Save as or Podcast
     await page.evaluate(() => { const g = [...document.querySelectorAll('button, a')].find((x) => /^\s*Games\s*$/.test(x.textContent) && x.offsetParent); g && g.click(); }); await page.waitForTimeout(1500);
     const g = await page.evaluate(() => ({ heads: [...document.querySelectorAll('.labs-gsub')].map((x) => x.textContent), lvls: document.querySelectorAll('.labs-lvl').length }));
     expect(['Math', 'Science', 'Geography', 'History'].every((h) => g.heads.some((x) => x.startsWith(h))) && g.lvls >= 10, 'games are grouped by subject, each with its level: ' + JSON.stringify(g));
+    // v400: Games laid out like Simulations (subject chips, rows); a podcast is kept on the device and Stop stops it now
+    const gx = await page.evaluate(() => ({ chips: document.querySelectorAll('[data-gamesub]').length, rows: document.querySelectorAll('.labs-card.labs-row').length }));
+    expect(gx.chips >= 5 && gx.rows >= 10, 'Games has subject chips and rows like Simulations: ' + JSON.stringify(gx));
+    const appSrc = fs.readFileSync(fileAt('app.js'), 'utf8');
+    expect(/const podStore = /.test(appSrc) && /pod-past-open/.test(appSrc) && /podStore\.putClip\(podId, i, b\)/.test(appSrc) && /b\.dataset\.close === 'stop' && playing/.test(appSrc), 'podcasts are kept to play again, and Stop stops one now');
     const src = fs.readFileSync(fileAt('livedraw.js'), 'utf8');
     expect(/isMachine\(\{ \.\.\.spec, book: rawSpec\.book \|\| spec\.book \}\) \? el\('div', 'ld-mv'\)/.test(src) && /if \(spec\.atlas\) return false;/.test(src), 'Machine view only on a machine, never on a body system');
     const gm = fs.readFileSync(fileAt('labs/games.js'), 'utf8');

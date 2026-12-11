@@ -408,6 +408,7 @@ function createView() {
       <div class="x3d-spread-ends" aria-hidden="true"><span>Together</span><span>Every part, sorted</span></div>
     </section>
     <div class="x3d-gizmo" hidden role="group" aria-label="Turn to face a side">
+      <svg class="x3d-gz-lines" aria-hidden="true"><line data-ln="S"/><line data-ln="I"/><line data-ln="R"/><line data-ln="L"/><line data-ln="A"/><line data-ln="P"/></svg>
       <button type="button" data-face="S" title="From above (superior)">S</button><button type="button" data-face="I" title="From below (inferior)">I</button>
       <button type="button" data-face="R" title="From the body's right">R</button><button type="button" data-face="L" title="From the body's left">L</button>
       <button type="button" data-face="A" title="From the front (anterior)">A</button><button type="button" data-face="P" title="From the back (posterior)">P</button>
@@ -926,8 +927,14 @@ function createView() {
       b.style.zIndex = String(Math.round((gz.z + 1) * 10));
       const x = gz.x * gizmoR, y = -gz.y * gizmoR, crowded = tap && taken.some(([tx, ty]) => Math.abs(tx - x) < tap - 8 && Math.abs(ty - y) < tap - 8); // (a few px of overlap is fine: a letter exactly one ring out, as in a side view, stays tappable)
       b.classList.toggle('far', gz.z < -0.35 || !!crowded); // behind or crowded by a nearer letter: not tapped through it
+      b.classList.toggle('back', gz.z < -0.05); // (v400) a side facing away: a smaller, quieter dot
       if (!b.classList.contains('far')) taken.push([x, y]);
+      // (v400) a line from the middle to each letter, so the six read as three axes, not a pile of dots
+      const ln = gizmoEl.querySelector(`[data-ln="${b.dataset.face}"]`);
+      if (ln) { ln.setAttribute('x2', x.toFixed(1)); ln.setAttribute('y2', y.toFixed(1)); ln.style.opacity = String(0.2 + 0.5 * (gz.z + 1) / 2); }
     });
+    const half = gizmoEl.clientWidth / 2 || 48;
+    gizmoEl.querySelector('.x3d-gz-lines').setAttribute('viewBox', `${-half} ${-half} ${half * 2} ${half * 2}`);
   }
   // the details card can shrink to a bar (name + "Selection details")
   function setSheetMini(on) {
@@ -940,10 +947,10 @@ function createView() {
   sheet.querySelector('.x3d-sheet-min').addEventListener('click', (e) => { e.stopPropagation(); setSheetMini(!sheet.classList.contains('mini')); });
   sheet.querySelector('.x3d-sheet-head').addEventListener('click', () => { if (sheet.classList.contains('mini')) setSheetMini(false); });
 
-  let gizmoR = 26; // the letters' ring (bigger on touch screens, from the CSS)
+  let gizmoR = 34; // the letters' ring (bigger on touch screens, from the CSS)
   function resize() {
     const w = root.clientWidth || window.innerWidth, h = root.clientHeight || window.innerHeight;
-    gizmoR = parseFloat(getComputedStyle(gizmoEl).getPropertyValue('--gz-r')) || 26;
+    gizmoR = parseFloat(getComputedStyle(gizmoEl).getPropertyValue('--gz-r')) || 34;
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     // phones in portrait: step back so the whole cell fits the width

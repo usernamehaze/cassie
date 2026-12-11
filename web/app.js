@@ -3626,6 +3626,30 @@ function parsePodcast(reply) {
 // Podcast my notes (v224): two sources first, side by side: Upload notes (the files Cassie already reads) or Pick from
 // Cassie (the student's own notes and chats, searchable, one or more); then what Jessica and Chris will use; then the
 // usual podcast sheet (openPodcast). Nothing new is sent anywhere until Make my podcast, as before.
+// (v400) every podcast is kept on this device: its script, and each line's audio as it arrives, so it plays again
+// later (offline too) with no download and no more of Cassie's voice. The newest 20 are kept.
+const podStore = (() => {
+  let dbp = null;
+  const db = () => dbp || (dbp = new Promise((ok, no) => { const r = indexedDB.open('cassie-podcasts', 1); r.onupgradeneeded = () => { r.result.createObjectStore('pods', { keyPath: 'id' }); r.result.createObjectStore('clips'); }; r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }));
+  const tx = async (stores, mode, fn) => { const d = await db(); return new Promise((ok, no) => { const t = d.transaction(stores, mode); const out = fn(t); t.oncomplete = () => ok(out && 'result' in out ? out.result : out); t.onerror = () => no(t.error); t.onabort = () => no(t.error); }); };
+  const all = async () => { try { const list = await tx(['pods'], 'readonly', (t) => t.objectStore('pods').getAll()); return (list || []).sort((a, b) => b.at - a.at); } catch (e) { return []; } };
+  const remove = async (id) => { try { const p = (await all()).find((x) => x.id === id); await tx(['pods', 'clips'], 'readwrite', (t) => { t.objectStore('pods').delete(id); for (let i = 0; i < (p ? p.lines.length : 200); i++) t.objectStore('clips').delete(id + ':' + i); }); } catch (e) { /* nothing to remove */ } };
+  return {
+    all, remove,
+    async add(rec) {
+      const id = 'pod' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      try { await tx(['pods'], 'readwrite', (t) => t.objectStore('pods').put({ ...rec, id, at: Date.now(), clips: 0 })); for (const old of (await all()).slice(20)) await remove(old.id); return id; } catch (e) { return null; }
+    },
+    async clip(id, i) { try { const b = await tx(['clips'], 'readonly', (t) => t.objectStore('clips').get(id + ':' + i)); return b instanceof Blob ? b : null; } catch (e) { return null; } },
+    async putClip(id, i, blob) {
+      try {
+        await tx(['clips'], 'readwrite', (t) => t.objectStore('clips').put(blob, id + ':' + i));
+        const n = (await tx(['clips'], 'readonly', (t) => t.objectStore('clips').getAllKeys())).filter((k) => String(k).startsWith(id + ':')).length;
+        await tx(['pods'], 'readwrite', (t) => { const st = t.objectStore('pods'), g = st.get(id); g.onsuccess = () => { if (g.result) st.put({ ...g.result, clips: n }); }; });
+      } catch (e) { /* the device is full: it still plays, it just isn't kept */ }
+    },
+  };
+})();
 const POD_KIND_NAME = { pdf: 'PDF', docx: 'Word', pptx: 'PowerPoint', txt: 'text', md: 'Markdown' };
 const POD_TEXT_MAX = 24000; // (about 4,000 words: the script is 3 minutes, so more would not be used anyway)
 const podWords = (t) => (String(t).match(/\S+/g) || []).length;
@@ -3647,6 +3671,7 @@ function openPodcastSources() {
     </div>
     <div class="pod-body"></div>
     <div class="pod-use" hidden></div>
+    <section class="pod-past" hidden aria-labelledby="pod-past-h"><h4 id="pod-past-h">Your podcasts</h4><ul class="pod-past-list" role="list"></ul></section>
     <p class="pod-status" aria-live="polite"></p>
     <div class="plus-actions"><button type="button" class="plus-go pod-next" hidden>Use these notes</button><button type="button" class="plus-ok pod-x">Not now</button></div></div>`;
   const body = w.querySelector('.pod-body'), use = w.querySelector('.pod-use'), status = w.querySelector('.pod-status'), next = w.querySelector('.pod-next');
@@ -3725,11 +3750,30 @@ function openPodcastSources() {
   }
   w.querySelector('[data-src="upload"]').addEventListener('click', upload);
   w.querySelector('[data-src="pick"]').addEventListener('click', pick);
+  // (v400) the podcasts made before, kept on this device: tap one to play it again, or remove it
+  const past = w.querySelector('.pod-past'), pastUl = w.querySelector('.pod-past-list');
+  const paintPast = async () => {
+    const list = await podStore.all();
+    past.hidden = !list.length; pastUl.replaceChildren();
+    list.forEach((p) => {
+      const li = document.createElement('li'); li.className = 'pod-past-item';
+      li.innerHTML = '<button type="button" class="pod-past-open"><b></b><small></small></button><button type="button" class="pod-past-del">Remove</button>';
+      const when = new Date(p.at).toLocaleDateString('en-PH', { month: 'short', day: 'numeric', year: 'numeric' });
+      li.querySelector('b').textContent = p.title || 'Podcast';
+      li.querySelector('small').textContent = `${p.minutes ? p.minutes + ' min · ' : ''}${when} · ${p.clips >= p.lines.length ? 'Audio saved' : p.clips ? 'Part of the audio saved' : 'Script saved'}`;
+      li.querySelector('.pod-past-open').setAttribute('aria-label', `Play ${p.title || 'podcast'} again`);
+      li.querySelector('.pod-past-del').setAttribute('aria-label', `Remove ${p.title || 'podcast'}`);
+      li.querySelector('.pod-past-open').addEventListener('click', () => { close(); openPodcast('', p.title, p); });
+      li.querySelector('.pod-past-del').addEventListener('click', async () => { await podStore.remove(p.id); paintPast(); });
+      pastUl.appendChild(li);
+    });
+  };
+  paintPast();
   next.addEventListener('click', () => { if (chosen) openPodcast(chosen.text.slice(0, POD_TEXT_MAX), chosen.title); });
   document.body.appendChild(w);
   w.querySelector('.pod-src-btn').focus({ preventScroll: true });
 }
-function openPodcast(text, title) {
+function openPodcast(text, title, saved = null) {
   if (podKept) podKept.end(); // (a new podcast: the old one stops)
   document.querySelector('.pod-sheet')?.remove();
   const CV = window.CassieVoice;
@@ -3803,16 +3847,26 @@ function openPodcast(text, title) {
       let lines;
       try { lines = await write(); } catch (e1) { if (navigator.onLine === false || /fetch|network|load failed/i.test(String(e1 && e1.message))) throw e1; lines = await write(); }
       track('feature', 'podcast');
+      const podId = await podStore.add({ title, lines, minutes: podMinutes() });
       w.querySelector('.pod-facts').remove(); go.remove(); w.querySelector('.plus-why').remove(); status.textContent = '';
       w.querySelector('.pod-x').textContent = 'Close';
-      player = podPlayer(w.querySelector('.pod-card'), lines, title, voiceOk);
+      player = podPlayer(w.querySelector('.pod-card'), lines, title, voiceOk, podId);
     } catch (e) { goDone(); status.textContent = CassieErrors.explain(e, String(e && e.message) === 'no script' ? 'Cassie couldn’t turn these notes into a podcast this time. Tap Make my podcast to try again.' : 'Cassie couldn’t write the podcast just now. Tap Make my podcast to try again.'); }
   });
   document.body.appendChild(w);
+  if (saved) {
+    // (v400) a podcast made before: straight to its player. Saved audio plays without Cassie's voice; any line not saved
+    // yet is made as usual (if the voice is on)
+    w.querySelector('.pod-facts').remove(); go.remove(); w.querySelector('.plus-why').remove(); w.querySelector('.pod-len-group').remove();
+    w.querySelector('.pod-x').textContent = 'Close';
+    player = podPlayer(w.querySelector('.pod-card'), saved.lines, title, saved.clips >= saved.lines.length || voiceOkFor(saved.minutes || podMinutes()), saved.id);
+    w.querySelector('.pod-play').focus({ preventScroll: true });
+    return;
+  }
   go.focus({ preventScroll: true });
 }
 // the player: the transcript (tap a line to play from it), Back, Play or Pause, Skip, speed, Download
-function podPlayer(card, lines, title, voiceOk) {
+function podPlayer(card, lines, title, voiceOk, podId = null) {
   const box = document.createElement('div');
   box.className = 'pod-player';
   box.innerHTML = `<ol class="pod-lines"></ol>
@@ -3823,17 +3877,26 @@ function podPlayer(card, lines, title, voiceOk) {
   const when = document.createElement('div'); when.className = 'pod-when'; when.setAttribute('role', 'group'); when.setAttribute('aria-label', 'When I close the podcast');
   when.innerHTML = '<span>When I close it:</span><div class="appx-seg"><button type="button" data-close="float">Keep playing</button><button type="button" data-close="stop">Stop</button></div>';
   const paintWhen = () => when.querySelectorAll('[data-close]').forEach((b) => { const on = (state.podClose === 'stop' ? 'stop' : 'float') === b.dataset.close; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
-  when.addEventListener('click', (e) => { const b = e.target.closest('[data-close]'); if (!b) return; state.podClose = b.dataset.close; save(); paintWhen(); });
+  when.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-close]'); if (!b) return;
+    state.podClose = b.dataset.close; save(); paintWhen();
+    // (v400) Stop also stops it now (back to the first line), not only when the sheet is closed
+    if (b.dataset.close === 'stop' && playing) { audio.pause(); try { audio.currentTime = 0; } catch (err) { /* not loaded */ } setPlay(false); at = 0; mark(); if (nowPlaying.cur === np) nowPlaying.tell(); }
+  });
   paintWhen(); note.before(when);
   lines.forEach((l, i) => { const li = document.createElement('li'); li.dataset.i = i; li.className = 'pod-line pod-' + l.who.toLowerCase(); li.innerHTML = '<b></b><span></span>'; li.querySelector('b').textContent = l.who; li.querySelector('span').textContent = l.say; li.tabIndex = 0; ol.appendChild(li); });
   card.insertBefore(box, card.querySelector('.plus-actions'));
   const audio = new Audio(), clips = new Map(), urls = [];
   let at = 0, playing = false, rate = 1, stopped = false;
+  const make = (i) => fetch(SERVER + '/speak', { method: 'POST', headers: chatHeaders(), body: JSON.stringify({ text: lines[i].say, voice: lines[i].who === 'Chris' ? 'man' : 'woman', uid: installId() }) })
+    .then((r) => { if (!r.ok) throw Object.assign(new Error('voice ' + r.status), { why: r.headers.get('x-speak') || '' }); return r.blob(); })
+    .then((b) => { if (podId) podStore.putClip(podId, i, b); return b; }); // (kept on this device, to play again later)
   const clip = (i) => {
-    if (!clips.has(i)) clips.set(i, fetch(SERVER + '/speak', { method: 'POST', headers: chatHeaders(), body: JSON.stringify({ text: lines[i].say, voice: lines[i].who === 'Chris' ? 'man' : 'woman', uid: installId() }) })
-      .then((r) => { if (!r.ok) throw Object.assign(new Error('voice ' + r.status), { why: r.headers.get('x-speak') || '' }); return r.blob(); }));
+    if (!clips.has(i)) clips.set(i, (podId ? podStore.clip(podId, i) : Promise.resolve(null)).then((b) => b || make(i)));
     const p = clips.get(i); p.catch(() => {}); return p;
   };
+  // (v400) the rest of the audio is fetched quietly, one line at a time, so the whole podcast is kept without a download
+  if (podId && voiceOk) (async () => { for (let i = 0; i < lines.length && !stopped; i++) { try { await clip(i); } catch (e) { break; } } })();
   const mark = () => ol.querySelectorAll('.pod-line').forEach((li) => { const on = +li.dataset.i === at; li.classList.toggle('on', on); if (on) li.setAttribute('aria-current', 'true'); else li.removeAttribute('aria-current'); });
   const setPlay = (on) => { playing = on; playBtn.innerHTML = on ? '<svg class="ic-line" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14M16 5v14"/></svg>' : '<svg class="ic-line" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5l12 7-12 7z"/></svg>'; playBtn.setAttribute('aria-label', on ? 'Pause' : 'Play'); };
   const rest = (e) => { setPlay(false); note.textContent = e && e.why === 'guest' ? CassieErrors.say('voice_signin') : e && e.why === 'mine' ? CassieErrors.say('voice_mine', { date: 'the 1st' }) : e && e.why === 'day' ? CassieErrors.say('voice_today') : e && e.why === 'month' ? CassieErrors.say('voice_resting', { date: 'next month' }) : CassieErrors.say('voice_typing'); };

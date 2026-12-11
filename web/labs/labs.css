@@ -1208,6 +1208,21 @@ html.lite .lf-ai * { animation: none !important; }
 /* (v356) every simulation says which levels it is for, as small tags under its name */
 .lp-lvls { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
 .lp-lvls em { font-style: normal; font-size: .7rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--lx-line, rgba(255,255,255,.18)); color: var(--lx-soft, rgba(255,255,255,.75)); }
+/* (v400) Games laid out like Simulations: the subject chips and the level switch across the top, an all caps heading
+   per subject, and each game a row (picture, name, subject and how it is going, levels, ›), two to a line on a computer */
+.labs.games-mode .labs-grid { grid-template-columns: minmax(0, 1fr); column-gap: var(--sp-3, 12px); row-gap: 0; }
+@media (min-width: 900px) { .labs.games-mode .labs-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.labs.games-mode .labs-gchips, .labs.games-mode .labs-gmine { grid-column: 1 / -1; }
+.labs.games-mode .labs-gsub.ls-h { margin: var(--sp-3, 12px) 2px var(--sp-2, 8px); font-size: .72rem; }
+.labs .labs-card.labs-row { gap: var(--sp-4, 16px); margin-bottom: var(--sp-3, 12px); padding: var(--sp-3, 12px) var(--sp-4, 16px) var(--sp-3, 12px) var(--sp-3, 12px); border-radius: 22px; border: 1px solid var(--lg-line); background: var(--lg-fill-thick); box-shadow: var(--lg-edge); color: var(--text); }
+.labs-row .lp-thumb.labs-icon { width: 72px; height: 56px; border-radius: 14px; }
+.labs-row .lp-thumb.labs-icon svg { width: 30px; height: 30px; }
+.labs-row .lp-row-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.labs-row .lp-row-text b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 1rem; }
+.labs-row .lp-row-text small { color: var(--muted); font-size: .84rem; }
+.labs-row .lp-row-text small .labs-prog { all: unset; }
+.labs-row .labs-lvl.lp-lvls { display: flex; padding: 0; border: 0; border-radius: 0; }
+.labs-row > i { font-style: normal; font-size: 1.5rem; color: var(--muted); }
 
 /* ---------- (v356) Word problem, Statistics and Stoichiometry labs ---------- */
 .wp, .stl, .st { position: absolute; inset: 0; overflow: auto; padding: var(--sp-4, 16px); display: flex; flex-direction: column; gap: var(--sp-4, 16px); }
