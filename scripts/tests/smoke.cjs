@@ -211,6 +211,13 @@ async function ask(page, text) {
   }, before, { timeout: 20000 });
   return page.locator('#chat-log .bubble-assistant').last();
 }
+// (v408) a reviewer comes as a file with one line in the chat: its whole text, as it is in the file, shown for checking
+async function asFile(page, a) {
+  const line = await a.innerText();
+  expect(/is ready\. Download the (PDF|Word file|.+) below\./.test(line) && line.length < 400, 'the chat says the reviewer is ready, and does not show it: ' + line.slice(0, 200));
+  await page.evaluate(() => { const m = state.messages[state.messages.length - 1]; const d = document.createElement('div'); d.id = 'rv-full'; d.className = 'bubble-assistant'; renderFormatted(d, m.content); const card = [...document.querySelectorAll('#chat-log .file-card')].pop(); if (card) { const p = document.createElement('p'); p.textContent = card.textContent; d.appendChild(p); } document.body.appendChild(d); });
+  return page.locator('#rv-full');
+}
 async function serverMode(m) {
   return (await fetch(`${SERVER}/__mode`, { method: 'POST', body: JSON.stringify(m) })).json();
 }
@@ -7760,7 +7767,7 @@ test('a reviewer of two files reads each file once and writes one reviewer: a re
   try {
     const long = (w) => `${w} `.repeat(4000);
     await page.setInputFiles('#file-input', [{ name: 'a-history.txt', mimeType: 'text/plain', buffer: Buffer.from(long('Independence was proclaimed in Kawit on June 12, 1898.')) }, { name: 'b-history.txt', mimeType: 'text/plain', buffer: Buffer.from(long('The Treaty of Paris was signed on December 10, 1898.')) }]);
-    const a = await ask(page, 'Make me a reviewer of these');
+    const a = await asFile(page, await ask(page, 'Make me a reviewer of these'));
     const t = await a.innerText();
     // each file read once, one reviewer from both
     expect(seen.notes.length >= 2 && !seen.notes.some((n) => /=== File/.test(n)), 'each file’s parts are noted once, and the notes are never noted again: ' + seen.notes.length);
@@ -7816,7 +7823,7 @@ test('a reviewer teaches, shaped for the subject: a programming module gets the 
     const buf = new Uint8Array(await blob.arrayBuffer()); let s = ''; for (const x of buf) s += String.fromCharCode(x); return btoa(s);
   });
   await page.setInputFiles('#file-input', { name: 'Module 7 Introduction to OOP.pdf', mimeType: 'application/pdf', buffer: Buffer.from(pdf, 'base64') });
-  const a = await ask(page, 'Make me a reviewer of this');
+  const a = await asFile(page, await ask(page, 'Make me a reviewer of this'));
   const t = await a.innerText();
   expect(seen.sections.length >= 2 && seen.end.length === 1, 'read in parts, then the big picture and questions: ' + JSON.stringify({ s: seen.sections.length, e: seen.end.length }));
   // what the student sees
@@ -11876,11 +11883,11 @@ test('Cassie’s live drawing in 3D: asked for 3D, or to be shown how parts go t
     // 2. asked in 3D: a model, built part by part over the page
     expect(await inWorld('["draw the full jet engine in 3D", "turn it around", "show me how to attach the camera", "draw how a jet works", "how do I attach a file to an email?"].map((q) => +CassieLive.wants3d(q)).join("")') === '11100', 'what asks for a 3D model');
     await replies([fixture('jet3d')]);
-    await ask('Draw the full jet engine of an airliner for me in 3D and explain how it works');
+    await ask('Draw the full turbofan of an airliner for me in 3D and explain how it works'); // (v408: not "jet engine": her drawing book has that one, and the book comes first)
     await page.waitForSelector(LIVE, { state: 'attached', timeout: 20000 });
     await until({ dim: '3d', beat: '0' }, 30000);
     let P = await prompts();
-    expect(P.length === 1 && P[0].includes('The student asks: "Draw the full jet engine of an airliner for me in 3D and explain how it works"') && /"mode":"3d"/.test(P[0]) && /nothing floats in the air/.test(P[0]) && /answer from what you know/.test(P[0]) && !/"beats"/.test(P[0]), 'she is asked for a 3D model, with the app’s guide and the rule for questions: ' + P[0].slice(0, 200));
+    expect(P.length === 1 && P[0].includes('The student asks: "Draw the full turbofan of an airliner for me in 3D and explain how it works"') && /"mode":"3d"/.test(P[0]) && /nothing floats in the air/.test(P[0]) && /answer from what you know/.test(P[0]) && !/"beats"/.test(P[0]), 'she is asked for a 3D model, with the app’s guide and the rule for questions: ' + P[0].slice(0, 200));
     expect(await inWorld('CassieLive.has3d') === true, 'the model builder is asked for now');
     let c = await card(), m = await model();
     expect(c.sub === '3D model · Simplified sketch' && c.title === 'How a jet engine works' && c.parts.length === 0 && c['parts'] !== undefined, 'the card names the model and says it is a simplified sketch: ' + JSON.stringify([c.title, c.sub]));

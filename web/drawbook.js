@@ -1130,7 +1130,9 @@ export function kitFits(text, spec) {
   const said = new Set(t.split(/\s+/).map(stem).filter((w) => w.length >= 3));
   const doing = /^(how|what|why|the|and|with|from|into|its|their|works?|working|erupts?|pumps?|hunts?|grows?|makes?|flows?|moves?|happens?|forms?|parts?|inside|model|models|real|human|body|show|shows|looks?)$/i;
   const words = [String(spec.book || '').replace(/^(kit|organ|team):/, ''), ...String(spec.title || '').split(/\s+/)].map((w) => w.replace(/[^A-Za-z]/g, '')).filter((w) => w.length >= 3 && !doing.test(w));
-  return words.some((w) => said.has(stem(w)));
+  // (v408) "the jet engine", "a car battery": a part of the thing, not the thing, so not the kit's whole one
+  const partOf = (w) => new RegExp(`\\b${stem(w)}\\w*\\s+(engines?|motors?|wings?|wheels?|tyres?|tires?|propellers?|cockpits?|batter(y|ies)|lens(es)?|turbines?|brakes?|gears?)\\b`, 'i').test(t);
+  return words.some((w) => said.has(stem(w)) && !partOf(w));
 }
 export const bookKeys = () => BOOK.map((e) => e.key);
 // (v346) every Labs body structure the book's body systems are built from: Save for offline keeps their 3D files
