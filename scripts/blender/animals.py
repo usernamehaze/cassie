@@ -482,7 +482,7 @@ def cow():
         eye(f"cow eye {s}", (2.3, 2.74, 0.31 * s), 0.07, (0.35, 0.1, s), '#1a120c', (0.7, 0.55))
         ball2(f"nostril {s}", T(2.89, 2.1, 0.1 * s), 0.038, solid("nostril", '#1a1414', 0.5))
 
-def horse():
+def horse(kind='horse'):
     """A bay (red brown, black mane, tail and lower legs): body about as long as the horse is tall, a long neck rising steeply, the head carried high."""
     spine = [((-1.55, 2.95, 0), (0.3, 0.3)), ((-1.3, 2.55, 0), (0.5, 0.65)), ((-0.6, 2.45, 0), (0.52, 0.72)), ((0.2, 2.45, 0), (0.5, 0.74)), ((0.75, 2.55, 0), (0.44, 0.68)), ((1.1, 2.85, 0), (0.36, 0.55)), ((1.45, 3.25, 0), (0.26, 0.4)), ((1.75, 3.62, 0), (0.2, 0.29)), ((1.95, 3.9, 0), (0.19, 0.2)), ((2.15, 3.78, 0), (0.2, 0.25)), ((2.4, 3.45, 0), (0.16, 0.19)), ((2.58, 3.2, 0), (0.15, 0.16)), ((2.63, 3.12, 0), (0.13, 0.12))]
     jaw = [((2.15, 3.78, 0), 0.22), ((2.05, 3.55, 0), (0.19, 0.17)), ((2.3, 3.3, 0), (0.12, 0.11))]
@@ -498,7 +498,19 @@ def horse():
         if x > 2.4: c = mixc(c, (40, 30, 28), sm(2.4, 2.62, x))  # a dark muzzle
         if math.hypot(x - 2.22, y - 3.88) < 0.06 and N[0] > 0.2: c = (236, 230, 220)  # a small star
         return tuple(v * (0.93 + 0.12 * (fbm((x * 2.5, y * 2.5, z * 2.5), 3) + 0.5)) for v in c)
-    skinmesh("horse body", ch, SKIN("horse", roughness=0.4, sheen=0.4, coat=0.35), pf)
+    def zf(P, N):  # a plains zebra: black stripes on white, upright on the body and neck, bending back over the rump, across the legs
+        x, y, z = P
+        white, black = (238, 234, 226), (22, 20, 20)
+        if x > 2.45: return mixc((60, 52, 50), black, sm(2.45, 2.6, x))  # the dark muzzle
+        w = fbm((x * 1.2, y * 1.2, z * 1.2), 2) * 0.6
+        if y < 1.9 and abs(x - 0.9) < 0.3 or y < 1.9 and abs(x + 1.45) < 0.35: v = math.sin(y * 26 + w * 3)  # across the legs
+        elif x < -0.8: v = math.sin((x * 0.55 - y * 0.85) * 16 + w * 4)  # the rump, sloping back
+        elif x > 1.0: v = math.sin((x * 0.8 + y * 0.5) * 18 + w * 3)  # the neck and head
+        else: v = math.sin(x * 15 + w * 4)  # the body, upright
+        c = mixc(white, black, sm(-0.05, 0.25, v))
+        return tuple(q * (0.95 + 0.08 * (fbm((x * 4, y * 4, z * 4), 2) + 0.5)) for q in c)
+    zebra = kind == 'zebra'
+    skinmesh(f"{kind} body", ch, SKIN(kind, roughness=0.5 if zebra else 0.4, sheen=0.4, coat=0.15 if zebra else 0.35), zf if zebra else pf)
     hoof = solid("hoof", '#2c2826', 0.45, coat=0.3)
     hm = FIN("horse hair", roughness=0.6, sheen=0.6)
     for s in (1, -1):
@@ -507,6 +519,16 @@ def horse():
         eye(f"horse eye {s}", (2.2, 3.84, 0.19 * s), 0.06, (0.3, 0.05, s), '#1a100a', (0.7, 0.5))
         ball2(f"nostril {s}", T(2.72, 3.15, 0.07 * s), 0.035, solid("nostril", '#1e1612', 0.5))
     mane = []
+    if zebra:  # a short stiff mane that stands up, striped like the neck
+        for k in range(200):
+            t = k / 199; zz = 0.025 * ((k % 3) - 1); p = (1.88 - t * 0.94, 4.02 - t * 0.8, zz); mane.append((p, (-0.25, 1.0, zz * 4)))
+        strands("mane", mane, hm, (30, 26, 24), lambda k: 0.16 + 0.02 * math.sin(k * 2.3), r=0.03)
+        tl = []
+        for k in range(40):
+            a = k * 2.39996; rr = 0.05 * math.sqrt((k + 0.5) / 40); tl.append(((-1.62 + rr * math.cos(a), 2.2, rr * math.sin(a)), (-0.1 + 0.6 * rr * math.cos(a), -1.0, rr * math.sin(a))))
+        cone("tail", (-1.55, 2.95, 0), (-1.62, 2.15, 0), 0.05, solid("zebra tail", '#e8e4dc', 0.6), seg=10, bulge=0.3)
+        strands("tail tuft", tl, hm, (22, 20, 20), lambda k: 0.55, r=0.04, seed=3)
+        return
     for k in range(260):  # the mane lies flat down one side of the neck, as a real one does
         t = k / 259; zz = 0.03 * ((k % 3) - 1); p = (1.86 - t * 0.92, 4.06 - t * 0.78, zz); mane.append((p, (-0.3 + 0.1 * ((k % 5) - 2), -0.6, 0.75)))
     strands("mane", mane, hm, (22, 16, 14), lambda k: 0.34 + 0.08 * math.sin(k * 2.3), r=0.04)
@@ -628,14 +650,41 @@ def dog():
             ball2(f"toe {s} {k}", T(1.03, 0.03, 0.3 * s + (k - 1.5) * 0.045), 0.02, solid("claw", '#2a2420', 0.4))
     ball2("dog nose", T(2.55, 2.74, 0), 0.085, solid("dog nose", '#1c1816', 0.3, coat=0.8))
 
-def cat():
+def cat(kind='cat'):
+    big = kind in ('tiger', 'lion')
     spine = [((-1.45, 1.62, 0), (0.22, 0.22)), ((-1.25, 1.6, 0), (0.34, 0.38)), ((-0.5, 1.55, 0), (0.33, 0.37)), ((0.3, 1.56, 0), (0.35, 0.42)), ((0.75, 1.66, 0), (0.31, 0.38)), ((1.08, 1.94, 0), (0.22, 0.24)), ((1.3, 2.1, 0), (0.25, 0.24)), ((1.52, 2.1, 0), (0.23, 0.21)), ((1.7, 2.0, 0), (0.14, 0.12)), ((1.78, 1.98, 0), (0.09, 0.08))]
     cheeks = [((1.52, 2.1, 0), 0.2), ((1.56, 1.98, 0), (0.24, 0.13))]
     tail = [((-1.45, 1.62, 0), 0.07), ((-1.8, 1.7, 0), 0.07), ((-2.2, 1.9, 0), 0.065), ((-2.45, 2.3, 0), 0.06), ((-2.45, 2.7, 0), 0.055), ((-2.3, 2.95, 0), 0.045), ((-2.18, 3.0, 0), 0.035)]
+    if big:  # a big cat carries its long tail low, curving up at the end
+        tail = [((-1.45, 1.62, 0), 0.08), ((-1.8, 1.5, 0), 0.075), ((-2.15, 1.1, 0.02), 0.065), ((-2.35, 0.7, 0.04), 0.055), ((-2.6, 0.55, 0.05), 0.05), ((-2.85, 0.68, 0.05), 0.045)]
     ch = [spine, cheeks, tail]
+    k1 = 1.3 if big else 1.0  # heavier legs and big paws
+    th = lambda r: tuple(v * k1 for v in r) if isinstance(r, tuple) else r * k1
     for s in (1, -1):
-        ch.append(mirror([((0.3, 1.56, 0), 0.25), ((0.45, 1.2, 0.24), (0.15, 0.17)), ((0.48, 0.6, 0.24), 0.08), ((0.5, 0.12, 0.24), 0.065), ((0.6, 0.05, 0.24), (0.075, 0.05))], s))
-        ch.append(mirror([((-1.25, 1.6, 0), 0.25), ((-1.15, 1.2, 0.26), (0.18, 0.23)), ((-0.86, 0.8, 0.26), 0.1), ((-1.25, 0.45, 0.26), 0.065), ((-1.2, 0.1, 0.26), 0.06), ((-1.08, 0.05, 0.26), (0.075, 0.05))], s))
+        ch.append(mirror([(p, th(r)) for p, r in [((0.3, 1.56, 0), 0.25), ((0.45, 1.2, 0.24), (0.15, 0.17)), ((0.48, 0.6, 0.24), 0.08), ((0.5, 0.12, 0.24), 0.065), ((0.6, 0.05, 0.24), (0.075, 0.05))]], s))
+        ch.append(mirror([(p, th(r)) for p, r in [((-1.25, 1.6, 0), 0.25), ((-1.15, 1.2, 0.26), (0.18, 0.23)), ((-0.86, 0.8, 0.26), 0.1), ((-1.25, 0.45, 0.26), 0.065), ((-1.2, 0.1, 0.26), 0.06), ((-1.08, 0.05, 0.26), (0.075, 0.05))]], s))
+    def tf(P, N):  # a Bengal tiger: orange, white belly, cheeks and eye spots, narrow black stripes, a black ringed tail tip
+        x, y, z = P
+        sg = 1 if z > 0 else -1
+        pale = 1 - sm(-0.6, -0.1, N[1]) if y > 0.95 else 1 - sm(-0.6, 0.0, N[2] * sg)  # the belly, and the inside of the legs
+        c = mixc((214, 110, 34), (242, 236, 224), pale)
+        if x > 1.72: return (196, 140, 130) if N[0] > 0.6 and y < 2.02 else (240, 234, 222)
+        if x > 1.4 and (y < 2.0 or abs(z) > 0.17): c = mixc(c, (242, 236, 224), 0.8)  # white cheeks
+        w = fbm((x * 1.6, y * 1.6, z * 1.6), 2)
+        if x < -1.5: v = math.sin(math.hypot(x + 1.45, y - 1.6) * 22 + w * 2)  # rings down the tail
+        elif x > 1.2: v = math.sin(y * 30 + abs(z) * 14 + w * 3)
+        else: v = math.sin(x * 11 + w * 5 + abs(z) * 3)
+        c = mixc(c, (20, 16, 14), sm(0.55, 0.8, v) * (1 - pale))
+        if x < -2.7: c = (20, 16, 14)
+        return tuple(q * (0.93 + 0.12 * (fbm((x * 5, y * 5, z * 5), 2) + 0.5)) for q in c)
+    def lf(P, N):  # a lion: tawny, paler below, a black tip to the tail
+        x, y, z = P
+        sg = 1 if z > 0 else -1
+        pale = 1 - sm(-0.6, -0.1, N[1]) if y > 0.95 else 1 - sm(-0.6, 0.0, N[2] * sg)
+        c = mixc((190, 140, 80), (230, 206, 164), pale * 0.8)
+        if x > 1.72: return (120, 80, 70) if N[0] > 0.6 and y < 2.02 else (232, 214, 182)
+        if x < -2.7: c = (40, 28, 20)
+        return tuple(q * (0.93 + 0.12 * (fbm((x * 4, y * 4, z * 4), 2) + 0.5)) for q in c)
     def pf(P, N):
         x, y, z = P
         c = mixc((236, 228, 214), (150, 132, 110), sm(-0.4, 0.3, N[1] + (y - 1.5) * 0.7))
@@ -643,12 +692,25 @@ def cat():
         stripe = math.sin(x * 9 + 2.5 * fbm((x * 1.5, y * 1.5, z * 1.5), 2) * 3 + abs(z) * 2) if x < 1.2 else math.sin(y * 22 + abs(z) * 10)
         c = mixc(c, (60, 48, 38), 0.8 * sm(0.3, 0.75, stripe) * sm(-0.2, 0.3, N[1] + (y - 1.3) * 0.5))
         return tuple(v * (0.93 + 0.12 * (fbm((x * 5, y * 5, z * 5), 2) + 0.5)) for v in c)
-    skinmesh("cat body", ch, SKIN("cat", roughness=0.8, sheen=0.7), pf)
-    em = FIN("cat ears", roughness=0.7, sheen=0.5)
+    skinmesh(f"{kind} body", ch, SKIN(kind, roughness=0.8, sheen=0.7), {'tiger': tf, 'lion': lf}.get(kind, pf))
+    em = FIN(f"{kind} ears", roughness=0.7, sheen=0.5)
     for s in (1, -1):
-        ear(f"ear {s}", (1.32, 2.26, 0.15 * s), (1.36, 2.6, 0.22 * s), 0.22, norm((1, 0, -0.4 * s)), em, (226, 170, 160), (120, 104, 88), cup=0.3, shape='point')
-        eye(f"cat eye {s}", (1.63, 2.16, 0.115 * s), 0.055, (0.85, 0.08, 0.45 * s), '#b8c040', (0.22, 0.85))
+        if big:  # round ears (a tiger's black behind, with a white spot)
+            ear(f"ear {s}", (1.3, 2.26, 0.17 * s), (1.3, 2.46, 0.25 * s), 0.2, norm((1, 0, -0.3 * s)), em, (236, 226, 212), (30, 24, 20) if kind == 'tiger' else (150, 104, 60), cup=0.35)
+            eye(f"{kind} eye {s}", (1.63, 2.16, 0.115 * s), 0.05, (0.85, 0.08, 0.45 * s), '#c89030', (0.45, 0.45))
+        else:
+            ear(f"ear {s}", (1.32, 2.26, 0.15 * s), (1.36, 2.6, 0.22 * s), 0.22, norm((1, 0, -0.4 * s)), em, (226, 170, 160), (120, 104, 88), cup=0.3, shape='point')
+            eye(f"cat eye {s}", (1.63, 2.16, 0.115 * s), 0.055, (0.85, 0.08, 0.45 * s), '#b8c040', (0.22, 0.85))
         whiskers((1.76, 1.97, 0.07 * s), s, n=4, L=0.45)
+    if kind == 'lion':  # a male's mane: thick around the head, down the neck and chest
+        hm = FIN("lion mane", roughness=0.85, sheen=0.6); roots = []
+        random.seed(7)
+        for k in range(900):  # it grows from around the face and down the neck, and falls back and down
+            a = random.random() * math.pi * 2; t = random.random() ** 0.7
+            cx, cy = 1.36 - t * 0.6, 2.12 - t * 0.38; r = 0.2 + 0.08 * t
+            p = (cx, cy + r * math.cos(a) * 0.95, r * math.sin(a))
+            roots.append((p, (-0.9, math.cos(a) * 0.45 - 0.35, math.sin(a) * 0.55)))
+        strands("mane", roots, hm, (104, 64, 32), lambda k: 0.4 + 0.2 * ((k * 37) % 11) / 11, r=0.045, seed=7)
 
 def sheep():
     spine = [((-1.6, 2.1, 0), (0.3, 0.3)), ((-1.35, 2.05, 0), (0.56, 0.62)), ((-0.4, 2.0, 0), (0.6, 0.66)), ((0.5, 2.02, 0), (0.58, 0.64)), ((0.95, 2.15, 0), (0.48, 0.55)), ((1.3, 2.5, 0), (0.3, 0.34)), ((1.55, 2.75, 0), (0.2, 0.24)), ((1.8, 2.6, 0), (0.15, 0.18)), ((1.96, 2.44, 0), (0.11, 0.12)), ((2.02, 2.4, 0), (0.09, 0.09))]
@@ -752,7 +814,8 @@ def chicken():
     cone("beak bottom", (1.39, 1.93, 0), (1.54, 1.9, 0), 0.05, bk, seg=20)
 
 KINDS = {'frog': frog, 'fish': fish, 'bird': bird, 'worm': worm, 'rat': rat, 'cow': cow, 'horse': horse, 'shark': shark, 'snake': snake,
-         'pig': pig, 'dog': dog, 'cat': cat, 'sheep': sheep, 'goat': goat, 'rabbit': rabbit, 'chicken': chicken}
+         'pig': pig, 'dog': dog, 'cat': cat, 'sheep': sheep, 'goat': goat, 'rabbit': rabbit, 'chicken': chicken,
+         'zebra': lambda: horse('zebra'), 'tiger': lambda: cat('tiger'), 'lion': lambda: cat('lion')}
 if __name__ == '__main__':
     todo = [a for a in sys.argv[1:] if a in KINDS] or list(KINDS)
     for k in todo:

@@ -4569,7 +4569,7 @@ function kit3Box(s, pos) {
 // (v408) the kit animals that have a lifelike model made in Blender (scripts/blender/animals.py, the same ones Labs shows):
 // a smooth body grown from a skeleton, its coat painted on, real eyes, hooves, ears and fins. Loaded before the drawing is
 // built; with no loader (the extension) or no model, the animal is built from its shapes as before
-const KIT_GLB = { horse: 'horse', cow: 'cow', pig: 'pig', sheep: 'sheep', goat: 'goat', chicken: 'chicken', dog: 'dog', cat: 'cat', rabbit: 'rabbit', frog: 'frog', shark: 'shark', snake: 'snake', fish: 'fish', mouse: 'rat' };
+const KIT_GLB = { horse: 'horse', cow: 'cow', pig: 'pig', sheep: 'sheep', goat: 'goat', chicken: 'chicken', dog: 'dog', cat: 'cat', rabbit: 'rabbit', frog: 'frog', shark: 'shark', snake: 'snake', fish: 'fish', mouse: 'rat', zebra: 'zebra', tiger: 'tiger', lion: 'lion' };
 const kitGlbs = new Map();
 async function kitAnimalsLoad(T, spec) {
   if (!T.GLTFLoader) return;
@@ -4604,7 +4604,7 @@ function kitDetailTex(T, type) {
 }
 function kitGlbAnimal(T, g, L, mat, kind) {
   const out = g.scene.clone(true), G = new T.Group();
-  const type = { rat: 'fur', cow: 'fur', horse: 'fur', dog: 'fur', cat: 'fur', rabbit: 'fur', goat: 'fur', pig: 'fine', sheep: 'warts', fish: 'scales', snake: 'scales', shark: 'fine', chicken: 'feather', frog: 'warts' }[kind] || 'fine', bump = kitDetailTex(T, type);
+  const type = { rat: 'fur', cow: 'fur', horse: 'fur', zebra: 'fur', tiger: 'fur', lion: 'fur', dog: 'fur', cat: 'fur', rabbit: 'fur', goat: 'fur', pig: 'fine', sheep: 'warts', fish: 'scales', snake: 'scales', shark: 'fine', chicken: 'feather', frog: 'warts' }[kind] || 'fine', bump = kitDetailTex(T, type);
   out.traverse((o) => {
     if (!o.isMesh) return;
     const m0 = o.material, nm = (m0.name || '').toLowerCase();
