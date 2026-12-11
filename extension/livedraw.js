@@ -719,6 +719,7 @@ export async function render(host, rawSpec, opts = {}) {
   const setSay = async (text, type, label, quick) => { // (quick, v409: a drawing with many parts, such as 18 named muscles, goes faster)
     if (!type) { say.textContent = text; return; }
     if (label !== undefined) addStep(label, text);
+    if (quick === 2) { say.textContent = text; return; } // (v412: a slow device, many parts: each named at once)
     say.textContent = '';
     // (v310) typed by the clock, not by the frame: about a second a sentence even on a slow or busy phone
     const t0 = performance.now(), total = Math.min(quick ? 500 : 1100, text.length * 14);
@@ -731,7 +732,7 @@ export async function render(host, rawSpec, opts = {}) {
   let mv = null; const mvHost = spec.mode === '3d' && isMachine({ ...spec, book: rawSpec.book || spec.book }) ? el('div', 'ld-mv') : null; // (v351: Machine view for machines only, not living things, organs, body systems or food)
   const machineOn = async () => {
     if (mv) return mv;
-    let m = null; try { m = await import('./isoview.js?v=411'); } catch (e) { return null; }
+    let m = null; try { m = await import('./isoview.js?v=412'); } catch (e) { return null; }
     mv = m.machine(mvHost, spec, { dark: !lightPage() });
     if (mv) {
       const row = el('div', 'ld-mv-acts');
@@ -4070,7 +4071,7 @@ async function draw3d(stage, spec, { animate, setSay, hint, turn = false, zoom =
   // (v343) a body system: its organs cut from the Labs' 3D body (explore/organs.js), each part's own organs, in their real places
   let atlas = null;
   if (spec.atlas) {
-    try { const om = await import('./explore/organs.js?v=411'); atlas = await om.organs(new URL('./explore/', import.meta.url).href, spec.parts.filter((p) => p.of).map((p) => ({ id: p.id, of: p.of, color: p.color, skin: p.outline, faint: p.faint, rest: !!p.rest }))); } catch (e) { atlas = null; }
+    try { const om = await import('./explore/organs.js?v=412'); atlas = await om.organs(new URL('./explore/', import.meta.url).href, spec.parts.filter((p) => p.of).map((p) => ({ id: p.id, of: p.of, color: p.color, skin: p.outline, faint: p.faint, rest: !!p.rest }))); } catch (e) { atlas = null; }
     if (!atlas) { renderer.dispose(); canvas.remove(); return null; }
     (spec.flows || []).forEach((f) => { if (f.via && !f.pts) f.pts = f.via.map((w) => atlas.at(w)).filter(Boolean).map((v) => [v.x, v.y, v.z]); });
     spec.flows = (spec.flows || []).filter((f) => f.pts && f.pts.length >= 2);
@@ -4436,9 +4437,14 @@ async function draw3d(stage, spec, { animate, setSay, hint, turn = false, zoom =
       if (groups.some(old)) model.visible = true; // (v339: a follow-up: what was there already shows at once)
       moving3 = false; flowGroup.visible = false;
       if (spec.intro) await setSay(spec.intro, true);
+      // (v412) a drawing with many parts (18 named muscles) on a device that draws a frame in a second or more: once
+      // three frames have been that slow, the parts left are put in place at once, each still named, never minutes of waiting
+      let slowFrames = 0;
       for (const g of groups) {
         if (old(g)) continue;
         const sh = g.userData.part.shell;
+        const manyNow = groups.filter((x) => !x.userData.part.outline && !x.userData.part.rest).length > 10;
+        if (manyNow && slowFrames >= 3) { g.visible = true; g.scale.setScalar(1); fade(g, sh ? .14 : 1); g.userData.built = true; model.visible = true; await setSay(g.userData.part.say || g.userData.part.label, true, g.userData.part.label, 2); continue; }
         // (v339) built piece by piece, from the ground up: each piece grows in its own place, one after another, so the
         // whole thing never shows (not even small) before it is made; a piece meant to stay hidden stays hidden
         g.visible = true; g.scale.setScalar(1); fade(g, sh ? .14 : 1); g.updateMatrixWorld(true);
@@ -4447,8 +4453,10 @@ async function draw3d(stage, spec, { animate, setSay, hint, turn = false, zoom =
         pieces.sort((a, b) => a.userData.buildY - b.userData.buildY);
         const many = groups.filter((x) => !x.userData.part.outline && !x.userData.part.rest).length > 10; // (v409)
         const span = many ? Math.min(700, Math.max(300, pieces.length * 40)) : Math.min(2200, Math.max(500, pieces.length * 90)), each = many ? 260 : 380, t0 = performance.now();
+        let prevF = performance.now();
         await new Promise((res) => {
           const step = () => {
+            const fNow = performance.now(); if (fNow - prevF > 400) slowFrames++; prevF = fNow;
             const now = performance.now() - t0; let left = 0;
             pieces.forEach((o, i) => {
               const k = (now - (pieces.length > 1 ? (span - each) * i / (pieces.length - 1) : 0)) / each;

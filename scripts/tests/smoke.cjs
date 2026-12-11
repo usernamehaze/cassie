@@ -1540,6 +1540,7 @@ test('v372 the website leads with the drawing (a live drawing in the hero), then
   await page.locator('#draw-demo').scrollIntoViewIfNeeded();
   const f = page.locator('#draw-demo'); // (its own shadow root: the locators reach inside)
   await f.locator('.ld .ld-title').first().waitFor({ timeout: 20000 });
+  await f.locator('.ld .ld-live.off').first().waitFor({ state: 'attached', timeout: 90000 }); // (the first model is built before the next chip is tapped: on a slow machine the build holds the page)
   const chips = await f.locator('.dd-chips button').allTextContents();
   expect(chips.join() === 'The circulatory system,The water cycle,The periodic table', 'the hero builds these three, in 3D: ' + chips.join());
   await f.locator('.dd-chips button:has-text("The water cycle")').click();
