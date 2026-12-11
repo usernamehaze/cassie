@@ -7193,7 +7193,7 @@ const GRAPH_ASK_RE = /\b(graph|plot|sketch|draw|chart|visuali[sz]e)\b/i;
 const MATH_SHOW_RE = /^\s*(?:(?:can|could|would)\s+(?:you|u)\s+|please\s+|pls\s+)?(?:show|draw|sketch|graph|plot|illustrate|visuali[sz]e|ipakita|iguhit)\s*(?:(?:it|this|that|me|us)\s*){0,2}(?:(?:the|a)\s+graph|on\s+(?:a|the)\s+graph|visually)?\s*(?:please|pls|po)?\s*[.!?]*\s*$/i;
 function mathShowFollow(text) {
   if (!MATH_SHOW_RE.test(String(text || ''))) return false;
-  for (let i = state.messages.length - 1; i >= 0 && i >= state.messages.length - 4; i--) {
+  for (let i = state.messages.length - 1; i >= 0 && i >= state.messages.length - 6; i--) { // (6: once answered, "show me" and its reply are in the list too)
     const m = state.messages[i], t = String(m.display || m.content || '');
     if (equationIn(t) || /\b(?:cubic|quadratic|parabola|polynomial|f\(x\)|y\s*=)/i.test(t)) return true;
   }
