@@ -483,7 +483,7 @@ def cow():
         ball2(f"nostril {s}", T(2.89, 2.1, 0.1 * s), 0.038, solid("nostril", '#1a1414', 0.5))
 
 def horse():
-    """A chestnut: body about as long as the horse is tall, a long neck rising steeply, the head carried high."""
+    """A bay (red brown, black mane, tail and lower legs): body about as long as the horse is tall, a long neck rising steeply, the head carried high."""
     spine = [((-1.55, 2.95, 0), (0.3, 0.3)), ((-1.3, 2.55, 0), (0.5, 0.65)), ((-0.6, 2.45, 0), (0.52, 0.72)), ((0.2, 2.45, 0), (0.5, 0.74)), ((0.75, 2.55, 0), (0.44, 0.68)), ((1.1, 2.85, 0), (0.36, 0.55)), ((1.45, 3.25, 0), (0.26, 0.4)), ((1.75, 3.62, 0), (0.2, 0.29)), ((1.95, 3.9, 0), (0.19, 0.2)), ((2.15, 3.78, 0), (0.2, 0.25)), ((2.4, 3.45, 0), (0.16, 0.19)), ((2.58, 3.2, 0), (0.15, 0.16)), ((2.63, 3.12, 0), (0.13, 0.12))]
     jaw = [((2.15, 3.78, 0), 0.22), ((2.05, 3.55, 0), (0.19, 0.17)), ((2.3, 3.3, 0), (0.12, 0.11))]
     ch = [spine, jaw]
@@ -493,13 +493,13 @@ def horse():
         ch.append(mirror([((1.95, 3.9, 0), 0.15), ((1.93, 4.14, 0.1), 0.06), ((1.92, 4.3, 0.1), 0.015)], s))  # ears
     def pf(P, N):
         x, y, z = P
-        c = mixc((168, 82, 40), (128, 56, 26), sm(-0.2, 0.7, N[1]))
-        if y < 1.2: c = mixc(c, (96, 44, 24), sm(1.2, 0.6, y))
-        if x > 2.48: c = mixc(c, (70, 46, 40), 0.6)
+        c = mixc((118, 62, 34), (84, 40, 20), sm(-0.2, 0.7, N[1]))  # a bay: a deep red brown coat, darker along the back
+        if y < 1.35: c = mixc(c, (26, 20, 18), sm(1.35, 1.0, y))  # black points: the lower legs
+        if x > 2.4: c = mixc(c, (40, 30, 28), sm(2.4, 2.62, x))  # a dark muzzle
         if math.hypot(x - 2.22, y - 3.88) < 0.06 and N[0] > 0.2: c = (236, 230, 220)  # a small star
         return tuple(v * (0.93 + 0.12 * (fbm((x * 2.5, y * 2.5, z * 2.5), 3) + 0.5)) for v in c)
     skinmesh("horse body", ch, SKIN("horse", roughness=0.4, sheen=0.4, coat=0.35), pf)
-    hoof = solid("hoof", '#4a4644', 0.4, coat=0.3)
+    hoof = solid("hoof", '#2c2826', 0.45, coat=0.3)
     hm = FIN("horse hair", roughness=0.6, sheen=0.6)
     for s in (1, -1):
         for x in (1.04, -1.42):
@@ -507,14 +507,14 @@ def horse():
         eye(f"horse eye {s}", (2.2, 3.84, 0.19 * s), 0.06, (0.3, 0.05, s), '#1a100a', (0.7, 0.5))
         ball2(f"nostril {s}", T(2.72, 3.15, 0.07 * s), 0.035, solid("nostril", '#1e1612', 0.5))
     mane = []
-    for k in range(160):
-        t = k / 159; zz = 0.05 * ((k % 3) - 1); p = (1.86 - t * 0.92, 4.12 - t * 0.78, zz); mane.append((p, (-0.45, 0.55, 0.35 + zz * 6)))
-    strands("mane", mane, hm, (82, 34, 16), lambda k: 0.3 + 0.06 * math.sin(k * 2.3), r=0.07)
-    strands("forelock", [((1.98 + k * 0.01, 4.06, (k - 4) * 0.02), (0.6, -0.5, (k - 4) * 0.08)) for k in range(9)], hm, (82, 34, 16), lambda k: 0.3, r=0.05, seed=5)
+    for k in range(260):  # the mane lies flat down one side of the neck, as a real one does
+        t = k / 259; zz = 0.03 * ((k % 3) - 1); p = (1.86 - t * 0.92, 4.06 - t * 0.78, zz); mane.append((p, (-0.3 + 0.1 * ((k % 5) - 2), -0.6, 0.75)))
+    strands("mane", mane, hm, (22, 16, 14), lambda k: 0.34 + 0.08 * math.sin(k * 2.3), r=0.04)
+    strands("forelock", [((1.98 + k * 0.01, 4.04, (k - 4) * 0.02), (0.7, -0.7, (k - 4) * 0.05)) for k in range(9)], hm, (22, 16, 14), lambda k: 0.28, r=0.035, seed=5)
     tl = []
     for k in range(120):
         a = k * 2.39996; rr = 0.1 * math.sqrt((k + 0.5) / 120); tl.append(((-1.6 + rr * math.cos(a), 2.9, rr * math.sin(a)), (-0.3 + 0.9 * rr * math.cos(a), -1.0, 1.6 * rr * math.sin(a))))
-    strands("tail", tl, hm, (82, 34, 16), lambda k: 1.75 + 0.15 * math.sin(k * 1.7), r=0.08, seed=3)
+    strands("tail", tl, hm, (22, 16, 14), lambda k: 1.75 + 0.15 * math.sin(k * 1.7), r=0.08, seed=3)
 
 def shark():
     spine = [((-2.4, 0.62, 0), (0.06, 0.12)), ((-1.8, 0.6, 0), (0.18, 0.3)), ((-0.8, 0.6, 0), (0.42, 0.6)), ((0.2, 0.6, 0), (0.5, 0.68)), ((1.2, 0.58, 0), (0.45, 0.58)), ((1.9, 0.56, 0), (0.33, 0.38)), ((2.4, 0.55, 0), (0.17, 0.18)), ((2.66, 0.54, 0), (0.04, 0.04))]

@@ -548,6 +548,16 @@ html.add-open #mascot { visibility: hidden; } /* (Cassie steps aside while the s
 .plus-sheet.talk-sheet { align-items: flex-end; padding: 0; }
 .talk-card { display: flex; flex-direction: column; gap: var(--sp-3, 12px); width: 100%; max-width: 560px; height: min(80vh, 680px); border-radius: var(--r-xl, 28px) var(--r-xl, 28px) 0 0 !important; padding: var(--sp-4, 16px) var(--sp-4, 16px) calc(var(--sp-4, 16px) + var(--safe-bottom, 0px)) !important; }
 @media (max-width: 760px) { .plus-sheet .talk-card { max-width: none; border-width: 1px 0 0 !important; box-shadow: none !important; } }
+/* (v411) a computer or tablet: a card on the right, level with the middle of the screen, not a sheet from the bottom corner */
+@media (min-width: 761px) {
+  .plus-sheet.talk-sheet { align-items: center; justify-content: flex-end; padding: var(--sp-6, 24px); }
+  .talk-card { max-width: 440px; height: min(84vh, 720px); border-radius: var(--r-xl, 28px) !important; }
+}
+.tk-modes { display: flex; gap: var(--sp-2, 8px); justify-content: center; flex-wrap: wrap; }
+.tk-mode { display: inline-flex; align-items: center; gap: var(--sp-2, 8px); min-height: var(--tap, 48px); padding: 0 var(--sp-4, 16px); border: 1px solid var(--lg-line, var(--border)); border-radius: 999px; background: var(--surface); color: var(--text); font: inherit; font-weight: 600; font-size: .9rem; cursor: pointer; }
+.tk-mode svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+@media (hover: hover) { .tk-mode:hover { border-color: var(--text); } }
+.tk-mode:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .tk-head { display: grid; grid-template-columns: 48px 1fr 48px; align-items: center; }
 .tk-title { text-align: center; }
 .tk-title h3 { margin: 0; font-size: 1.1rem; }

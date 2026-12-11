@@ -163,7 +163,7 @@ const BOOK = [
   },
   {
     // (v314) a moving drawing: the blood goes round, blue (low in oxygen) to red in the lungs and back in the body; the heart beats
-    key: 'circulation', is: /\b(blood (flows?|flowing|circulation|circulates?|travels?|moves?|goes|vessels?)|circulat(ion|ory system)|(flow|path|journey) of (the )?blood|double circulation|daloy ng dugo|sirkulasyon)\b/i,
+    key: 'circulation', ok: /\b(human|body|work|works|our|we|parts?|how|it)\b/i, is: /\b(blood (flows?|flowing|circulation|circulates?|travels?|moves?|goes|vessels?)|circulat(ion|ory( system)?)|(flow|path|journey) of (the )?blood|double circulation|daloy ng dugo|sirkulasyon)\b/i,
     ok: /\b(heart|hearts|body|lungs?|from|to|through|around|whole|human|blood|flows?|goes|travels|circulates?|pumped|pumps?|into|out|back|and|then|our|your|video|moving|animation|animated|illustrations?|diagrams?)\b/gi,
     // (v343) in 3D: the real heart and vessels of the Labs' body, the blood's own path through them
     '3d': { title: 'How blood flows round the body', mode: '3d', axis: 'y', atlas: true, explore: 'circulatory',
@@ -295,7 +295,7 @@ const BOOK = [
   },
   {
     // (v352) the rest of the body systems, cut from the Labs' 3D body like the four above
-    key: 'respiratory', is: /\b(respiratory system|breathing system|respiratory tract|airways?|how (do |does )?(we|you|people|humans?|the body) breathe|how (does )?breathing works?|(path|journey) of (the )?air|sistema ng paghinga)\b/i, ok: /\b(human|body|work|works|our|we|parts?|organs?|air|in|out)\b/i,
+    key: 'respiratory', is: /\b(respiratory( system| tract)?|breathing system|airways?|how (do |does )?(we|you|people|humans?|the body) breathe|how (does )?breathing works?|(path|journey) of (the )?air|sistema ng paghinga)\b/i, ok: /\b(human|body|work|works|our|we|parts?|organs?|air|in|out)\b/i,
     '2d': {"title": "The lungs and airways", "mode": "2d", "layout": "from the front: the larynx and trachea down the middle, the bronchi branching into both lungs, the heart between them low down, the diaphragm under", "intro": "Air goes in through the nose or mouth, down the trachea and bronchi, into millions of tiny air sacs in the lungs.", "summary": "Trachea, bronchi, bronchioles, alveoli: the airways get smaller and smaller; in the alveoli oxygen goes into the blood and carbon dioxide comes out; the diaphragm pulls down to breathe in.", "photo": "a textbook illustration of the human lungs and airways from the front", "next": ["How does oxygen get into the blood?", "What does the diaphragm do?"], "parts": [{"id": "trachea", "label": "Larynx and trachea", "say": "The voice box, then the windpipe; rings of cartilage keep it open so air always gets through.", "color": "#7a9ac2", "box": [183.9, 8.5, 32.2, 103.5], "anchor": [200, 54.5], "shapes": [{"t": "bio", "kind": "lungs", "x": 200, "y": 250, "w": 230, "piece": "trachea"}]}, {"id": "bronchi", "label": "Bronchi and bronchioles", "say": "The windpipe splits into two bronchi, one to each lung, that branch again and again into tiny bronchioles; at their ends are the alveoli, tiny air sacs.", "color": "#5a7ab0", "box": [117.2, 102.8, 165.6, 78.2], "anchor": [154.0, 135.0], "shapes": [{"t": "bio", "kind": "lungs", "x": 200, "y": 250, "w": 230, "piece": "bronchi"}]}, {"id": "rightlung", "label": "Right lung", "say": "A little bigger, with three lobes.", "color": "#d87a7a", "box": [91.9, 40.7, 96.6, 165.6], "anchor": [119.5, 89.0], "shapes": [{"t": "bio", "kind": "lungs", "x": 200, "y": 250, "w": 230, "piece": "rightlung"}]}, {"id": "leftlung", "label": "Left lung", "say": "Two lobes, with a notch where the heart sits.", "color": "#d87a7a", "box": [211.5, 40.7, 92.0, 165.6], "anchor": [275.9, 89.0], "shapes": [{"t": "bio", "kind": "lungs", "x": 200, "y": 250, "w": 230, "piece": "leftlung"}]}, {"id": "heart", "label": "Heart", "say": "Pumps the blood that carries the oxygen from the lungs to the whole body.", "color": "#c8443a", "box": [183.9, 137.3, 64.4, 64.4], "anchor": [216.1, 169.5], "shapes": [{"t": "bio", "kind": "lungs", "x": 200, "y": 250, "w": 230, "piece": "heart"}]}, {"id": "diaphragm", "label": "Diaphragm", "say": "The dome-shaped muscle under the lungs: it pulls down to breathe in and relaxes to breathe out.", "color": "#a8342e", "box": [85.0, 192.5, 230.0, 52.9], "anchor": [280.5, 227.0], "shapes": [{"t": "bio", "kind": "lungs", "x": 200, "y": 250, "w": 230, "piece": "diaphragm"}]}]},
     '3d': { title: 'How we breathe', mode: '3d', axis: 'y', atlas: true, explore: 'respiratory',
       intro: 'The real nose, throat, windpipe and lungs of a human body, and the way air travels in and out of them.',
@@ -365,7 +365,7 @@ const BOOK = [
       ] },
   },
   {
-    key: 'digestion', is: /\b(digestive (system|tract)|digestion|digest(s|ing)? (food|our food)|alimentary canal|(path|journey|trip) of (the )?food|how (is )?food (is )?digested|where does (the )?food go|sistema ng pagtunaw|panunaw)\b/i, ok: /\b(human|body|food|work|works|our|we|parts?)\b/i,
+    key: 'digestion', is: /\b(digestive( system| tract)?|digestion|digest(s|ing)? (food|our food)|alimentary canal|(path|journey|trip) of (the )?food|how (is )?food (is )?digested|where does (the )?food go|sistema ng pagtunaw|panunaw)\b/i, ok: /\b(human|body|food|work|works|our|we|parts?)\b/i,
     '3d': { title: 'How food is digested', mode: '3d', axis: 'y', atlas: true, explore: 'digestive',
       intro: 'The real digestive organs of a human body, and the path food takes through them.',
       summary: 'Mouth (chewed, mixed with saliva) → pharynx → oesophagus → stomach (churned with acid) → small intestine (digested, nutrients taken into the blood; bile from the liver and juice from the pancreas help) → large intestine (water taken back) → out as waste.',
@@ -408,7 +408,7 @@ const BOOK = [
       ] },
   },
   {
-    key: 'urinary', is: /\b(urinary system|excretory system|how (do |does )?(the )?kidneys? (work|filter|clean)|how (is )?urine (is )?made|sistema ng pag-ihi)\b/i, ok: /\b(human|body|work|works|our|we|parts?)\b/i,
+    key: 'urinary', is: /\b((urinary|excretory)( system)?|how (do |does )?(the )?kidneys? (work|filter|clean)|how (is )?urine (is )?made|sistema ng pag-ihi)\b/i, ok: /\b(human|body|work|works|our|we|parts?)\b/i,
     '3d': { title: 'How the kidneys clean the blood', mode: '3d', axis: 'y', atlas: true, explore: 'urinary',
       intro: 'The real kidneys, ureters and bladder of a human body: blood is cleaned and the waste leaves as urine.',
       summary: 'Blood (aorta) → kidneys (filter out waste and extra water) → urine → ureters → bladder (stores it) → urethra → out. The cleaned blood goes back through the vena cava.',
@@ -430,7 +430,7 @@ const BOOK = [
       ] },
   },
   {
-    key: 'skeletal', is: /\b(skeletal system|human skeleton|the skeleton|skeleton of (the|a) (human|body)|bones of the (human )?body|(all )?the bones in (the|our|your) body|sistemang kalansay|kalansay)\b/i, ok: /\b(human|body|work|works|our|we|parts?|bones?|main|major)\b/i,
+    key: 'skeletal', is: /\b(skeletal( system)?|human skeleton|the skeleton|skeleton of (the|a) (human|body)|bones of the (human )?body|(all )?the bones in (the|our|your) body|sistemang kalansay|kalansay)\b/i, ok: /\b(human|body|work|works|our|we|parts?|bones?|main|major)\b/i,
     '3d': { title: 'The skeletal system', mode: '3d', axis: 'y', atlas: true, explore: 'musculoskeletal',
       intro: 'The real 206 bones of a human body, in their places: they hold the body up, protect the organs and, with the muscles, let it move.',
       summary: 'Skull (protects the brain) → spine (holds the body up, protects the spinal cord) → rib cage (protects the heart and lungs) → shoulders and arms → pelvis → legs. Bones meet at joints; red bone marrow inside them makes blood cells.',
@@ -464,7 +464,7 @@ const BOOK = [
       ] },
   },
   {
-    key: 'endocrine', is: /\b(endocrine (system|glands?)|hormone (system|glands?)|glands (of|in) the (human )?body|(how (do |does )?)?hormones (work|travel|control)|sistemang endocrine)\b/i, ok: /\b(human|body|work|works|our|we|parts?|main|major|glands?|hormones?)\b/i,
+    key: 'endocrine', is: /\b(endocrine( system| glands?)?|hormone (system|glands?)|glands (of|in) the (human )?body|(how (do |does )?)?hormones (work|travel|control)|sistemang endocrine)\b/i, ok: /\b(human|body|work|works|our|we|parts?|main|major|glands?|hormones?)\b/i,
     '3d': { title: 'The endocrine system', mode: '3d', axis: 'y', atlas: true, explore: 'endocrine',
       intro: 'The real glands of a human body that make hormones: chemical messages carried by the blood that control growth, energy, sleep and how the body reacts.',
       summary: 'Pituitary (the master gland, it tells the others what to do) → thyroid (how fast the body uses energy) → thymus (helps immune cells grow) → adrenal glands (adrenaline: fight or flight) → pancreas (insulin controls blood sugar) → ovaries or testes (growing up). The hormones travel in the blood.',
@@ -487,7 +487,7 @@ const BOOK = [
       ] },
   },
   {
-    key: 'lymphatic', is: /\b(lymphatic system|lymph(atic)? (nodes|vessels|organs)|immune system|lymph system|sistemang lymphatic|sistemang immune)\b/i, ok: /\b(human|body|work|works|our|we|parts?|organs?|main|fights?|germs?)\b/i,
+    key: 'lymphatic', is: /\b(lymphatic( system)?|lymph(atic)? (nodes|vessels|organs)|immune system|lymph system|sistemang lymphatic|sistemang immune)\b/i, ok: /\b(human|body|work|works|our|we|parts?|organs?|main|fights?|germs?)\b/i,
     '3d': { title: 'The lymphatic and immune system', mode: '3d', axis: 'y', atlas: true, explore: 'lymphatic',
       intro: 'The real lymph nodes, tonsils, thymus and spleen of a human body: they drain fluid from the body back to the blood and fight germs.',
       summary: 'Fluid leaks out of the blood into the body → it is collected as lymph → it flows through lymph nodes, where white blood cells catch germs → it goes back into the blood in a vein near the neck. The thymus trains white blood cells; the spleen filters the blood.',

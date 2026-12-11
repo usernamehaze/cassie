@@ -5343,6 +5343,7 @@ function renderHistory() {
     if (m.imageId && b && !m.image) picLoad(m.imageId).then((src) => { if (src && b.isConnected) addImageToBubble(b, src, { download: true }); }).catch(() => {}); // (v340: a picture she made, kept on this device)
     if (m.webPics && b) addWebPictures(b, m.webPics); // (v340: pictures from the web, with where each is from)
     if (m.papers && b && window.CassieCite) b.appendChild(window.CassieCite.bar(m.papers, { track }));
+    if (m.file && b) addTextDownload(b, m.content, { title: m.file.title || '', want: m.file.fmt || 'pdf' }); // (v411: a reviewer is its file, not its words in the chat)
   });
   renderQueued(); // (v283) questions asked with no internet, still waiting
   setTimeout(sendQueued, 400);
@@ -5957,9 +5958,12 @@ const REVIEWER_GUIDE = `How to write a reviewer, study guide or notes (like the 
 5. Use a small table when something is compared (like a function and a method).
 6. End with **Quick review**: a table of every key term and its one line meaning.
 7. Then **Practice questions**: 10 of them, mixed: multiple choice, identification, and at least 4 that make the student use the idea (what does this code print, find the bug, solve this problem, explain why). Never ask about names used in examples, page numbers or trivia. Then **Answers**, each with one short line on why.
+8. If the file says what the exam will have (the types of test and how many items, what it covers, the teacher's pointers), put that first, right after the big picture: **Exam at a glance** (a table of each test type and its items) and **Pointers from your teacher** (each pointer, in order). Every pointer must be answered somewhere in the reviewer. Then the practice questions follow the exam's own format instead of the 10 above: a part for each test type, in the exam's order, named like the exam (I. Identification, II. True or False...), with the answers.
+9. Keep every list whole and say how many it has, like **Biblical basis of Christian ethics (7)**, in the file's own words. For a story, case, passage or example the file studies, give its setting, its characters, the key points the file makes about it, and what it teaches.
+10. Only what the file says: no facts, quotes, Bible verses, examples, names, dates or terms from outside it, and never read something differently from how the file reads it (the file's reading is what the test asks).
 Write each fact once: never the same list or the same point twice. Skip decorations (backgrounds, borders, logos, title and "Thank you" slides, class rules) and never write a section about the file's pictures: say what a diagram shows inside its topic. If the file itself gets a name, date or fact wrong, keep what it teaches but list it under **Notes on your file** at the end (what it says, and what is correct).
 Put code, commands and formulas in \`backticks\` and never use * for times outside code. Put the page or slide in brackets after a fact when you know it, like (p. 12). Stick to the file: don't invent facts that aren't in it.`;
-const REVIEWER_TAIL = 'End with **Quick review** (a table of every key term and its meaning), then **Practice questions** (10, mixed, with at least 4 that make the student use the idea) and **Answers** with one line on why each is right.';
+const REVIEWER_TAIL = 'If the file says what the exam has (test types, items, coverage, pointers), begin right after the big picture with **Exam at a glance** and **Pointers from your teacher**, answer every pointer, and write the practice questions in the exam\'s own format (a part for each test type, in its order). Use only what the file says: nothing from outside it. End with **Quick review** (a table of every key term and its meaning), then **Practice questions** (10, mixed, with at least 4 that make the student use the idea, unless the exam\'s format is given) and **Answers** with one line on why each is right.';
 const DOC_INSTRUCTION = `The user attached a file, and you are told what KIND it is (PDF, PowerPoint slides, Word document, text, or a photo). Refer to it correctly: say "slide 3" for a presentation, "page 3" for a PDF, "the document" for Word/text, "the photo" for a picture. Its full content is given to you (the text, and for PDFs and slides also the pictures, diagrams, charts, and tables, or notes describing them). You HAVE the whole file: never ask them to paste the text or upload it again, and never say you can't see images or can't make files.
 Do exactly what they ask with it, a reviewer, study guide, summary, outline, notes, flashcards, practice quiz, or answers to questions in it.
 For a reviewer, notes, summary or study guide: follow the file's order and cover EVERY page, section, slide or topic, don't stop early or skip the middle. Keep every key term, number, formula, code example, process, and (when the file has them) every person, date, place and event, and say what each diagram, chart, table or picture shows and why it matters.
@@ -6264,9 +6268,37 @@ function cleanReviewer(md, { lists = null } = {}) {
     }
     kept.push(out[i]);
   }
-  return kept.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+  // (v411) the same topic written twice (two parts of the file both had it): one section, the second's new points
+  // added under the first (the repeated points already went above)
+  const blocks = [], byName = new Map();
+  for (const l of kept) {
+    const h = heading(l);
+    if (h !== null || !blocks.length) {
+      const k = h === null ? '' : plainText(h).replace(/[^a-z0-9]+/g, ' ').trim();
+      const was = k && byName.get(k);
+      if (was) { blocks.push({ into: was, lines: [] }); continue; }
+      const b = { lines: [l] }; blocks.push(b); if (k) byName.set(k, b); continue;
+    }
+    blocks[blocks.length - 1].lines.push(l);
+  }
+  for (const b of blocks) if (b.into) { while (b.into.lines.length && !b.into.lines[b.into.lines.length - 1].trim()) b.into.lines.pop(); b.into.lines.push(...b.lines, ''); b.lines = []; }
+  return blocks.flatMap((b) => b.lines).join('\n').replace(/\n{3,}/g, '\n\n').trim();
 }
 
+// (v411) one section of a long reviewer is only its topics: a section that wrote a whole reviewer of its own (its title,
+// "The big picture", practice questions, answers, notes on the file) keeps its topics and its @@ lines, and loses the rest,
+// which the end of the reviewer writes once for the whole file
+function sectionOnly(md) {
+  const lines = String(md || '').split('\n'), out = [];
+  const head = (l) => { const m = l.match(/^\s*(?:#{1,4}\s+)?\*\*([^*]+?)\*\*:?\s*$/) || l.match(/^\s*#{1,4}\s+(.+?)\s*$/); return m ? m[1].replace(/:$/, '').trim() : null; };
+  let drop = false;
+  for (const l of lines) {
+    const h = head(l);
+    if (h !== null) drop = /^(the big picture|big picture|exam at a glance|pointers from your teacher|practice (questions|test)|self-test|answers?( key)?|quick review|notes on your file)$/i.test(h);
+    if (!drop || /@@/.test(l)) out.push(l);
+  }
+  return out.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+}
 // A part of a reviewer that ran out of room stops mid-sentence ("**Graph b"): ask once for the rest.
 function looksCut(md, maxTokens) {
   const t = String(md).replace(/^\s*[-*•]?\s*@@.*$/gm, '').trimEnd();
@@ -6306,7 +6338,11 @@ async function checkReviewer(md, source, waitNote, onStatus) {
     }
     return out;
   };
-  const qs = items(headAt(/practice questions|self-test/i)), as = items(headAt(/\*\*answers?\b/i));
+  // (v411) practice questions in the exam's parts (I. Identification, II. True or False...) are numbered again in each
+  // part, so they can't be matched by number: only the Watch out lines are checked then
+  const pq = headAt(/practice questions|self-test/i);
+  const parted = pq > -1 && lines.slice(pq + 1).some((l) => /^\s*(?:#{1,4}\s+)?\**\s*(?:II|III|IV|Part\s+2)\b[.:)]?/i.test(l));
+  const qs = parted ? [] : items(pq), as = parted ? [] : items(headAt(/\*\*answers?\b/i));
   const watch = lines.map((l, i) => ({ l, i })).filter((x) => /\*\*Watch out:?\*\*/i.test(x.l));
   if (!watch.length && !as.length) return md;
   const text = (x) => lines.slice(x.from, x.to + 1).join(' ').replace(/\s+/g, ' ').trim();
@@ -6322,7 +6358,9 @@ async function checkReviewer(md, source, waitNote, onStatus) {
       { maxTokens: 700, lean: true, rotate: true, onWait: waitNote('Checking it for mistakes…') });
   } catch (e) { return md; } // (no check is better than no reviewer)
   const drops = new Set([...String(out).matchAll(/DROP\s+([WA])\s*(\d+)/gi)].map((m) => m[1].toUpperCase() + m[2]));
-  const notes = [...String(out).matchAll(/^\s*[-*•]?\s*NOTE:\s*(.{10,300})$/gim)].map((m) => m[1].trim()).slice(0, 5);
+  // (v411) a note about the study guide ("the source does not mention...") is not a mistake in the student's file: it goes
+  const notes = [...String(out).matchAll(/^\s*[-*•]?\s*NOTE:\s*(.{10,300})$/gim)].map((m) => m[1].trim())
+    .filter((n) => !/\b(does not|doesn['’]t|do not|never)\s+(mention|provide|state|say|support|include|discuss|explicitly)|\bnot (?:mentioned|supported|stated|in the source)|\bunsupported\b|\bthe (?:study )?guide\b/i.test(n)).slice(0, 5);
   // a check that throws out most of the guide is the check going wrong, not the guide
   if (drops.size > Math.max(2, (watch.length + as.length) * 0.6)) drops.clear();
   const gone = new Set();
@@ -6465,7 +6503,7 @@ async function groqDocument(doc, request, history, onStatus, { notesOnly = false
     try {
       return await groqChat([{ role: 'system', content: sys },
         { role: 'user', content: `Study notes from ${where} of "${doc.name}" (section ${i + 1} of ${n}):\n"""\n${group.join('\n\n')}\n"""\n\nThe student asked: ${request}\n\nWrite ONLY this part of the reviewer, following steps 3 to 5 of the guide: a bold heading for each topic, named after the topic; explain it, then the details; key terms in bold; the examples (code exactly, in code blocks, with what it prints); **Watch out:** lines. Cover every note above, in order, and keep every name, date, number, formula and code example. The notes are sorted under labels (Key terms, Ideas, People, Dates & events, Places, Pictures…): those labels are NOT headings, so organise by topic and write each fact once. Don't write lists of people, dates or key terms here (the @@ lines below collect them), and no section about the file's pictures: say what a diagram shows inside its topic. No big picture, no quick review and no practice questions (those come at the end).\nThen, after it, add one line for every key term, and for every real person and every date in these notes (none for names used in examples), exactly like this:\n@@TERM: term - what it means\n@@PERSON: full name - who they are / what they did\n@@DATE: date or time - what happened\nWrite no other line with @@ in it, and none for a kind this part doesn't have.` }],
-        { maxTokens: 3200, lean: true, rotate: true, onWait: waitNote(`Writing ${where}…`) }).then((md) => finishCut(md, sys, 3200, waitNote));
+        { maxTokens: 3200, lean: true, rotate: true, onWait: waitNote(`Writing ${where}…`) }).then((md) => finishCut(md, sys, 3200, waitNote)).then(sectionOnly);
     } catch (e) {
       if (!e.tooLarge || depth >= 1 || group.length < 2) throw e;
       const half = Math.ceil(group.length / 2);
@@ -6480,9 +6518,12 @@ async function groqDocument(doc, request, history, onStatus, { notesOnly = false
   try {
     onStatus('Writing practice questions…');
     const whole = sections.join('\n\n').slice(0, 12000);
+    // (v411) what the teacher said the exam has (test types and items, coverage, pointers), from anywhere in the file
+    const src = notes.join('\n'), examAt = src.search(/\b(prelim|midterm|mid-term|final|quarterly|periodical|unit)\s+(exam|examination|test)\b|\btypes? of tests?\b|\bexam (coverage|pointers|format)\b/i);
+    const exam = examAt > -1 ? src.slice(Math.max(0, examAt - 200), examAt + 1600) : '';
     let out = await groqChat([{ role: 'system', content: sys },
-      { role: 'user', content: `The reviewer of all of "${doc.name}":\n"""\n${whole}\n"""\n\nWrite three things. First one line: TITLE: the subject and its topics, like "Readings in Philippine History: The Birth of a Nation" (never the file's name). Then **The big picture**: 2 to 4 sentences on what this file is about and why it matters. Then **Practice questions** that cover the whole file, following step 7 of the guide: 10 questions, mixed, with at least 4 that make the student use the ideas (what does this code print, find the bug, solve this problem, explain why), never about names used in examples or page numbers; then **Answers**, each with one short line on why.` }],
-      { maxTokens: 2000, lean: true, rotate: true, onWait: waitNote('Writing practice questions…') });
+      { role: 'user', content: `The reviewer of all of "${doc.name}":\n"""\n${whole}\n"""\n${exam ? `\nWhat the file says about the exam:\n"""\n${exam}\n"""\n` : ''}\nWrite three things. First one line: TITLE: the subject and its topics, like "Readings in Philippine History: The Birth of a Nation" (never the file's name). Then **The big picture**: 2 to 4 sentences on what this file is about and why it matters.${exam ? ' Then **Exam at a glance** (a table of each test type and its number of items) and **Pointers from your teacher** (each pointer, in order, with where in the reviewer its answer is).' : ''} Then **Practice questions** that cover the whole file, ${exam ? 'in the exam\'s own format: a part for each test type, in the exam\'s order and named like it (I. Identification, II. True or False...), 3 to 6 questions in each,' : 'following step 7 of the guide: 10 questions, mixed, with at least 4 that make the student use the ideas (what does this code print, find the bug, solve this problem, explain why),'} only about what the reviewer says (nothing from outside it), never about names used in examples or page numbers; then **Answers**, each with one short line on why.` }],
+      { maxTokens: exam ? 2800 : 2000, lean: true, rotate: true, onWait: waitNote('Writing practice questions…') });
     const named = out.match(/^\s*\**\s*TITLE\s*:?\**\s*:?\s*(.+)$/im);
     if (named) { title = named[1].replace(/\*\*/g, '').replace(/^["“]|["”]$/g, '').trim(); out = out.replace(named[0], ''); }
     const at = out.search(/\*\*Practice questions\*\*/i);
@@ -6510,6 +6551,11 @@ async function readPhoto(image, prompt) {
   return askPicture(msgs, image, {});
 }
 async function answerAboutMany(items, request, history, onStatus) {
+  // (v411) files named in order ("1. Ethics", "2. Christian Ethics", "Module 3...") are read in that order, whatever
+  // order they were attached in: a reviewer follows the course, module 1 first
+  const num = (a) => { const m = String(a.name || (a.doc && a.doc.name) || '').match(/^\D{0,12}?(\d{1,3})(?!\d)/); return m ? +m[1] : Infinity; };
+  const docs = items.filter((a) => a.kind === 'doc');
+  if (docs.length > 1 && docs.every((a) => num(a) < Infinity)) { const sorted = [...docs].sort((x, y) => num(x) - num(y)); items = items.map((a) => (a.kind === 'doc' ? sorted.shift() : a)); }
   const photos = items.filter((a) => a.kind === 'image'), files = items.filter((a) => a.kind === 'doc');
   const parts = new Array(items.length);
   // photos: three at a time (quick, and kind to the free per-minute limits), kept in order
@@ -7451,7 +7497,10 @@ async function handleSend(text, opts = {}) {
   // asking for something to be shown pops up "How should I show it?"; a question to be explained is only explained
   // (v369) a data structure to be shown ("create a diagram of a singly linked list with 0, 20, 30, 40"): drawn at once, as a textbook draws it
   if (!opts.noDraw && !doc && LIVE_DS_RE.test(text) && LIVE_DS_SHOW_RE.test(text) && !(window.CassieCare && window.CassieCare.check(text))) { const m = await liveDrawLoad().catch(() => null); if (m && m.dsSpec && m.dsSpec(text)) return liveDrawReply(text, false); }
-  if (!opts.noDraw && !doc && (liveShowWords(text) || liveDrawRequest(text) || /^\s*(?:the\s+)?(?:world\s*map|solar\s+system|periodic\s+table)\s*[.!?]*\s*$/i.test(text) || (text.trim().split(/\s+/).length <= 5 && !/\b(?:what|why|how|who|when|where|which|define|meaning|explain)\b|\?/i.test(text) && chatLabFor(text)) || (LAB_ASK_RE.test(text) && /\b(?:open|start|play|try|launch|use|go\s+to)\b/i.test(text))) && !isOffline() && !/\b(?:quiz|flash\s?cards?|notes?|summar\w*|essay|reviewer|story|poem|song|test|questions?|lesson|outline|explain|report|presentation|slides?|table\s+of|list)\b/i.test(text.replace(/periodic\s+table/i, '')) && !(window.CassieCare && window.CassieCare.check(text))) { const lab = chatLabFor(text) || await chatLabNamed(text); if (lab) return liveLabReply(text.trim(), lab); } // (v406: a map, the solar system, the periodic table: Learn's own, at once; v407: the 3D cells and any lab by name)
+  if (!opts.noDraw && !doc && (liveShowWords(text) || liveDrawRequest(text) || /^\s*(?:the\s+)?(?:world\s*map|solar\s+system|periodic\s+table)\s*[.!?]*\s*$/i.test(text) || (text.trim().split(/\s+/).length <= 5 && !/\b(?:what|why|how|who|when|where|which|define|meaning|explain)\b|\?/i.test(text) && chatLabFor(text)) || (LAB_ASK_RE.test(text) && /\b(?:open|start|play|try|launch|use|go\s+to)\b/i.test(text))) && !isOffline() && !/\b(?:quiz|flash\s?cards?|notes?|summar\w*|essay|reviewer|story|poem|song|test|questions?|lesson|outline|explain|report|presentation|slides?|table\s+of|list)\b/i.test(text.replace(/periodic\s+table/i, '')) && !(window.CassieCare && window.CassieCare.check(text))) { const lab = chatLabFor(text) || await chatLabNamed(text); if (lab && lab.explore && !(await chatLabCanShow(lab, text, true))) { liveShowClose(false); return liveDrawReply(text, true); } if (lab) return liveLabReply(text.trim(), lab); } // (v406: a map, the solar system, the periodic table: Learn's own, at once; v407: the 3D cells and any lab by name)
+  // (v408) a body system ("show me how circulatory works", or just "circulatory"): the Labs body's own 3D drawing of it, right
+  // here in the chat, its organs named and its flows moving, with Open in Labs under it; no "How should I show it?" first
+  if (!opts.noDraw && !doc && !isOffline() && (liveShowWords(text) || liveDrawRequest(text) || text.trim().split(/\s+/).length <= 4) && !/\b(?:quiz|flash\s?cards?|notes?|summar\w*|essay|reviewer|story|poem|song|test|questions?|lesson|outline|report|presentation|slides?|list|disease|diseases|disorders?)\b|\?/i.test(text) && !(window.CassieCare && window.CassieCare.check(text))) { try { const bk = await liveBookLoad(), b = bk.fromBook(text, true); if (b && b.atlas) { liveShowClose(false); return liveDrawReply(text, true); } } catch (e) { /* no book: as before */ } }
   if (!opts.noDraw && !doc && !isDrawChat() && liveShowWords(text) && !(window.CassieCare && window.CassieCare.check(text))) return liveShowAsk(text);
   if (!opts.noDraw && liveDrawRequest(text)) return liveShowAsk(text); // (v253: she asks how to show it, then draws it live)
   // (v322) in Draw It everything asked is drawn (how it works: drawn, moving; a thing: drawn with its parts named);
@@ -7572,20 +7621,25 @@ async function handleSend(text, opts = {}) {
       await pictureReply(subject, typingBubble);
       return;
     }
-    const answerMsg = { role: 'assistant', content: reply };
+    // (v411) a reviewer (or study notes) asked for is a file: one line in the chat saying it is ready, and the PDF
+    // (or the format asked for), never the whole reviewer pasted in the chat
+    const asFile = !!window.CassieExport && looksLikeContent(reply) && (wantsStudyFile(sendText) || (!!doc && /\b(reviewers?|study guide|study notes)\b/i.test(sendText)));
+    // a reviewer that starts with its own title ("Readings in Philippine History") is saved under it, not the file's name
+    const top = (reply.match(/^\s*\*\*([^*\n]{3,90})\*\*\s*\n/) || [])[1];
+    const base = doc ? (top && !/big picture/i.test(top) ? top.replace(/^reviewer:?\s*/i, '') : doc.name.replace(/\.[^.]+$/, '')) : (top || '');
+    const title = doc || asFile
+      ? (/review/i.test(base) ? base : /review/i.test(sendText) ? `Reviewer: ${base}` : `${base}: notes`).replace(/:\s*$/, '')
+      : '';
+    const want = window.CassieExport ? (window.CassieExport.wantedFormat(sendText) || (asFile ? 'pdf' : '')) : '';
+    const kindWord = /flash ?cards/i.test(sendText) ? 'flashcards are' : /review/i.test(sendText) ? 'reviewer is' : /practice|mock|quiz/i.test(sendText) ? 'practice test is' : 'notes are';
+    const short = asFile ? `Your ${kindWord} ready. Download the ${(SAVE_FORMATS.find((x) => x.key === want) || { label: 'PDF' }).label} below.` : '';
+    const answerMsg = asFile ? { role: 'assistant', content: reply, display: short, file: { title, fmt: want } } : { role: 'assistant', content: reply };
     state.messages.push(answerMsg);
     save();
     typingBubble.remove();
-    const bubble = renderMessage('assistant', reply);
-    ensureGraph(bubble, sendText, reply);
+    const bubble = renderMessage('assistant', short || reply);
+    if (!asFile) ensureGraph(bubble, sendText, reply);
     if (bubble.querySelector('.cassie-board')) track('feature', 'graph');
-    // a reviewer that starts with its own title ("Readings in Philippine History") is saved under it, not the file's name
-    const top = (reply.match(/^\s*\*\*([^*\n]{3,90})\*\*\s*\n/) || [])[1];
-    const base = doc ? (top && !/big picture/i.test(top) ? top.replace(/^reviewer:?\s*/i, '') : doc.name.replace(/\.[^.]+$/, '')) : '';
-    const title = doc
-      ? (/review/i.test(sendText) ? `Reviewer: ${base}` : `${base}: notes`)
-      : '';
-    const want = window.CassieExport ? (window.CassieExport.wantedFormat(sendText) || (wantsStudyFile(sendText) && looksLikeContent(reply) ? 'docx' : '')) : '';
     addTextDownload(bubble, reply, { title, want });
     if (doc && doc.text && !doc.combined) { // open the file itself to read it and highlight any part
       const rb = document.createElement('button');
@@ -7602,7 +7656,7 @@ async function handleSend(text, opts = {}) {
     studyMoment('answer'); // (a 3rd answered question: a first real study moment)
     try { if (window.CassieMemory) { window.CassieMemory.scanExchange(sendText, reply); updateMemoryDot(); } } catch (e) { /* ignore */ }
     detourToElement(bubble, { click: true, resumeAfter: 900 });
-    speak(reply);
+    speak(short || reply);
   } catch (err) {
     const gone = !home.here();
     typingBubble.remove();
@@ -8307,8 +8361,8 @@ async function labFromLearn(container, id, named = null) {
 }
 // a lab asked for in the chat: her short line, then the lab itself, kept in the chat like a drawing
 async function chatLabCanShow(pick, text = '', want3d = false) { // (a 3D lab counts the free student's views, as in Learn)
-  if (pick.explore === 'body' && want3d) { // (a body system asked in 3D: the drawing book's, cut from the same body, its organs named and its flows moving, with See the whole body)
-    try { const bk = await liveBookLoad(), b = bk.fromBook(text, true); if (b && (b.atlas || b.glb)) return false; } catch (e) { /* no book: the card */ }
+  if (pick.explore) { // (a body system asked in 3D: the drawing book's, cut from the same body, its organs named and its flows moving, with See the whole body)
+    try { const bk = await liveBookLoad(), b = bk.fromBook(text, true); if (b && (b.atlas || b.glb || b.mode === '3d')) return false; } catch (e) { /* no book: the card */ }
   }
   if (!pick.three) return true;
   try { const kit = await import('./labs/kit.js'); kit.setPremium(PREMIUM); return kit.premium.has() || kit.premium.left('3d:' + pick.id) > 0; } catch (e) { return false; }
@@ -8318,7 +8372,6 @@ function liveLabReply(label, pick) {
   state.messages.push({ role: 'user', content: label });
   const say = `Here is ${pick.title.replace(/^The /, 'the ')} from Learn, so every part is exact.`;
   const fence = '```cassie-draw\n' + JSON.stringify({ lab: pick.id, title: pick.title, ...(pick.three ? { three: true } : {}) }) + '\n```';
-  if (pick.explore) setTimeout(() => openExplore(pick.explore), 350); // (asked just now: the 3D cell or body opens at once)
   state.messages.push({ role: 'assistant', content: `[I showed ${pick.title} from Learn, the app's own exact version of it.] ${say}`, display: say + '\n\n' + fence });
   touchChat(); save();
   renderMessage('user', label);
@@ -8517,6 +8570,7 @@ function liveDrawPhotoInWords(label, image) {
 }
 async function liveDrawReply(text, want3d = LIVE_3D_RE.test(text), image = null, opts = {}) {
   const label = text.trim();
+  if (!image && !want3d && !opts.other) { try { const bk = await liveBookLoad(), b = bk.fromBook(opts.subject || label, true); if (b && b.atlas) want3d = true; } catch (e) { /* no book */ } } // (a body system: the Labs body's own 3D drawing, right here in the chat, with Open in Labs under it)
   if (!image && !opts.other && !isOffline()) { const lab = chatLabFor(opts.subject || label); if (lab && await chatLabCanShow(lab, opts.subject || label, want3d)) return liveLabReply(label, lab); } // (v406: Learn's exact version, not a freehand drawing; a 3D one past its free views: the drawing book's model, as before)
   if (!image && !opts.subject && LIVE_BACK_3D_RE.test(label)) { const last = liveLastDrawn() || imageSubjectFromChat(); if (last) { opts = { ...opts, subject: last, other: true }; want3d = true; } }
   const about = image || opts.subject ? null : liveDrawAbout(label); // (worked out before her new message is added)
@@ -9790,7 +9844,8 @@ function openTalk() {
   const w = document.createElement('div');
   w.className = 'plus-sheet talk-sheet'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true'); w.setAttribute('aria-labelledby', 'tk-h');
   w.innerHTML = `<div class="plus-card talk-card">
-    <div class="tk-head"><button type="button" class="add-x tk-x" aria-label="Close">${addIc('x')}</button><div class="tk-title"><h3 id="tk-h">Just you and Cassie</h3><small>Personal talk. Saved only on this phone.</small></div><span></span></div>
+    <div class="tk-head"><button type="button" class="add-x tk-x" aria-label="Close">${addIc('x')}</button><div class="tk-title"><h3 id="tk-h">Just you and Cassie</h3><small>Personal talk. Saved only on this ${matchMedia('(pointer: coarse)').matches ? 'phone' : 'device'}.</small></div><span></span></div>
+    <div class="tk-modes" role="group" aria-label="Talk out loud">${typeof openVoice === 'function' ? `<button type="button" class="tk-mode" data-voice="chat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4"/></svg>Talk out loud</button><button type="button" class="tk-mode" data-voice="teach"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 2 9 2 12 0v-5"/></svg>Teach Cassie</button>` : ''}</div>
     <div class="tk-log" role="log" aria-live="polite"></div>
     <form class="tk-form"><label class="sr-only" for="tk-in">Message Cassie</label><textarea id="tk-in" class="tk-in" rows="1" maxlength="1500" placeholder="Tell Cassie anything…" enterkeyhint="send"></textarea><button type="submit" class="tk-send icon-btn round primary" aria-label="Send to Cassie"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 21l21-9L2 3v7l15 2-15 2z"/></svg></button></form>
     <button type="button" class="tk-clear">Clear this talk</button>
@@ -9812,6 +9867,8 @@ function openTalk() {
   document.addEventListener('keydown', onKey, true);
   w.addEventListener('click', async (e) => {
     if (e.target === w || e.target.closest('.tk-x')) { close(); return; }
+    const vm = e.target.closest('.tk-mode'); // (v411) a voice conversation, or Teach Cassie, from here too
+    if (vm) { close(); openVoice(vm.dataset.voice); return; }
     const st = e.target.closest('.tk-study');
     if (st) { close(); if (onPhoneHome() || !document.documentElement.classList.contains('tab-chat')) { try { window.CassieNative.go('chat'); } catch (er) { /* a computer */ } } promptInput.value = st.dataset.q; promptInput.dispatchEvent(new Event('input')); promptInput.focus(); return; }
     if (e.target.closest('.tk-clear')) {

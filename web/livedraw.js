@@ -764,7 +764,7 @@ export async function render(host, rawSpec, opts = {}) {
     if (spec.nolabels) { host.classList.add('ld-nolabels'); setLabel(lb, 'Show labels'); lb.setAttribute('aria-pressed', 'true'); } // (v369: a diagram with its own words, like a linked list)
     btn('Draw again', async () => { stepsList.replaceChildren(); await view.play(true); done(); if (view.move) view.move(); }, '', 'redo');
     // (v348) a body system: the whole body, every system, in Explore (the Labs' 3D body)
-    if (spec.explore && opts.onExplore) btn('See the whole body', () => opts.onExplore(spec.explore), 'ld-explore', 'cube');
+    if (spec.explore && opts.onExplore) btn('Open in Labs', () => opts.onExplore(spec.explore), 'ld-explore', 'cube');
     if (mvHost) { // (v319) the 3D model, or the same model as an Anatomy machine drawing
       const mb = btn('Machine view', async () => { const on = mvHost.hidden; if (on && !(await machineOn())) return; mvHost.hidden = !on; stage.hidden = on; setLabel(mb, on ? '3D view' : 'Machine view'); mb.setAttribute('aria-pressed', String(on)); }, 'ld-mv-btn', 'cube');
       mb.setAttribute('aria-pressed', 'false');
@@ -4065,6 +4065,7 @@ async function draw3d(stage, spec, { animate, setSay, hint, turn = false, zoom =
       glb = await new Promise((ok, no) => loader.load(new URL(spec.glb, import.meta.url).href, ok, undefined, no));
     } catch (e) { glb = null; }
   }
+  await kitAnimalsLoad(T, spec); // (v408: a kit animal that has a lifelike Blender model, the Labs' own, is drawn with it)
   // (v343) a body system: its organs cut from the Labs' 3D body (explore/organs.js), each part's own organs, in their real places
   let atlas = null;
   if (spec.atlas) {
@@ -4565,6 +4566,65 @@ function kit3Box(s, pos) {
   if (t === 'bolt') return sq(h * 0.25, -h / 2, h / 2);
   return sq(0.5, 0, 1);
 }
+// (v408) the kit animals that have a lifelike model made in Blender (scripts/blender/animals.py, the same ones Labs shows):
+// a smooth body grown from a skeleton, its coat painted on, real eyes, hooves, ears and fins. Loaded before the drawing is
+// built; with no loader (the extension) or no model, the animal is built from its shapes as before
+const KIT_GLB = { horse: 'horse', cow: 'cow', pig: 'pig', sheep: 'sheep', goat: 'goat', chicken: 'chicken', dog: 'dog', cat: 'cat', rabbit: 'rabbit', frog: 'frog', shark: 'shark', snake: 'snake', fish: 'fish', mouse: 'rat' };
+const kitGlbs = new Map();
+async function kitAnimalsLoad(T, spec) {
+  if (!T.GLTFLoader) return;
+  const want = new Set();
+  const walk = (o, d = 0) => { if (!o || typeof o !== 'object' || d > 6) return; if (Array.isArray(o)) { o.forEach((x) => walk(x, d + 1)); return; } if (String(o.t || o.type || '').toLowerCase() === 'animal' && KIT_GLB[String(o.kind || '').toLowerCase()] && !o.built) want.add(KIT_GLB[String(o.kind).toLowerCase()]); for (const k in o) if (o[k] && typeof o[k] === 'object') walk(o[k], d + 1); };
+  walk(spec.parts);
+  await Promise.all([...want].filter((k) => !kitGlbs.has(k)).map(async (k) => {
+    try { const loader = new T.GLTFLoader(); if (T.MeshoptDecoder) loader.setMeshoptDecoder(T.MeshoptDecoder); kitGlbs.set(k, await new Promise((ok, no) => loader.load(new URL(`models/animal-${k}.glb`, import.meta.url).href, ok, undefined, no))); } catch (e) { /* built from shapes */ }
+  }));
+}
+// the Blender animal, standing on the ground (y 0), its front toward +x, its length L; its skin made solid (Labs shows it see-through)
+const kitDetail = new Map(); // (fine hair, scales or warty skin, as a bump on the model's world sized UVs, as in Labs)
+function kitDetailTex(T, type) {
+  if (kitDetail.has(type)) return kitDetail.get(type);
+  let t = null;
+  try {
+    const W = 128, c = document.createElement('canvas'); c.width = c.height = W; const ctx = c.getContext('2d'), img = ctx.createImageData(W, W);
+    const h = (x, y) => { const v = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return v - Math.floor(v); };
+    const n = (x, y) => { const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi, s = (q) => q * q * (3 - 2 * q), w = (a, b) => h(((a % 16) + 16) % 16, ((b % 16) + 16) % 16); const a = w(xi, yi), b = w(xi + 1, yi), cc = w(xi, yi + 1), d = w(xi + 1, yi + 1); return a + (b - a) * s(xf) + (cc - a) * s(yf) + (a - b - cc + d) * s(xf) * s(yf); };
+    for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) {
+      let g;
+      if (type === 'fur') g = .5 + .5 * Math.sin(x / W * Math.PI * 2 * 24 + 5 * n(x / 16, y / 4)) * n(x / 4, y / 16);
+      else if (type === 'scales') { const r = 12, row = Math.floor(y / (r * .75)), cx = ((x + (row % 2) * r / 2) % r) - r / 2, cy = (y % (r * .75)) - r * .2; g = Math.max(0, 1 - Math.hypot(cx, cy) / (r * .62)); }
+      else if (type === 'warts') g = Math.max(0, n(x / 5, y / 5) - .45) * 3;
+      else if (type === 'feather') g = .5 + .5 * Math.sin(x / W * Math.PI * 2 * 16 + 3 * n(x / 10, y / 10));
+      else g = n(x / 3, y / 3);
+      const k = (y * W + x) * 4; img.data[k] = img.data[k + 1] = img.data[k + 2] = Math.max(0, Math.min(255, g * 255)); img.data[k + 3] = 255;
+    }
+    ctx.putImageData(img, 0, 0); t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping;
+  } catch (e) { t = null; }
+  kitDetail.set(type, t); return t;
+}
+function kitGlbAnimal(T, g, L, mat, kind) {
+  const out = g.scene.clone(true), G = new T.Group();
+  const type = { rat: 'fur', cow: 'fur', horse: 'fur', dog: 'fur', cat: 'fur', rabbit: 'fur', goat: 'fur', pig: 'fine', sheep: 'warts', fish: 'scales', snake: 'scales', shark: 'fine', chicken: 'feather', frog: 'warts' }[kind] || 'fine', bump = kitDetailTex(T, type);
+  out.traverse((o) => {
+    if (!o.isMesh) return;
+    const m0 = o.material, nm = (m0.name || '').toLowerCase();
+    if (nm.startsWith('skin') || nm.startsWith('fin')) {
+      const m = mat.clone(); m.color = new T.Color('#ffffff'); m.vertexColors = !!o.geometry.attributes.color; m.metalness = 0; m.roughness = m0.roughness ?? .6; m.transparent = false; m.opacity = 1; m.depthWrite = true;
+      for (const q of ['transmission', 'clearcoat']) if (q in m) m[q] = 0;
+      if ('sheen' in m && m0.sheen) { m.sheen = m0.sheen; if (m0.sheenColor) m.sheenColor = m0.sheenColor.clone(); }
+      if (m0.map) m.map = m0.map;
+      if (nm.startsWith('fin')) m.side = T.DoubleSide;
+      else if (bump) { m.bumpMap = bump; m.bumpScale = type === 'fur' ? .45 : .6; if (type === 'fur') { m.roughness = Math.max(m.roughness, .82); if ('sheen' in m) { m.sheen = Math.max(m.sheen || 0, .5); m.sheenRoughness = .6; } } }
+      const ca = o.geometry.attributes.color; // (a real coat, not a toy's: the painted colours a little deeper and less bright)
+      if (ca && !o.userData.kitToned) { o.geometry = o.geometry.clone(); const c2 = o.geometry.attributes.color; for (let i = 0; i < c2.count; i++) { const r = c2.getX(i), gg = c2.getY(i), b = c2.getZ(i), l = r * .3 + gg * .59 + b * .11; c2.setXYZ(i, (r + (l - r) * .22) * .86, (gg + (l - gg) * .22) * .86, (b + (l - b) * .22) * .86); } c2.needsUpdate = true; o.userData.kitToned = true; }
+      o.material = m;
+    } else { o.material = m0.clone(); o.material.transparent = false; o.material.opacity = 1; if (/eye|pupil/.test(nm) && 'clearcoat' in o.material) { o.material.clearcoat = Math.min(o.material.clearcoat || 0, .35); o.material.clearcoatRoughness = .2; o.material.roughness = Math.max(o.material.roughness, .3); } } // (an eye: wet, but not a toy's shiny bead)
+  });
+  const bb = new T.Box3().setFromObject(out), sz = bb.getSize(new T.Vector3()), k = L / Math.max(sz.x, 1e-3);
+  out.scale.setScalar(k); out.position.set(-(bb.min.x + bb.max.x) / 2 * k, -bb.min.y * k, -(bb.min.z + bb.max.z) / 2 * k);
+  G.add(out); G.userData.model = 'blender';
+  return G;
+}
 function kit3d(T, s, mat) {
   const t = String(s.t || '').toLowerCase(), list = KIT3_KINDS[t], kind = list ? (list.includes(String(s.kind || '').toLowerCase()) ? String(s.kind).toLowerCase() : list[0]) : '';
   const pos = Array.isArray(s.pos) ? s.pos : [0, 0, 0];
@@ -4872,6 +4932,14 @@ function kit3d(T, s, mat) {
     }
     // facing: its front toward +x, or the way asked
     G.rotation.y = ({ '-x': Math.PI, z: -Math.PI / 2, '-z': Math.PI / 2 })[s.facing] || 0;
+  } else if (t === 'animal' && KIT_GLB[kind] && kitGlbs.has(KIT_GLB[kind]) && !s.built) { // (v408) the lifelike Blender one
+    const L = Math.min(14, Math.max(.1, Math.abs(n3(s.w ?? s.size ?? s.len, 3)))), body = kitGlbAnimal(T, kitGlbs.get(KIT_GLB[kind]), L, mat, KIT_GLB[kind]), swims = ['shark', 'fish', 'snake'].includes(kind);
+    G.add(body); G.userData.model = 'blender';
+    if (!s.still) G.userData.animate = (time) => { // (it breathes, and looks about; a fish or a snake sways)
+      if (swims) { body.rotation.y = Math.sin(time * 1.4) * .08; body.position.y = Math.sin(time * .9) * .01 * L; }
+      else { body.scale.y = 1 + Math.sin(time * 1.7) * .007; body.rotation.z = Math.sin(time * .6) * .012; }
+    };
+    G.rotation.y = ({ '-x': Math.PI, z: -Math.PI / 2, '-z': Math.PI / 2, left: Math.PI })[s.facing] || 0;
   } else if (t === 'animal') { // (v327) an animal in 3D, its front toward +x, standing on the ground (y 0), w its length; it moves
     const A = ANIMALS[kind] || ANIMALS.lion, L = Math.min(14, Math.max(.1, Math.abs(n3(s.w ?? s.size ?? s.len, 3))));
     const C = (h) => new T.Color(h), col = C(A.col), col2 = C(A.col2 || A.col), dk = C(A.dk || kitDark3(A.col));
@@ -5076,6 +5144,58 @@ function kit3d(T, s, mat) {
         const ff = new T.Mesh(new T.SphereGeometry(.025 * L, 10, 8), web); ff.scale.set(1.5, .25, 1.3); ff.position.set(.085 * L, -.112 * L, sd * .055 * L); fl.add(ff);
       });
       speed = 1.2;
+    } else if (A.b === 'butterfly') { // (v408) a real one: curved wings painted with their veins, dark borders and white spots, a ringed body, clubbed antennae, six legs
+      const y0 = .42 * L, dark = A.dk, morpho = kind === 'morpho';
+      part(ell(.05 * L, .032 * L, .034 * L, 20, .02), .03 * L, y0, 0, null, dark); // the furry thorax
+      for (let k = 0; k < 7; k++) { const u = k / 6; part(new T.SphereGeometry((.026 - .013 * u) * L, 14, 10), (-.025 - u * .17) * L, y0 - u * .014 * L, 0, null, dark); } // the abdomen, in rings
+      part(new T.SphereGeometry(.024 * L, 14, 10), .095 * L, y0 + .004 * L, 0, null, dark); eyes(.108 * L, y0 + .01 * L, .016 * L, .011 * L);
+      const thin = plainM(dark, .55);
+      [-1, 1].forEach((sd) => {
+        const ap = [[.1, .018, .008], [.17, .06, .03], [.24, .1, .055]].map(([a, b, c]) => new T.Vector3(a * L, y0 + b * L, c * sd * L));
+        G.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(ap), 16, .0035 * L, 6), thin));
+        const club = new T.Mesh(new T.SphereGeometry(.009 * L, 10, 8), thin); club.position.copy(ap[2]); club.scale.set(1.7, 1, 1); G.add(club);
+        for (let k = 0; k < 3; k++) { const x = (.06 - k * .03) * L; G.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3([new T.Vector3(x, y0 - .02 * L, .01 * sd * L), new T.Vector3(x + (1 - k) * .03 * L, y0 - .05 * L, .05 * sd * L), new T.Vector3(x + (1 - k) * .05 * L, y0 - .1 * L, .07 * sd * L)]), 10, .0025 * L, 5), thin)); }
+      });
+      // the wing outlines (forward along x, out from the body): the forewing long and pointed, the hindwing rounded
+      const FW = [[0, 0], [.06, .08], [.12, .2], [.17, .32], [.19, .4], [.15, .43], [.06, .39], [-.04, .34], [-.1, .28], [-.1, .18], [-.07, .08], [-.03, .02]];
+      const HW = [[-.02, 0], [-.01, .1], [-.02, .2], [-.06, .27], [-.12, .3], [-.19, .28], [-.24, .22], [-.25, .14], [-.21, .07], [-.13, .02], [-.06, 0]];
+      const wingTex = (pts, fore) => { // painted on a canvas in the wing's own outline
+        let mnx = 9, mny = 9, mxx = -9, mxy = -9; pts.forEach(([a, b]) => { mnx = Math.min(mnx, a); mny = Math.min(mny, b); mxx = Math.max(mxx, a); mxy = Math.max(mxy, b); });
+        const box = { mnx, mny, w: mxx - mnx, h: mxy - mny };
+        try {
+          const S = 256, c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d');
+          const P = ([a, b]) => [(a - mnx) / box.w * S, (1 - (b - mny) / box.h) * S];
+          x.beginPath(); pts.forEach((q, k) => { const [u, v] = P(q); k ? x.lineTo(u, v) : x.moveTo(u, v); }); x.closePath(); x.save(); x.clip();
+          const [bx, by] = P([0, 0]);
+          if (morpho) { const g = x.createRadialGradient(bx, by, 10, bx, by, S); g.addColorStop(0, '#2a3a8a'); g.addColorStop(.25, '#2f8cf0'); g.addColorStop(.6, '#5ec8ff'); g.addColorStop(1, '#1d5fc8'); x.fillStyle = g; }
+          else { const g = x.createRadialGradient(bx, by, 10, bx, by, S); g.addColorStop(0, '#b04a0a'); g.addColorStop(.45, '#e2700e'); g.addColorStop(1, '#ee8a1c'); x.fillStyle = g; }
+          x.fillRect(0, 0, S, S);
+          const far = pts.filter(([a, b]) => Math.hypot(a, b) > .16);
+          x.strokeStyle = morpho ? 'rgba(10,20,60,.35)' : '#17120e'; x.lineWidth = morpho ? 1.5 : 4.5; x.lineCap = 'round';
+          for (let k = 0; k < 7; k++) { const t = (k + .5) / 7, q = far[Math.min(far.length - 1, Math.floor(t * far.length))], [u, v] = P(q); x.beginPath(); x.moveTo(bx, by); x.quadraticCurveTo((bx + u) / 2 + (v - by) * .08, (by + v) / 2 - (u - bx) * .08, u, v); x.stroke(); } // the veins
+          x.lineWidth = morpho ? 46 : 30; x.strokeStyle = '#141210'; x.beginPath(); pts.forEach((q, k) => { const [u, v] = P(q); k ? x.lineTo(u, v) : x.moveTo(u, v); }); x.closePath(); x.stroke(); // the dark border
+          x.fillStyle = '#f4f0e6'; // two rows of white spots in the border
+          for (let k = 1; k < far.length - 1; k += 3) for (let s2 = 0; s2 < 2; s2++) { const [u0, v0] = P(far[k]), [u1, v1] = P(far[k + 1]); const mu = (u0 + u1) / 2, mv = (v0 + v1) / 2, d = Math.hypot(mu - bx, mv - by) || 1, inset = morpho ? 8 + s2 * 9 : 5 + s2 * 8; x.beginPath(); x.arc(mu - (mu - bx) / d * inset, mv - (mv - by) / d * inset, morpho ? 1.8 : 2.4 - s2 * .5, 0, Math.PI * 2); x.fill(); }
+          if (fore && !morpho) { const [u, v] = P([.22, .37]); [[0, 0, 5], [-10, 6, 4], [-18, 2, 3.5], [8, 10, 3]].forEach(([dx, dy, r]) => { x.beginPath(); x.arc(u + dx, v + dy, r, 0, Math.PI * 2); x.fill(); }); } // the pale spots by the tip
+          x.restore();
+          const t = new T.CanvasTexture(c); if ('colorSpace' in t && T.SRGBColorSpace) t.colorSpace = T.SRGBColorSpace; return { t, box };
+        } catch (e) { return { t: null, box }; }
+      };
+      const smooth = (pts) => new T.CatmullRomCurve3(pts.map(([a, b]) => new T.Vector3(a, b, 0)), true, 'centripetal').getPoints(72).map((v) => [v.x, v.y]);
+      const FWs = smooth(FW), HWs = smooth(HW), texF = wingTex(FWs, true), texH = wingTex(HWs, false);
+      [-1, 1].forEach((sd) => { const wp = pivot(.02 * L, y0 + .01 * L, 0); wings.push([wp, sd]);
+        [[FWs, texF, 0], [HWs, texH, -.001 * L]].forEach(([pts, tx, d]) => {
+          const sh = new T.Shape(); pts.forEach(([a, b], k) => (k ? sh.lineTo(a * L, b * L) : sh.moveTo(a * L, b * L)));
+          const g = new T.ShapeGeometry(sh, 4), p = g.attributes.position, uv = g.attributes.uv;
+          for (let i = 0; i < p.count; i++) uv.setXY(i, (p.getX(i) / L - tx.box.mnx) / tx.box.w, (p.getY(i) / L - tx.box.mny) / tx.box.h);
+          g.rotateX(-Math.PI / 2); if (sd < 0) g.scale(1, 1, -1);
+          for (let i = 0; i < p.count; i++) { const o = Math.abs(p.getZ(i)) / (.42 * L); p.setY(i, p.getY(i) + .035 * L * o * o - .01 * L * Math.max(0, p.getX(i) / L) * o); } // gently curved, as a real wing is
+          g.computeVertexNormals();
+          const m = M('#ffffff', .62).clone(); m.side = T.DoubleSide; if (tx.t) m.map = tx.t; else m.color = new T.Color(A.col);
+          const e = new T.Mesh(g, m); e.position.y = d; wp.add(e);
+        });
+      });
+      speed = 6;
     } else if (A.b === 'butterfly' || A.b === 'bee') {
       const bee = A.b === 'bee';
       const body = part(ell((bee ? .2 : .03) * L, (bee ? .09 : .03) * L, (bee ? .09 : .03) * L, 20, 0), 0, .4 * L, 0, null, bee ? null : A.dk);

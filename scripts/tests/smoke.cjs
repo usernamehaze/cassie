@@ -18496,7 +18496,7 @@ test('v348 a body system drawn in the chat has "See the whole body": it opens Ex
   try {
     await page.evaluate(() => { chatLog.innerHTML = ''; state.messages = []; liveDrawReply('how does digestion work in 3d', true); });
     await page.waitForSelector('#chat-log .ld .ld-live.off', { state: 'attached', timeout: 120000 });
-    expect(/See the whole body/.test(await page.textContent('#chat-log .ld .ld-explore')), 'the body system has the button');
+    expect(/Open in Labs/.test(await page.textContent('#chat-log .ld .ld-explore')), 'the body system has the button');
     await page.click('#chat-log .ld .ld-explore');
     await page.waitForFunction(() => { const on = [...document.querySelectorAll('.x3d-sys[aria-pressed="true"]')].map((c) => c.dataset.sys); return on.length === 1 && on[0] === 'digestive'; }, null, { timeout: 60000 });
     await page.evaluate(() => { const c = document.querySelector('.x3d-close'); if (c) c.click(); });
