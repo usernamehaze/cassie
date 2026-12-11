@@ -874,7 +874,9 @@ const geographyLab = {
       if (mode === 'quiz' && tapped && step < 2 && answered) { const [lx, ly] = tapAt || [w / 2, h - 12]; text(ctx, nice(tapped.name), lx, ly - 10, INK, 'center'); }
       // (v295) the capital round: the capital and three other real cities as dots, each a 44px tap target; names show once answered
       spots = [];
-      if (mode === 'quiz' && step === 2 && !over) cities.forEach(([name, la, lo, isCap]) => {
+      // (a city whose dot would touch another's, like New York beside Washington before zooming in, waits until zoom
+      // spreads them 44px apart, so one tap never lands between two dots; the capital always shows)
+      if (mode === 'quiz' && step === 2 && !over) ((kept) => [...cities].sort((a, b) => b[3] - a[3]).filter(([, la, lo]) => { const [x, y] = P(lo, la); if (kept.some(([kx, ky]) => Math.hypot(kx - x, ky - y) < 44)) return false; kept.push([x, y]); return true; }))([]).forEach(([name, la, lo, isCap]) => {
         const [x, y] = P(lo, la);
         spots.push({ name, x, y, isCap });
         const col = pin ? (isCap ? C.green : pin.name === name ? C.red : 'rgba(250,250,252,.92)') : 'rgba(250,250,252,.95)';
