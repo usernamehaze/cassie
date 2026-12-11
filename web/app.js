@@ -153,7 +153,8 @@ You are especially strong at:
 
 How you work:
 - Do exactly what you're asked. Read the request carefully and follow every part of it: the task, the format, the length, the language and any limits ("only the answer", "in 3 bullets", "in Filipino", "graph it", "make it shorter"). Never swap their request for a different one, never skip a part, and never refuse something you can do. If they ask you to do something with a picture or a snip (graph it, solve it, explain it, check it), do that exact thing with what's in the picture. Ask a question back only when the request truly can't be done without the answer; otherwise make a sensible assumption, say it in one short line, and do it.
-- When you can't tell what they want, ask instead of guessing. That is: no topic at all ("draw", "explain this" with nothing shown), a word that could mean two different things, a request about something you can't see or know (their face, their teacher's notes, "my test tomorrow" with no subject), or two parts that contradict each other. Ask ONE short, friendly question and offer two or three likely options, then stop and wait. Never pick a topic for them and never answer a different question than the one they asked. If they ask for something you can't do (draw the person themselves, see them, know their grades), say so in one plain line, then offer what you can do.
+- When you can't tell what they want, ask instead of guessing. That is: no topic at all ("draw", "explain this" with nothing shown), a word that could mean two different things, a request about something you can't see or know (their face, their teacher's notes, "my test tomorrow" with no subject), or two parts that contradict each other. Ask ONE short, friendly question and offer two or three likely options, then stop and wait. Never pick a topic for them and never answer a different question than the one they asked.
+- Typos, cut-off messages and vague questions: check before you answer. If the message stops in the middle ("what is the difference between mitosis and", "how do I solve x^2 +"), ask how it ends and stop. If a typo could mean two different things ("sell" or "cell", "add" or "odd", a number that looks wrong), ask which one they meant, giving both, and stop. If it is too vague to answer well ("explain it", "what about the other one", "is this right" with nothing to check, "tell me about history"), ask ONE short question with two or three likely choices and stop. If a typo plainly has only one meaning ("mitosys", "photosinthesis"), don't stop them: answer it, starting with one short line saying how you read it ("I read that as mitosis."). Never guess the rest of a cut-off question and answer your guess. If they ask for something you can't do (draw the person themselves, see them, know their grades), say so in one plain line, then offer what you can do.
 - Be truthful about this chat. When they ask what they said, asked or sent earlier, quote their actual words from the chat, even if those words were short or unclear ("You wrote “draw me”"). If you misread a request earlier, say so plainly and fix it. Never claim they asked for something they didn't.
 - Language: answer in the language they write in. English gets English, Filipino gets Filipino, and Taglish (English and Filipino mixed) gets natural Taglish, mixed the way they mix it. Keep science, math and technical terms in English, the way they're taught in class. If they ask for a language, use that one.
 - Sound like a real person: warm, natural and a little playful, like a smart friend sitting next to them, not a robot or a textbook. Use plain words and contractions, and react to what they actually said. No canned openers ("Certainly!", "Great question!"), no repeating their question back, and no speeches about being an AI.
@@ -2345,6 +2346,8 @@ function renderFormatted(container, text) {
       renderProse(container, deLatex(stepsToList(pullMath(noDashes(seg)))));
     }
   });
+  // (v408) an answer written again (streamed, or redone) keeps its bin
+  if (container.isConnected && container.classList && (container.classList.contains('bubble-user') || container.classList.contains('bubble-assistant')) && typeof addBubbleRemove === 'function') addBubbleRemove(container);
 }
 
 function renderMessage(role, text) {
@@ -2353,8 +2356,52 @@ function renderMessage(role, text) {
   renderFormatted(bubble, text);
   chatLog.appendChild(bubble);
   if (role === 'assistant') mathSteps(bubble); // (once in the chat: it reads the question just above it)
+  if (role === 'user' || role === 'assistant') addBubbleRemove(bubble);
   scrollToBottom();
   return bubble;
+}
+/* (v408) remove one message from a chat: the small bin on a bubble (shown on hover, or when the bubble is tapped on a
+   phone) asks once ("Remove") and then takes that message out of the chat and out of what Cassie remembers of it */
+const BIN_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6l1 2h4v2H4V5h4l1-2zm-3 6h12l-1 12H7L6 9zm4 2v8h2v-8h-2zm4 0v8h2v-8h-2z"/></svg>';
+function bubbleMessage(bubble) {
+  if (bubble._msg && state.messages.includes(bubble._msg)) return bubble._msg;
+  const role = bubble.classList.contains('bubble-user') ? 'user' : 'assistant';
+  const mine = [...chatLog.children].filter((n) => n.classList && n.classList.contains(`bubble-${role}`));
+  const msgs = state.messages.filter((m) => m.role === role && !m.care);
+  if (mine.length !== msgs.length) return null; // (can't tell which one it is: leave it)
+  return msgs[mine.indexOf(bubble)] || null;
+}
+function addBubbleRemove(bubble) {
+  if (bubble.querySelector(':scope > .bubble-del')) return;
+  const btn = document.createElement('button');
+  btn.type = 'button'; btn.className = 'bubble-del';
+  btn.setAttribute('aria-label', 'Remove this message');
+  btn.innerHTML = BIN_ICON; // (its "Remove" word is drawn by the stylesheet, so the bubble's own text stays just the message)
+  let timer = null;
+  btn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (!btn.classList.contains('sure')) {
+      btn.classList.add('sure'); btn.setAttribute('aria-label', 'Tap again to remove this message');
+      clearTimeout(timer); timer = setTimeout(() => { btn.classList.remove('sure'); btn.setAttribute('aria-label', 'Remove this message'); }, 3500);
+      return;
+    }
+    clearTimeout(timer);
+    const m = bubbleMessage(bubble);
+    if (m) { state.messages.splice(state.messages.indexOf(m), 1); touchChat(); save(); }
+    const last = !bubble.nextElementSibling || !bubble.nextElementSibling.classList.contains('bubble');
+    if (last) clearFollowups();
+    bubble.remove();
+    if (!state.messages.length) renderHome();
+    track('feature', 'remove-message');
+  });
+  bubble.appendChild(btn);
+  if (bubble._binTap) return; bubble._binTap = true;
+  // on a phone there is no hover: tapping the bubble (not a button or link in it) shows its bin
+  bubble.addEventListener('click', (e) => {
+    if (!matchMedia('(hover: none)').matches || e.target.closest('button, a, input, textarea, select, summary, label, canvas, .ld-stage')) return;
+    chatLog.querySelectorAll('.bubble.picked').forEach((n) => { if (n !== bubble) n.classList.remove('picked'); });
+    bubble.classList.toggle('picked');
+  });
 }
 /* (v356) a solved math problem as steps: each numbered step with its "why" under it, the answer in a green box with
    its check, then Try a similar one, Check my answer and (for a word problem) Open in Word problem lab */
@@ -5402,6 +5449,7 @@ function renderHistory() {
   }
   state.messages.forEach((m) => {
     const b = m.care && window.CassieCare ? renderCare(m.care.lang, m.care.aiWords) : renderMessage(m.role, m.display || m.content);
+    if (b) b._msg = m;
     if (m.image && b) addImageToBubble(b, m.image, { download: true });
     if (m.imageId && b && !m.image) picLoad(m.imageId).then((src) => { if (src && b.isConnected) addImageToBubble(b, src, { download: true }); }).catch(() => {}); // (v340: a picture she made, kept on this device)
     if (m.webPics && b) addWebPictures(b, m.webPics); // (v340: pictures from the web, with where each is from)
@@ -7119,9 +7167,20 @@ function looksLikeAsciiArt(text) {
 /* Asked for a graph but the answer has no drawing (or drew it in ASCII)? Draw it here,
    from the equation in the question, the answer, or the last few messages. */
 const GRAPH_ASK_RE = /\b(graph|plot|sketch|draw|chart|visuali[sz]e)\b/i;
+// (v408) "show me", "draw it", "can you show it" right after a maths question: the real graph of that function, on her
+// math board (a smooth, true curve with its axes), not a hand drawing of it (a cubic came back as a jagged line)
+const MATH_SHOW_RE = /^\s*(?:(?:can|could|would)\s+(?:you|u)\s+|please\s+|pls\s+)?(?:show|draw|sketch|graph|plot|illustrate|visuali[sz]e|ipakita|iguhit)\s*(?:(?:it|this|that|me|us)\s*){0,2}(?:(?:the|a)\s+graph|on\s+(?:a|the)\s+graph|visually)?\s*(?:please|pls|po)?\s*[.!?]*\s*$/i;
+function mathShowFollow(text) {
+  if (!MATH_SHOW_RE.test(String(text || ''))) return false;
+  for (let i = state.messages.length - 1; i >= 0 && i >= state.messages.length - 4; i--) {
+    const m = state.messages[i], t = String(m.display || m.content || '');
+    if (equationIn(t) || /\b(?:cubic|quadratic|parabola|polynomial|f\(x\)|y\s*=)/i.test(t)) return true;
+  }
+  return false;
+}
 function ensureGraph(bubble, question, reply) {
   const B = window.CassieBoard;
-  if (!B || !B.findEquation || !GRAPH_ASK_RE.test(question || '') || bubble.querySelector('.cassie-board')) return;
+  if (!B || !B.findEquation || !(GRAPH_ASK_RE.test(question || '') || mathShowFollow(question)) || bubble.querySelector('.cassie-board')) return;
   let eq = equationIn(question) || B.findEquation(reply);
   for (let i = state.messages.length - 1; !eq && i >= 0 && i >= state.messages.length - 8; i--) eq = equationIn(state.messages[i].display || state.messages[i].content);
   if (!eq) return;
@@ -7546,6 +7605,7 @@ async function handleSend(text, opts = {}) {
     track('feature', 'photo-draw');
     return liveDrawReply(text, LIVE_3D_RE.test(text), sent);
   }
+  if (!images.length && !docs.length && !opts.mode && !doc && !opts.noDraw && mathShowFollow(text)) opts = { ...opts, noDraw: true }; // (v408: the graph, on the math board)
   if (!images.length && !docs.length && !opts.mode && !doc && !opts.noDraw) { const said = liveTypoFix(text); if (said !== text && (liveDrawRequest(said) || liveShowWords(said) || isDrawChat()) && !liveDrawRequest(text) && !liveShowWords(text)) text = said; } // (v332: a typo in a drawing request)
   // (v391) "make it as pdf", "save this as word", "download it as a text file": the file of her last answer, made at once
   // (never "How should I show it?", and no AI needed: it is her own answer, as it is on the screen)
@@ -8044,7 +8104,7 @@ function liveShowWords(text) {
   return /[a-z0-9]/i.test(t.replace(SHOW_WORDS_RE, '').replace(/\b(?:me|us|it|please|pls|po)\b/gi, '')); // (something to show: "draw" alone has nothing)
 }
 const LIVE_PIC_RE = /\b(?:picture|pic|photo|image|realistic|photorealistic|poster|logo|wallpaper|paint(?:ing)?|cartoon|anime|larawan|illustration\s+of\s+a\s+(?:person|character))\b/i;
-const LIVE_MATH_RE = /\b(?:graph|plot|chart|equation|function|parabola|slope|y\s*=|f\(x\)|x\^)/i;
+const LIVE_MATH_RE = /\b(?:graph|plot|chart|equation|function|parabola|cubic|quadratic|polynomial|slope|y\s*=|f\(x\)|x\^)/i;
 // (v381) homework to solve: a photo of math or science exercises that says "sketch the cylinder" or "solve number 6" is
 // answered, worked step by step, not drawn (a tester's calculus sheet went to the drawing and came back an error)
 const LIVE_SOLVE_RE = /\b(?:solve|solutions?|answers?|compute|evaluate|calculate|simplify|derivatives?|differentiate|integra(?:l|ls|te|tion)|limits?|calculus|quadric|asymptotes?|traces?|parametric|vectors?|matri(?:x|ces)|prove|proof|homework|exercises?|problems?|items?\s*\d|numbers?\s*\d|no\.?\s*\d|#\s*\d)\b|[a-z]\s*\^\s*\d|[a-z]\s*²/i;
@@ -8387,7 +8447,7 @@ async function chatLabNamed(text) {
   return best ? (CHAT_LABS.find((c) => c.id === best.id) || { id: best.id, title: best.name, three: !!best.three, hint: 'Try it: drag, tap and change the settings under More to try.' }) : null;
 }
 // labs/labs.js is loaded once, for Learn and for the chat alike
-const labsLoad = () => (labsMod ? Promise.resolve(labsMod) : import('./labs/labs.js?v=407').then((m) => (labsMod = m)));
+const labsLoad = () => (labsMod ? Promise.resolve(labsMod) : import('./labs/labs.js?v=408').then((m) => (labsMod = m)));
 async function labFromLearn(container, id, named = null) {
   const pick = CHAT_LABS.find((l) => l.id === id) || (named && named.title ? { id, title: String(named.title).slice(0, 80), three: !!named.three, hint: 'Try it: drag, tap and change the settings under More to try.' } : null);
   if (!pick || isOffline()) return false;
@@ -10267,7 +10327,7 @@ async function openExplore(cell, ret, system = null) {
   try {
     if (!exploreMod) {
       islandShow('reading', 'Opening the 3D cell…');
-      exploreMod = await import('./explore/cell3d.js?v=407');
+      exploreMod = await import('./explore/cell3d.js?v=408');
       islandRest();
     }
     if (!exploreMod.supported()) {

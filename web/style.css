@@ -4884,3 +4884,27 @@ html.lgm .lgp-scrolls.lgp-b::before, html.lgm .lgp-scrolls.lgp-a::after { displa
 .ld-lab .ld-lab-open { align-self: flex-start; min-height: 44px; }
 .ld-lab-off { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2, 8px); }
 .ld-lab-off p { margin: 0; }
+
+/* (v408) remove one message: a bin on the bubble's corner (hover, keyboard focus, or a tap on a phone), asking once */
+.bubble-user, .bubble-assistant { position: relative; }
+.bubble-del {
+  position: absolute; top: 50%; right: 100%; transform: translateY(-50%); z-index: 2;
+  display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  min-width: 44px; min-height: 44px; padding: 0 12px; margin: 0;
+  border: 0; background: transparent; color: var(--muted); cursor: pointer;
+  opacity: 0; pointer-events: none; transition: opacity .15s ease;
+}
+.bubble-del::before {
+  content: ''; position: absolute; inset: 6px; border-radius: 999px;
+  background: var(--surface); border: 1px solid var(--border); z-index: -1;
+}
+.bubble-del svg { width: 16px; height: 16px; fill: currentColor; }
+.bubble-assistant > .bubble-del { right: auto; left: 100%; top: 0; transform: none; } /* (beside the bubble, on the side away from the edge) */
+@media (max-width: 600px) { .bubble-assistant > .bubble-del.sure { left: auto; right: 0; top: -16px; } } /* (the wider Remove sits on the bubble's corner, inside the screen) */
+.bubble-del.sure { color: var(--danger); font-size: .8rem; font-weight: 700; }
+.bubble-del.sure::after { content: 'Remove'; }
+.bubble:hover > .bubble-del, .bubble:focus-within > .bubble-del, .bubble.picked > .bubble-del, .bubble-del.sure { opacity: 1; pointer-events: auto; }
+@media (hover: hover) { .bubble-del { pointer-events: auto; } .bubble-del:hover { color: var(--text); } .bubble-del.sure:hover { color: var(--danger); } } /* (with a mouse it shows as the pointer reaches it) */
+.bubble-del:focus-visible { opacity: 1; pointer-events: auto; outline: 2px solid var(--text); outline-offset: -4px; border-radius: 999px; }
+@media (prefers-reduced-motion: reduce) { .bubble-del { transition: none; } }
+@media print { .bubble-del { display: none; } }

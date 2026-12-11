@@ -447,7 +447,16 @@
   // (a note can carry math with no $…$ round it, like "\int 2x e^x dx": runs of words that are plainly math are drawn as math, the rest stays words)
   const MATH_CORE = /\\[a-zA-Z]+|\\[,;!]|[\^_]|[=<>]|\d[a-zA-Z]/;
   const NOT_MATH = /^(a|an|is|in|of|to|by|on|at|as|or|if|it|be|so|we|us|up|do|no|and|the|I|A)$/;
-  const mathy = (w) => MATH_CORE.test(w) || /^[-+*/×÷−()[\]{}|,.\d]+$/.test(w) || (/^[a-zA-Z]{1,2}$/.test(w) && !NOT_MATH.test(w));
+  const mathy = (w) => MATH_CORE.test(w) || /^[-+*/×÷−()[\]{}|,.\d]+$/.test(w) || (/^[a-zA-Z]{1,2}$/.test(w) && !NOT_MATH.test(w)) || /^[a-zA-Z]{1,3}\([^()\s]{1,12}\)[.,;:!?]?$/.test(w);
+  // (v408) a line that is a sentence (a word problem: "f(x) = k has three real solutions. Which value of k?") is words with
+  // maths in them, not one long formula: as one formula its spaces vanished ("khasthreerealsolutions")
+  const PLAIN_FN = /^(sin|cos|tan|sec|csc|cot|log|ln|exp|lim|max|min|mod|det|gcd|lcm)$/i;
+  const isSentence = (t) => !/\\text\s*\{/.test(t) && String(t).split(/\s+/).filter((w) => /^[A-Za-z][A-Za-z'’-]{2,}[.,;:!?]?$/.test(w) && !PLAIN_FN.test(w.replace(/[.,;:!?]+$/, '')) && !/\\/.test(w)).length >= 2;
+  function mathLine(node, text, display) {
+    const t = String(text || '');
+    if (/\$|\\\(/.test(t) || isSentence(t)) { node.classList.add('cbs-words'); wordsWithMath(node, t); return; }
+    node.innerHTML = texToMathML(t, display);
+  }
   function bareMath(node, text) {
     const words = text.split(/(\s+)/);
     let i = 0;
@@ -455,7 +464,7 @@
     while (i < words.length) {
       if (!/\S/.test(words[i]) || !mathy(words[i])) { put(words[i]); i++; continue; }
       let j = i, core = false;
-      while (j < words.length && (!/\S/.test(words[j]) || mathy(words[j]))) { if (/\S/.test(words[j]) && MATH_CORE.test(words[j])) core = true; j++; }
+      while (j < words.length && (!/\S/.test(words[j]) || mathy(words[j]))) { if (/\S/.test(words[j]) && MATH_CORE.test(words[j])) core = true; j++; if (/[,;]$/.test(words[j - 1])) break; }
       while (j > i && !/\S/.test(words[j - 1])) j--;
       let run = words.slice(i, j).join('');
       if (!core) { put(run); i = j; continue; }
@@ -513,6 +522,7 @@
 .cbs-boxed{border:2px solid #ffe27a;padding:2px 6px;border-radius:4px}
 .cbs-cancel{text-decoration:line-through;text-decoration-color:#ff8a8a;opacity:.85}
 .cbs-im math{font-size:1.1em}
+.cbs-words{font-size:1.05em;line-height:1.6}
 @container (max-width:520px){.cbs{padding:16px 14px 12px}.cbs math{font-size:1.1em}.cbs-step{grid-template-columns:26px minmax(0,1fr);column-gap:10px;padding:10px 4px}.cbs-n{grid-row:auto;margin-top:2px}.cbs-why{grid-column:1/-1}.cbs-step.open .cbs-ask{grid-column:1/-1}}
 @media (prefers-reduced-motion:reduce){.cbs-step,.cbs-why,.cbs-answer,.cbs-check{transition:none}.cbs-step.writing .cbs-math{animation:none}}`;
     (shadow || document.head).appendChild(st);
@@ -526,13 +536,13 @@
     if (spec.topic) { const tp = el('span', 'cbs-topic'); tp.textContent = String(spec.topic).slice(0, 80); top.appendChild(tp); }
     box.appendChild(top);
     if (spec.title) { const h = el('p', 'cbs-title'); wordsWithMath(h, String(spec.title).slice(0, 200)); box.appendChild(h); }
-    if (spec.given) { const g = el('div', 'cbs-given'); const l = el('span', 'cbs-label'); l.textContent = 'The problem'; g.appendChild(l); const m = el('div'); m.innerHTML = texToMathML(String(spec.given).slice(0, 600), true); g.appendChild(m); box.appendChild(g); }
+    if (spec.given) { const g = el('div', 'cbs-given'); const l = el('span', 'cbs-label'); l.textContent = 'The problem'; g.appendChild(l); const m = el('div'); mathLine(m, String(spec.given).slice(0, 600), true); g.appendChild(m); box.appendChild(g); }
     const ol = el('ol', 'cbs-steps');
     const steps = (Array.isArray(spec.steps) ? spec.steps : []).slice(0, 30).map((s) => (typeof s === 'string' ? { do: s } : s || {}));
     const items = steps.map((s, i) => {
       const li = el('li', 'cbs-step'); li.tabIndex = 0;
       const n = el('span', 'cbs-n'); n.textContent = String(i + 1); li.appendChild(n);
-      const m = el('div', 'cbs-math'); m.innerHTML = texToMathML(String(s.do || s.math || s.step || '').slice(0, 600), true); li.appendChild(m);
+      const m = el('div', 'cbs-math'); mathLine(m, String(s.do || s.math || s.step || '').slice(0, 600), true); li.appendChild(m);
       const why = el('div', 'cbs-why'); wordsWithMath(why, String(s.why || s.say || '').slice(0, 400)); li.appendChild(why);
       if (typeof (window.CassieBoard && window.CassieBoard.onAsk) === 'function') { // (only where a question can be sent)
         const ask = el('button', 'cbs-ask'); ask.type = 'button'; ask.textContent = 'Explain this step more';
@@ -546,7 +556,7 @@
     });
     box.appendChild(ol);
     let ans = null, chk = null;
-    if (spec.answer) { ans = el('div', 'cbs-answer'); const l = el('span', 'cbs-label'); l.textContent = 'Answer'; ans.appendChild(l); const m = el('div'); m.innerHTML = texToMathML(String(spec.answer).slice(0, 400), true); ans.appendChild(m); box.appendChild(ans); }
+    if (spec.answer) { ans = el('div', 'cbs-answer'); const l = el('span', 'cbs-label'); l.textContent = 'Answer'; ans.appendChild(l); const m = el('div'); mathLine(m, String(spec.answer).slice(0, 400), true); ans.appendChild(m); box.appendChild(ans); }
     if (spec.check) { chk = el('p', 'cbs-check'); wordsWithMath(chk, 'Check: ' + String(spec.check).slice(0, 300)); box.appendChild(chk); }
     if (spec.graph && (spec.graph.fn || typeof spec.graph === 'string')) {
       const gw = el('div', 'cbs-graph'); box.appendChild(gw);

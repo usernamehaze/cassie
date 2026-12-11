@@ -1413,6 +1413,37 @@ test('v333 "only show me the heart" is the book heart; when every AI fails, she 
   expect(!errors.length, 'page errors: ' + errors.join(' | '));
   await ctx.close();
 });
+test('v408 a word problem on the math board keeps its spaces; "show me" after a maths question is the real graph; one message can be removed from a chat; Cassie asks about a cut off, two way or vague question', async (b) => {
+  const { ctx, page, errors } = await open(b, { device: 'iPhone 13', viewport: { width: 390, height: 844 }, server: false, lite: 'off', state: { groqKey: 'gsk_test', theme: 'dark' }, fakeGroq: async () => ({ text: 'The graph is below.' }) });
+  const r = await page.evaluate(async () => {
+    const box = document.createElement('div'); document.body.appendChild(box);
+    window.CassieBoard.renderInto(box, { type: 'solve', topic: 'Cubics', given: 'For which value of k, with k between -\\frac{11}{4} and \\frac{11}{4}, f(x) = k has three real solutions. Which value of k?', steps: [{ do: 'x = \\pm 1', why: 'Turning points.' }], answer: 'k = 0' });
+    const given = box.querySelector('.cbs-given div').textContent; box.remove();
+    state.messages.push({ role: 'user', content: 'Let f(x) = x^3 - 3x. For which k does f(x) = k have three real solutions?' });
+    state.messages.push({ role: 'assistant', content: 'Between the turning values: -2 < k < 2.' });
+    state.messages.push({ role: 'user', content: 'thanks' });
+    state.messages.push({ role: 'assistant', content: 'Any time.' });
+    renderHistory();
+    const follow = [mathShowFollow('show me'), mathShowFollow('can you draw it?'), mathShowFollow('show me the heart')];
+    const bins = document.querySelectorAll('#chat-log .bubble-del').length;
+    const bin = document.querySelectorAll('#chat-log .bubble-user')[1].querySelector('.bubble-del');
+    bin.click(); const asked = bin.classList.contains('sure') && state.messages.length === 4;
+    bin.click();
+    const left = state.messages.map((m) => m.content);
+    await handleSend('show me');
+    for (let i = 0; i < 40 && !document.querySelector('#chat-log .cassie-board'); i++) await new Promise((res) => setTimeout(res, 100));
+    return { given, follow, bins, asked, left, graph: !!document.querySelector('#chat-log .cassie-board'), live: !!document.querySelector('#chat-log .ld-stage'), userText: document.querySelector('#chat-log .bubble-user').textContent };
+  });
+  expect(/has three real solutions\. Which value of k\?/.test(r.given) && !/khas/.test(r.given), 'the problem keeps its spaces: ' + r.given);
+  expect(r.follow.join() === 'true,true,false', '"show me" after maths is a graph, "show me the heart" is not: ' + r.follow);
+  expect(r.bins === 4 && r.asked && r.left.length === 3 && !r.left.includes('thanks'), 'every bubble has a bin; it asks once, then removes just that message: ' + JSON.stringify(r));
+  expect(!/Remove/.test(r.userText), 'the bin adds no words to the message');
+  expect(r.graph && !r.live, '"show me" draws the real graph on the math board, not a hand drawing');
+  const app = fs.readFileSync(fileAt('web/app.js'), 'utf8'), bgx = fs.readFileSync(fileAt('extension/background.js'), 'utf8');
+  expect(/Typos, cut-off messages and vague questions/.test(app) && /stops in the middle/.test(bgx) && /never ask how it ends/.test(bgx), 'Cassie asks about a cut off, two way or vague question (and never about a highlight)');
+  expect(!errors.length, 'page errors: ' + errors.join(' | '));
+  await ctx.close();
+});
 test('v332 a typo never hides a drawing ("shoe me how the heart works", "drw the water cycle", "a toastr"), but "what shoe should I buy" and "I drew a cat" stay as written; the 3D heart beats with blood flowing, the lungs breathe with air flowing, light runs through the eye; a kit food or appliance pulls apart; a drawing from the book or a kit is sketched a moment before it is drawn', async (b) => {
   const { ctx, page, errors } = await open(b, { device: 'iPhone 13', viewport: { width: 390, height: 844 }, server: false, book: true, lite: 'off', state: { groqKey: 'gsk_test', theme: 'dark' }, fakeGroq: async () => ({ text: 'Words answer.' }) });
   const r = await page.evaluate(async () => {
