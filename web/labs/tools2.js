@@ -426,7 +426,7 @@ const SORTS = {
     ['city', 0], ['teacher', 0], ['river', 0], ['Manila', 1], ['José Rizal', 1], ['Pacific Ocean', 1], ['flock', 2], ['team', 2], ['herd', 2]] },
 };
 const vennLab = {
-  id: 'venn', name: 'Venn & Matrix Sorter', subject: 'tools', levels: ['elem', 'hs', 'college'], wide: true,
+  id: 'venn', name: 'Venn & Matrix Sorter', subject: 'tools', levels: ['elem', 'hs'], wide: true,
   blurb: 'Sort facts into a Venn diagram (what is only in one, what is in both) or a matrix of groups, then check where each one belongs.',
   words: 'venn diagram compare contrast sort classify matrix groups categories similarities differences plant animal cell mitosis meiosis rocks nouns',
   icon: '<circle cx="18" cy="24" r="13"/><circle cx="30" cy="24" r="13"/>',

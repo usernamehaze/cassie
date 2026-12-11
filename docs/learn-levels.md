@@ -97,6 +97,14 @@ Sources:
 | Smart Flashcard Matrix | tools | College, LET and after graduation | College reviewing; board exam and LET review |
 | Timeline Builder | tools | High school, College | Junior High Araling Panlipunan; college Readings in Philippine History (CHED GE) |
 | Vocabulary Flash-Chain | tools | Grade school, High school | Grade school and Junior High English and Filipino, vocabulary |
+| Cause & Effect Mapper | tools | High school, College | Junior High Science and Araling Panlipunan, causes and effects (climate, floods, history); college Readings in Philippine History and Science Technology and Society (CHED GE) |
+| Parallel Timeline Comparator | tools | High school, College | Junior High Araling Panlipunan, Philippine and world history side by side; college Readings in Philippine History (CHED GE) |
+| Gap & Error Detective | tools | High school, College | Junior High Araling Panlipunan, chronology; college Readings in Philippine History (CHED GE) |
+| Algorithm & Process Tracer | tools | High school, College | SHS Computer Programming and Empowerment Technologies; college Mathematics in the Modern World, algorithms and number theory (CHED GE) |
+| Node & Link Builder | tools | High school, College | Junior High Science and Araling Panlipunan, concept maps; college reviewing |
+| Venn & Matrix Sorter | tools | Grade school, High school | Grade school Science and English, comparing and classifying (plant and animal cells, rocks, nouns); Junior High Science, mitosis and meiosis (MATATAG) |
+| Feynman Explainer | tools | High school, College | High school and college study skills, explaining a topic in plain words |
+| Proof & Step Scaffolder | tools | High school, College | Junior High Mathematics, solving linear equations and properties of equality (MATATAG); college Mathematics in the Modern World, simple proofs (CHED GE) |
 | Stoichiometry lab | chemistry | High school, College | Grade 9 and 10 Science, the mole concept and chemical reactions (MATATAG); SHS General Chemistry 1, stoichiometry and limiting reactants (STEM); college chemistry |
 | Word problem lab | math | Grade school, High school | Grade 4 to 6 Math, solving routine and non-routine word problems (MATATAG); Grade 7 and 8 Math, linear equations from word problems |
 | Statistics lab | math | High school, College | Grade 7 and 10 Math, statistics: mean, median, mode and spread (MATATAG); SHS Statistics and Probability; CHED Mathematics in the Modern World, data management |
