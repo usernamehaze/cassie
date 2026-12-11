@@ -410,7 +410,7 @@ html.lite .labs-shelf { background: var(--bg); }
 .tl-msg.bad { color: var(--lab-bad); } .tl-msg.muted { color: rgba(255, 255, 255, .55); }
 .tl-select, .tl-input, .tl-area { width: 100%; box-sizing: border-box; border-radius: 12px; border: 1px solid rgba(255, 255, 255, .2); background: rgba(255, 255, 255, .06); color: #f2f2f4; font: inherit; font-size: .88rem; padding: var(--sp-2, 8px) var(--sp-3, 12px); }
 .tl-area { resize: vertical; line-height: 1.45; }
-.tl-select option { color: #111; }
+.tl-select option { background: #16171c; color: #f2f2f4; } /* (v409: options readable on the dark list Windows draws) */
 .tl-make { margin-top: var(--sp-2, 8px); } .tl-make .tl-input { flex: 1; min-width: 140px; }
 .tl-paste { margin-top: var(--sp-2, 8px); font-size: .84rem; } .tl-paste summary { cursor: pointer; color: rgba(255, 255, 255, .7); } .tl-paste .tl-area { margin-top: var(--sp-2, 8px); }
 .tl-file { margin-top: var(--sp-2, 8px); position: relative; }
@@ -493,7 +493,7 @@ li.tl-ok { color: var(--lab-ok); } li.tl-bad { color: var(--lab-bad); }
 .tl-refs { padding: var(--sp-3, 12px) var(--sp-4, 16px); border-radius: 14px; background: rgba(255, 255, 255, .05); } .tl-refs ol { margin: 0; padding-left: 1.4em; font-size: .86rem; line-height: 1.5; display: grid; gap: var(--sp-2, 8px); } .tl-refs ol.tl-ieee { list-style: none; padding-left: 0; }
 .tl-form { position: absolute; inset: 0; z-index: 5; overflow-y: auto; background: rgba(12, 13, 17, .97); padding: var(--sp-4, 16px); display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-3, 12px); align-content: start; }
 .tl-form h4 { grid-column: 1 / -1; margin: 0; } .tl-form label { display: grid; gap: var(--sp-1, 4px); font-size: .78rem; font-weight: 700; color: rgba(255, 255, 255, .7); } .tl-form .tl-wide { grid-column: 1 / -1; }
-.tl-form input, .tl-form select, .tl-form textarea { border-radius: 10px; border: 1px solid rgba(255, 255, 255, .2); background: rgba(255, 255, 255, .06); color: #f2f2f4; font: inherit; font-size: .88rem; padding: var(--sp-2, 8px) var(--sp-3, 12px); } .tl-form select option { color: #111; }
+.tl-form input, .tl-form select, .tl-form textarea { border-radius: 10px; border: 1px solid rgba(255, 255, 255, .2); background: rgba(255, 255, 255, .06); color: #f2f2f4; font: inherit; font-size: .88rem; padding: var(--sp-2, 8px) var(--sp-3, 12px); } .tl-form select option { background: #16171c; color: #f2f2f4; }
 .tl-formbtns { grid-column: 1 / -1; display: flex; gap: var(--sp-2, 8px); }
 /* museum: a gallery wall of dark red damask, with the paintings in a ring that turns (after animos.app) */
 .tl-museum { --gold-hi: #f7e6a6; --gold: #d6ab4f; --gold-mid: #a67827; --gold-lo: #563909; --gold-deep: #2f1f04;
@@ -970,7 +970,7 @@ html.lite .lf.lf-open .lf-paper:nth-child(n) { opacity: .85; }
 .lab-limit-row, .lab-limit-prod { display: flex; align-items: center; gap: var(--sp-3, 12px); }
 .lab-limit-row span, .lab-limit-prod span { min-width: 70px; font-weight: 650; }
 .lab-limit input, .lab-limit select { min-height: var(--tap, 48px); width: 9em; padding: 0 var(--sp-3, 12px); border-radius: 10px; border: 1px solid rgba(255, 255, 255, .25); background: rgba(255, 255, 255, .06); color: inherit; font: inherit; }
-.lab-limit select option { color: #111; }
+.lab-limit select option { background: #16171c; color: #f2f2f4; }
 .lab-limit-work { margin: var(--sp-3, 12px) 0 0; padding-left: var(--sp-5, 24px); display: grid; gap: var(--sp-1, 4px); font-size: .86rem; line-height: 1.45; }
 /* (v226) Punnett squares: the pedigree's people, one button each */
 .lab-ped-people button[aria-pressed="true"] { background: var(--lab-accent, #f2f2f4); color: var(--lab-on-accent, #111); }

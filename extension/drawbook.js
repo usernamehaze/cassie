@@ -118,7 +118,7 @@ const BOOK = [
     },
   },
   {
-    key: 'solar', is: /\b(solar system|sistemang solar|planets? (of|in) (the|our) solar system|the planets)\b/i,
+    key: 'solar', is: /\b(solar system|sistemang solar|planets? (of|in) (the|our) solar system|the planets|(the )?planets? (revolv|orbit|go(es)? (a)?round|mov|travel|circl|spin)\w*( (a)?round| about)?( the sun)?|(revolv|orbit)\w* (a)?round the sun|(revolution|orbits?) of (the )?planets|umiikot (sa )?araw)\b/i, ok: /\b(revolv\w*|orbit\w*|around|round|sun|earth|move|moves|moving|go|goes|travel\w*|circle|spin\w*|how|our|all|eight|work|works|motion|path)\b/i, // (v409: "how planets revolve around the sun" is the solar system, going round)
     '3d': {
       title: 'The solar system', mode: '3d', axis: 'x',
       intro: 'Eight planets go round the Sun, each on its own orbit; the four rocky ones are closest.',
@@ -454,13 +454,26 @@ const BOOK = [
       photo: 'a diagram of the human muscular system', next: ['How do muscles work in pairs?', 'What are the three kinds of muscle?'],
       parts: [
         { id: 'body', label: 'Body', say: 'The outline of the body.', color: '#e2b095', of: ['regions'], outline: true },
-        { id: 'head', label: 'Muscles of the face and head', say: 'They move the jaw to chew and pull the skin of the face to smile, frown and blink.', color: '#c4524a', of: ['cranial_part_of_muscular_system'] },
-        { id: 'neck', label: 'Neck muscles', say: 'They hold the head up and turn and nod it.', color: '#b94a42', of: ['cervical_part_of_muscular_system'] },
-        { id: 'chest', label: 'Chest muscles', say: 'The pectoral muscles move the arms; the muscles between the ribs and the diaphragm help you breathe.', color: '#c4524a', of: ['thoracic_part_of_muscular_system'] },
-        { id: 'abs', label: 'Abdominal muscles', say: 'A wall of muscle that holds the organs in, bends the body forward and helps it stay upright.', color: '#b94a42', of: ['abdominal_part_of_muscular_system'] },
-        { id: 'back', label: 'Back muscles', say: 'Long muscles along the spine keep the body upright; the wide ones move the shoulders and arms.', color: '#a8423b', of: ['dorsal_part_of_muscular_system'] },
-        { id: 'arms', label: 'Arm muscles', say: 'The deltoid lifts the arm, the biceps bends the elbow and the triceps straightens it; the forearm muscles move the fingers.', color: '#c4524a', of: ['muscles_of_upper_limb'] },
-        { id: 'legs', label: 'Hip and leg muscles', say: 'The biggest muscles in the body: the gluteus maximus, the quadriceps and hamstrings of the thigh, and the calf muscles that lift the heel.', color: '#b94a42', of: ['muscles_of_lower_limb', 'pelvic_part_of_muscular_system'] },
+        // (v409) each muscle by its real name, labelled on one side of the body as an atlas does; the rest stay unnamed
+        { id: 'rest', label: 'Other muscles', say: 'The other muscles of the body, about 600 in all.', color: '#b44a43', rest: true, of: ['cranial_part_of_muscular_system', 'cervical_part_of_muscular_system', 'thoracic_part_of_muscular_system', 'abdominal_part_of_muscular_system', 'dorsal_part_of_muscular_system', 'muscles_of_upper_limb', 'muscles_of_lower_limb', 'pelvic_part_of_muscular_system'] },
+        { id: 'frontalis', label: 'Frontalis', say: 'The forehead muscle: it raises the eyebrows and wrinkles the forehead.', color: '#cf5f55', of: ['frontalis_muscle_r'] },
+        { id: 'temporalis', label: 'Temporalis', say: 'A fan-shaped muscle on the side of the head that closes the jaw.', color: '#c65850', of: ['temporalis_muscle_l'] },
+        { id: 'oculi', label: 'Orbicularis oculi', say: 'The ring of muscle around the eye that closes the eyelids to blink and squint.', color: '#d66a5e', of: ['orbital_part_of_orbicularis_oculi_r', 'palpebral_part_of_orbicularis_oculi_r'] },
+        { id: 'masseter', label: 'Masseter', say: 'The strongest chewing muscle: it pulls the lower jaw up to bite.', color: '#c4524a', of: ['superficial_part_of_masseter_l', 'deep_part_of_masseter_l'] },
+        { id: 'scm', label: 'Sternocleidomastoid', say: 'The long strap down the side of the neck, from behind the ear to the breastbone and collarbone: it turns and bends the head.', color: '#cf5f55', of: ['sternocleidomastoid_muscle_r'] },
+        { id: 'trapezius', label: 'Trapezius', say: 'A big diamond of muscle on the upper back and neck: it lifts the shoulders (a shrug) and pulls the shoulder blades together.', color: '#c65850', of: ['descending_part_of_trapezius_muscle_l', 'transverse_part_of_trapezius_muscle_l', 'ascending_part_of_trapezius_muscle_l'] },
+        { id: 'deltoid', label: 'Deltoid', say: 'The rounded shoulder muscle: it lifts the arm out to the side, forward and back.', color: '#d66a5e', of: ['clavicular_part_of_deltoid_muscle_r', 'acromial_part_of_deltoid_muscle_r', 'scapular_spinal_part_of_deltoid_muscle_r'] },
+        { id: 'pectoralis', label: 'Pectoralis major', say: 'The large chest muscle: it pulls the arm across the body and pushes it forward, as in a push up.', color: '#cf5f55', of: ['clavicular_head_of_pectoralis_major_muscle_l', 'sternocostal_head_of_pectoralis_major_muscle_l', 'abdominal_part_of_pectoralis_major_muscle_l'] },
+        { id: 'biceps', label: 'Biceps brachii', say: 'The front of the upper arm: it bends the elbow and turns the palm up. The triceps behind it straightens the elbow again.', color: '#d66a5e', of: ['long_head_of_biceps_brachii_r', 'short_head_of_biceps_brachii_r'] },
+        { id: 'brachioradialis', label: 'Brachioradialis', say: 'A forearm muscle on the thumb side that helps bend the elbow.', color: '#c65850', of: ['brachioradialis_muscle_r'] },
+        { id: 'serratus', label: 'Serratus anterior', say: 'Finger-like slips on the side of the ribs: it holds the shoulder blade against the ribs and helps lift the arm overhead.', color: '#c4524a', of: ['serratus_anterior_muscle_l'] },
+        { id: 'rectus', label: 'Rectus abdominis', say: 'The "six pack": a long flat muscle down the front of the belly that bends the trunk forward.', color: '#d66a5e', of: ['rectus_abdominis_muscle_l'] },
+        { id: 'oblique', label: 'External oblique', say: 'The side of the belly: it twists the trunk and bends it to the side.', color: '#cf5f55', of: ['external_abdominal_oblique_muscle_r'] },
+        { id: 'sartorius', label: 'Sartorius', say: 'The longest muscle in the body: a strap across the front of the thigh that lets you sit cross legged.', color: '#d66a5e', of: ['sartorius_muscle_l'] },
+        { id: 'quadriceps', label: 'Quadriceps femoris', say: 'Four muscles on the front of the thigh (rectus femoris, vastus lateralis, vastus medialis, vastus intermedius): they straighten the knee.', color: '#cf5f55', of: ['rectus_femoris_muscle_r', 'vastus_lateralis_muscle_r', 'vastus_medialis_muscle_r'] },
+        { id: 'adductor', label: 'Adductor longus', say: 'On the inner thigh: it pulls the leg in towards the other one.', color: '#c4524a', of: ['adductor_longus_l'] },
+        { id: 'tibialis', label: 'Tibialis anterior', say: 'Down the front of the shin: it lifts the foot and toes up.', color: '#d66a5e', of: ['tibialis_anterior_muscle_l'] },
+        { id: 'gastrocnemius', label: 'Gastrocnemius', say: 'The calf muscle: it lifts the heel so you can stand on your toes, walk and jump. Behind, the gluteus maximus and hamstrings move the hip and knee.', color: '#c65850', of: ['medial_head_of_gastrocnemius_r', 'lateral_head_of_gastrocnemius_r'] },
       ] },
   },
   {

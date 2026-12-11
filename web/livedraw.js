@@ -168,7 +168,7 @@ export function clean(raw) {
   if (typeof s === 'string') { s = salvage(s); if (!s) return null; }
   if (!s || typeof s !== 'object' || !Array.isArray(s.parts)) return null;
   const mode = s.mode === '3d' ? '3d' : '2d';
-  const parts = s.parts.slice(0, 12).map((p, i) => ({ // (v310: 12, so a full bicycle keeps its brakes)
+  const parts = s.parts.slice(0, s.atlas === true ? 24 : 12).map((p, i) => ({ // (v310: 12, so a full bicycle keeps its brakes)
     id: words(p && p.id, 40) || 'p' + i,
     label: words(p && p.label, 40),
     say: words(p && p.say, 360),
@@ -187,7 +187,7 @@ export function clean(raw) {
     view: mode === '3d' && ['front', 'back', 'left', 'right', 'side', 'top'].includes(p && p.view) ? p.view : null,
     shapes: (Array.isArray(p && p.shapes) ? p.shapes : []).slice(0, mode === '3d' ? 8 : 24).filter((x) => x && typeof x === 'object').map((x) => { const t = kindOf(x, mode), k = kitKindOf(t, x.kind); return k ? { ...x, t, kind: k } : { ...x, t }; }),
     // (v343, 3d) a part that is organs of the Labs' 3D body, by their names there; the body's own outline; seen through
-    ...(mode === '3d' && s.atlas === true && Array.isArray(p && p.of) ? { of: p.of.slice(0, 40).map((x) => String(x).replace(/[^a-z0-9_]/gi, '').slice(0, 80)).filter(Boolean), outline: !!p.outline, faint: !!p.faint } : {}),
+    ...(mode === '3d' && s.atlas === true && Array.isArray(p && p.of) ? { of: p.of.slice(0, 40).map((x) => String(x).replace(/[^a-z0-9_]/gi, '').slice(0, 80)).filter(Boolean), outline: !!p.outline, faint: !!p.faint, rest: !!p.rest } : {}),
   })).filter((p) => p.shapes.length || (p.of && p.of.length));
   if (!parts.length) return null;
   const ref = s.ref && typeof s.ref === 'object' && /^https:\/\//.test(String(s.ref.url || '')) ? { text: words(s.ref.text, 160), url: String(s.ref.url).slice(0, 400) } : null;
@@ -709,28 +709,29 @@ export async function render(host, rawSpec, opts = {}) {
   const stepsHead = el('summary', 'ld-steps-head', 'Step by step'), stepsList = el('ol', 'ld-steps');
   stepsBox.append(stepsHead, stepsList); stepsBox.hidden = true;
   host.insertBefore(stepsBox, acts);
+  const quietSteps = new Set(spec.parts.filter((p) => p.outline || p.rest).map((p) => p.label)); // (v409: the body's outline and "the other muscles" are not steps)
   const addStep = (label, text) => {
-    if (!text && !label) return;
+    if ((!text && !label) || (label && quietSteps.has(label))) return;
     const li = el('li', 'ld-stepi'); if (label) li.appendChild(el('b', null, label)); if (text && text !== label) li.appendChild(document.createTextNode((label ? ': ' : '') + text));
     stepsList.appendChild(li); stepsBox.hidden = false;
   };
   const allSteps = () => { stepsList.replaceChildren(); spec.parts.forEach((p) => addStep(p.label, p.say)); };
-  const setSay = async (text, type, label) => {
+  const setSay = async (text, type, label, quick) => { // (quick, v409: a drawing with many parts, such as 18 named muscles, goes faster)
     if (!type) { say.textContent = text; return; }
     if (label !== undefined) addStep(label, text);
     say.textContent = '';
     // (v310) typed by the clock, not by the frame: about a second a sentence even on a slow or busy phone
-    const t0 = performance.now(), total = Math.min(1100, text.length * 14);
+    const t0 = performance.now(), total = Math.min(quick ? 500 : 1100, text.length * 14);
     for (let n = 0; n < text.length;) { n = Math.max(n + 1, Math.ceil(text.length * Math.min(1, (performance.now() - t0) / total))); say.textContent = text.slice(0, n); if (n < text.length) await sleep(16); }
     // (v334) then time to read it before the next part: about a fifth of a second a word, 1.2 to 4 seconds
-    if (label !== undefined) await sleep(Math.min(4000, Math.max(1200, text.split(/\s+/).length * 200)) * (window.CASSIE_READ_SPEED ?? 1));
+    if (label !== undefined) await sleep(Math.min(4000, Math.max(1200, text.split(/\s+/).length * 200)) * (quick ? 0.4 : 1) * (window.CASSIE_READ_SPEED ?? 1));
   };
   const view = spec.mode === '3d' ? await draw3d(stage, spec, { animate, setSay, hint, real: true, callout: true, onPage: !!opts.onPage }) : draw2d(stage, spec, { animate, setSay, hint });
   // (v319) Machine view: the same 3D model drawn the Anatomy way (isoview.js), with no WebGL; on a phone with no 3D it is the view
   let mv = null; const mvHost = spec.mode === '3d' && isMachine({ ...spec, book: rawSpec.book || spec.book }) ? el('div', 'ld-mv') : null; // (v351: Machine view for machines only, not living things, organs, body systems or food)
   const machineOn = async () => {
     if (mv) return mv;
-    let m = null; try { m = await import('./isoview.js?v=408'); } catch (e) { return null; }
+    let m = null; try { m = await import('./isoview.js?v=409'); } catch (e) { return null; }
     mv = m.machine(mvHost, spec, { dark: !lightPage() });
     if (mv) {
       const row = el('div', 'ld-mv-acts');
@@ -4069,7 +4070,7 @@ async function draw3d(stage, spec, { animate, setSay, hint, turn = false, zoom =
   // (v343) a body system: its organs cut from the Labs' 3D body (explore/organs.js), each part's own organs, in their real places
   let atlas = null;
   if (spec.atlas) {
-    try { const om = await import('./explore/organs.js?v=408'); atlas = await om.organs(new URL('./explore/', import.meta.url).href, spec.parts.filter((p) => p.of).map((p) => ({ id: p.id, of: p.of, color: p.color, skin: p.outline, faint: p.faint }))); } catch (e) { atlas = null; }
+    try { const om = await import('./explore/organs.js?v=409'); atlas = await om.organs(new URL('./explore/', import.meta.url).href, spec.parts.filter((p) => p.of).map((p) => ({ id: p.id, of: p.of, color: p.color, skin: p.outline, faint: p.faint, rest: !!p.rest }))); } catch (e) { atlas = null; }
     if (!atlas) { renderer.dispose(); canvas.remove(); return null; }
     (spec.flows || []).forEach((f) => { if (f.via && !f.pts) f.pts = f.via.map((w) => atlas.at(w)).filter(Boolean).map((v) => [v.x, v.y, v.z]); });
     spec.flows = (spec.flows || []).filter((f) => f.pts && f.pts.length >= 2);
@@ -4198,7 +4199,8 @@ async function draw3d(stage, spec, { animate, setSay, hint, turn = false, zoom =
     order[0].scale.setScalar(sc); order[0].updateMatrixWorld(true);
     return soloPieces;
   };
-  const tagEls = groups.map((g, i) => { const p = g.userData.part; if (!p.label) return null; const t = el('button', 'ld-tag', `${spec.parts.indexOf(p) + 1} ${p.label}`); t.type = 'button'; t.hidden = true; t.addEventListener('click', (e) => { e.stopPropagation(); pickAndGo(g); }); tags.appendChild(t); return t; });
+  const tagNo = (p) => spec.parts.filter((q) => q.label && !q.outline && !q.rest).indexOf(p) + 1; // (v409: the body's outline is the backdrop, not a part to name, so the numbers start at the first real part)
+  const tagEls = groups.map((g, i) => { const p = g.userData.part; if (!p.label || p.outline || p.rest) return null; const t = el('button', 'ld-tag', `${tagNo(p)} ${p.label}`); t.type = 'button'; t.hidden = true; t.addEventListener('click', (e) => { e.stopPropagation(); pickAndGo(g); }); tags.appendChild(t); return t; });
   let wasCompact = null;
   const legend3 = el('div', 'ld-legend'); legend3.setAttribute('role', 'list'); spec.parts.filter((p) => p.label).forEach((p) => legend3.appendChild(legendItem(`${spec.parts.indexOf(p) + 1} ${p.label}`))); legend3.hidden = true; stage.after(legend3);
   let exploded = false, opened = false, picked = null, raf = 0, last = performance.now(), visible = true, calloutAz = null, calloutApart = false;
@@ -4292,7 +4294,7 @@ async function draw3d(stage, spec, { animate, setSay, hint, turn = false, zoom =
     const compact = callout && w < 520 && tagEls.filter(Boolean).length > 6;
     if (compact !== wasCompact) {
       wasCompact = compact;
-      tagEls.forEach((t, i) => { if (!t) return; const p = groups[i].userData.part, n = spec.parts.indexOf(p) + 1; t.textContent = compact ? String(n) : `${n} ${p.label}`; t.classList.toggle('ld-num', compact); if (compact) t.setAttribute('aria-label', `${n} ${p.label}`); else t.removeAttribute('aria-label'); t._spot = null; });
+      tagEls.forEach((t, i) => { if (!t) return; const p = groups[i].userData.part, n = tagNo(p); t.textContent = compact ? String(n) : `${n} ${p.label}`; t.classList.toggle('ld-num', compact); if (compact) t.setAttribute('aria-label', `${n} ${p.label}`); else t.removeAttribute('aria-label'); t._spot = null; });
       legend3.hidden = !compact;
     }
     if (callout && !compact) {
@@ -4387,7 +4389,20 @@ async function draw3d(stage, spec, { animate, setSay, hint, turn = false, zoom =
       animators.push(ticker);
     }).catch(() => { /* no Learn here: the planets keep their colours */ });
   }
-  const motion3 = flow3.length > 0 || groups.some((g) => g.userData.beat || g.userData.spinners) || animators.length > 0;
+  // (v409) the planets go round the Sun, each on its own orbit, the far ones slower (as Kepler found): "how do the planets
+  // revolve around the sun" is answered by watching it. Each name tag follows its planet.
+  const goRound = groups.filter((g) => { const n = String(g.userData.part.label || '').trim(); return PLANET_NAMES.test(n) && !/^(sun|moon)$/i.test(n); });
+  if (goRound.length >= 3 && groups.some((g) => /^sun$/i.test(String(g.userData.part.label || '').trim()))) {
+    const Y = new T.Vector3(0, 1, 0), bx = new T.Box3();
+    goRound.forEach((g) => { const c = g.userData.center, r = Math.max(0.3, Math.hypot(c.x, c.z)); g.userData.orbitW = 0.9 / Math.pow(r, 1.5); });
+    const orbiter = new T.Object3D(); let last = null;
+    orbiter.userData.animate = (t) => {
+      const dt = last == null ? 0 : Math.min(0.05, t - last); last = t;
+      goRound.forEach((g) => { g.rotateOnAxis(Y, g.userData.orbitW * dt); g.userData.center = bx.setFromObject(g).getCenter(new T.Vector3()).sub(g.position).add(g.userData.home); });
+    };
+    animators.push(orbiter); stage.dataset.orbits = String(goRound.length);
+  }
+  const motion3 =flow3.length > 0 || groups.some((g) => g.userData.beat || g.userData.spinners) || animators.length > 0;
   const view = {
     hintText,
     // (v314) moving parts: move() once it is built (move(true) even with Reduce Motion); pause() stops them
@@ -4430,7 +4445,8 @@ async function draw3d(stage, spec, { animate, setSay, hint, turn = false, zoom =
         const pieces = [], wp = new T.Vector3();
         g.traverse((o) => { if (o !== g && (o.isMesh || o.isLine || o.isPoints) && o.visible) { o.getWorldPosition(wp); o.userData.buildY = wp.y; o.userData.s0 = o.scale.clone(); o.visible = false; pieces.push(o); } });
         pieces.sort((a, b) => a.userData.buildY - b.userData.buildY);
-        const span = Math.min(2200, Math.max(500, pieces.length * 90)), each = 380, t0 = performance.now();
+        const many = groups.filter((x) => !x.userData.part.outline && !x.userData.part.rest).length > 10; // (v409)
+        const span = many ? Math.min(700, Math.max(300, pieces.length * 40)) : Math.min(2200, Math.max(500, pieces.length * 90)), each = many ? 260 : 380, t0 = performance.now();
         await new Promise((res) => {
           const step = () => {
             const now = performance.now() - t0; let left = 0;
@@ -4446,8 +4462,8 @@ async function draw3d(stage, spec, { animate, setSay, hint, turn = false, zoom =
           };
           requestAnimationFrame(step);
         });
-        await setSay(g.userData.part.say || g.userData.part.label, true, g.userData.part.label);
-        await sleep(450);
+        await setSay(g.userData.part.say || g.userData.part.label, true, g.userData.part.label, many);
+        await sleep(many ? 200 : 450);
       }
     },
     unpick() { if (elOn3) elPick3(null); if (picked) pick(picked); },

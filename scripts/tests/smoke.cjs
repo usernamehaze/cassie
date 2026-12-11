@@ -1428,12 +1428,14 @@ test('v408 a word problem on the math board keeps its spaces; "show me" after a 
     renderHistory();
     const follow = [mathShowFollow('show me'), mathShowFollow('can you draw it?'), mathShowFollow('show me the heart')];
     const users = document.querySelectorAll('#chat-log .bubble-user');
-    const oldHidden = users[0].classList.contains('no-del') && getComputedStyle(users[0].querySelector('.bubble-del')).display === 'none';
+    // (v409) three dots beside every message: Copy always, Remove only for an hour after it was said
+    users[0].querySelector('.bubble-del').click();
+    const oldHidden = users[0].classList.contains('no-del') && document.querySelector('.bubble-menu').innerText.trim() === 'Copy' && getComputedStyle(users[0].querySelector('.bubble-del')).display !== 'none';
     const bins = [...document.querySelectorAll('#chat-log .bubble:not(.no-del) > .bubble-del')].length;
-    users[2].querySelector('.bubble-del').click();
+    users[2].querySelector('.bubble-del').click(); document.querySelector('.bubble-menu [data-act="remove"]').click();
     const undone = document.querySelector('#chat-log .msg-undo button'); const removed = state.messages.length === 4 && !!undone;
     undone.click(); const back = state.messages.length === 5 && state.messages[3].content === 'thanks' && !document.querySelector('#chat-log .msg-undo');
-    document.querySelectorAll('#chat-log .bubble-user')[2].querySelector('.bubble-del').click();
+    document.querySelectorAll('#chat-log .bubble-user')[2].querySelector('.bubble-del').click(); document.querySelector('.bubble-menu [data-act="remove"]').click();
     const asked = removed && back && oldHidden;
     state.messages.shift();
     const left = state.messages.map((m) => m.content);
@@ -19221,7 +19223,7 @@ test('v352 every body system in Cassie’s 3D drawings, cut from the Labs body (
     for (const [q, title, need] of [
       ['show me the respiratory system in 3d', /breathe/i, ['Nose', 'Windpipe (trachea)', 'Bronchi', 'Lungs', 'Diaphragm']],
       ['show me the skeletal system in 3d', /skeletal/i, ['Skull', 'Spine', 'Rib cage', 'Pelvis (hip bones)']],
-      ['show me the muscular system in 3d', /muscular/i, ['Arm muscles', 'Hip and leg muscles', 'Abdominal muscles']],
+      ['show me the muscular system in 3d', /muscular/i, ['Sternocleidomastoid', 'Deltoid', 'Pectoralis major', 'Biceps brachii', 'Rectus abdominis', 'Quadriceps femoris', 'Gastrocnemius']], // (v409: each muscle by its real name)
       ['show me the endocrine system in 3d', /endocrine/i, ['Pituitary gland', 'Thyroid and parathyroids', 'Adrenal glands', 'Pancreas']],
       ['show me the lymphatic system in 3d', /lymphatic/i, ['Tonsils', 'Thymus', 'Spleen']],
       ['show me the male reproductive system in 3d', /male reproductive/i, ['Testes', 'Sperm ducts']],

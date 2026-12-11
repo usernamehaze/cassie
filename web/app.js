@@ -2387,14 +2387,47 @@ function binFresh(bubble) {
   return fresh;
 }
 setInterval(() => { try { chatLog.querySelectorAll(':scope > .bubble:not(.no-del) > .bubble-del').forEach((b) => binFresh(b.parentElement)); } catch (e) { /* not ready */ } }, 60000);
+// (v409) three dots beside every message, always there: Copy, and Remove (for an hour after it was said), then Undo
+const DOTS_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>';
+function closeBubbleMenus() { chatLog.querySelectorAll('.bubble-menu').forEach((m) => { const b = m.parentElement && m.parentElement.querySelector(':scope > .bubble-del'); if (b) b.setAttribute('aria-expanded', 'false'); m.remove(); }); }
+document.addEventListener('pointerdown', (e) => { if (!e.target.closest || !e.target.closest('.bubble-menu, .bubble-del')) closeBubbleMenus(); }, true);
+document.addEventListener('keydown', (e) => { const open = chatLog.querySelector('.bubble-menu'); if (e.key === 'Escape' && open) { const b = open.parentElement.querySelector(':scope > .bubble-del'); closeBubbleMenus(); if (b) b.focus(); } });
+function bubbleText(bubble) {
+  const m = bubbleMessage(bubble);
+  if (m && m.role === 'user') return String(m.display || m.content || '');
+  const c = bubble.cloneNode(true); c.querySelectorAll('.bubble-del, .bubble-menu, .msg-actions, .followups, button, .ld-stage, canvas, svg, details summary').forEach((n) => n.remove());
+  return (c.innerText || c.textContent || '').trim();
+}
+function openBubbleMenu(bubble, btn) {
+  const was = bubble.querySelector(':scope > .bubble-menu');
+  closeBubbleMenus(); if (was) return;
+  const fresh = binFresh(bubble);
+  const menu = document.createElement('div'); menu.className = 'bubble-menu'; menu.setAttribute('role', 'menu');
+  menu.innerHTML = '<button type="button" role="menuitem" data-act="copy">Copy</button>' + (fresh ? '<button type="button" role="menuitem" data-act="remove" class="bm-danger">Remove</button>' : '');
+  menu.addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-act]'); if (!b) return; e.stopPropagation();
+    if (b.dataset.act === 'copy') {
+      const t = bubbleText(bubble), ok = () => { b.textContent = 'Copied'; setTimeout(closeBubbleMenus, 700); };
+      try { navigator.clipboard.writeText(t).then(ok, ok); } catch (err) { ok(); }
+      track('feature', 'copy-message');
+    } else { closeBubbleMenus(); removeBubble(bubble); }
+  });
+  menu.addEventListener('keydown', (e) => { const items = [...menu.querySelectorAll('button')], i = items.indexOf(document.activeElement); if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); items[(i + (e.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length].focus(); } });
+  bubble.appendChild(menu); btn.setAttribute('aria-expanded', 'true');
+  menu.querySelector('button').focus({ preventScroll: true });
+}
 function addBubbleRemove(bubble) {
   if (bubble.querySelector(':scope > .bubble-del')) return;
   const btn = document.createElement('button');
   btn.type = 'button'; btn.className = 'bubble-del';
-  btn.setAttribute('aria-label', 'Remove this message');
-  btn.innerHTML = BIN_ICON;
-  btn.addEventListener('click', (e) => {
-    e.stopPropagation();
+  btn.setAttribute('aria-label', 'Message options'); btn.setAttribute('aria-haspopup', 'menu'); btn.setAttribute('aria-expanded', 'false');
+  btn.innerHTML = DOTS_ICON;
+  btn.addEventListener('click', (e) => { e.stopPropagation(); openBubbleMenu(bubble, btn); });
+  bubble.appendChild(btn);
+  if (bubble._binTap) return; bubble._binTap = true;
+  bubble.addEventListener('pointerenter', () => binFresh(bubble));
+}
+function removeBubble(bubble) {
     if (!binFresh(bubble)) return;
     const m = bubbleMessage(bubble), at = m ? state.messages.indexOf(m) : -1;
     if (m) { state.messages.splice(at, 1); touchChat(); save(); }
@@ -2408,20 +2441,10 @@ function addBubbleRemove(bubble) {
     undo.querySelector('button').addEventListener('click', () => {
       clearTimeout(gone);
       if (m && !state.messages.includes(m)) { state.messages.splice(Math.min(at, state.messages.length), 0, m); touchChat(); save(); }
-      bubble.classList.remove('picked'); undo.replaceWith(bubble);
+      undo.replaceWith(bubble);
     });
+    undo.querySelector('button').focus({ preventScroll: true });
     track('feature', 'remove-message');
-  });
-  bubble.appendChild(btn);
-  if (bubble._binTap) return; bubble._binTap = true;
-  bubble.addEventListener('pointerenter', () => binFresh(bubble));
-  // on a phone there is no hover: tapping the bubble (not a button or link in it) shows its bin
-  bubble.addEventListener('click', (e) => {
-    if (!matchMedia('(hover: none)').matches || e.target.closest('button, a, input, textarea, select, summary, label, canvas, .ld-stage')) return;
-    if (!binFresh(bubble)) return;
-    chatLog.querySelectorAll('.bubble.picked').forEach((n) => { if (n !== bubble) n.classList.remove('picked'); });
-    bubble.classList.toggle('picked');
-  });
 }
 /* (v356) a solved math problem as steps: each numbered step with its "why" under it, the answer in a green box with
    its check, then Try a similar one, Check my answer and (for a word problem) Open in Word problem lab */
@@ -3172,7 +3195,7 @@ function goLesson(go) {
   else if (k === 'quiz') { toChat(); startQuizOn(arg); }
   else if (k === 'ask') { toChat(); runTool({ label: 'Lesson', text: arg, send: true }); }
   else if (k === 'research') { toChat(); askResearchTopic(); } // (v383: from Learn the chat box wasn't on screen, so nothing showed)
-  else if (k === 'pdf') openLabs('pdf'); // (v366: Read my PDF is a study tool in Learn: the file is opened and explained there)
+  else if (k === 'pdf') openPdfHere(); // (v409: Read my PDF opens over the page you are on, not in Learn)
   else if (k === 'plan') openExamSheet();
   else if (k === 'let' && arg === 'practice') openBoardPrep({ view: 'sims', exam: state.prep && state.prep.last });
   else if (k === 'let' && arg === 'course') openBoardPrep({ view: 'lessons' });
@@ -8429,7 +8452,7 @@ async function solarFromLabs(container) {
    solar system comes out messy and wrong). "Open in Learn" opens the full lab. */
 const CHAT_LABS = [
   { id: 'atlas', title: 'World atlas', hint: 'Tap any country for its flag, capital, population and languages, or search a place. Drag and pinch to move around.', is: /\b(?:world\s*maps?|maps?\s+of\s+(?:the\s+)?(?:world|earth|continents|countries)|(?:world\s+)?atlas|continents|countries\s+of\s+the\s+world|world\s+geography|(?:a\s+)?maps?\s*:\s*(?:the\s+)?(?:world|earth|globe)|globe)\b/i, short: /^\s*(?:(?:draw|show|sketch)\s+(?:me\s+)?)?(?:a\s+|the\s+)?(?:world|earth|geography|maps?|the\s+map)\s*[.!?]*\s*$/i, not: /\b(?:world\s+wars?|layers?|inside|core|crust|mantle|interior|cycle|concept|mind|treasure|heat|weather|climate|star|sky|body|brain)\b/i },
-  { id: 'space3d', title: 'The solar system', three: true, hint: 'Drag to turn it. Pinch to zoom. Tap a planet to fly to it. Zoom out past Neptune for the Milky Way.', is: /\b(?:solar\s+system|(?:the\s+|our\s+|all\s+(?:the\s+)?|eight\s+)planets|milky\s+way|our\s+galaxy)\b/i },
+  { id: 'space3d', title: 'The solar system', three: true, hint: 'Drag to turn it. Pinch to zoom. Tap a planet to fly to it. Zoom out past Neptune for the Milky Way.', is: /\b(?:solar\s+system|(?:the\s+|our\s+|all\s+(?:the\s+)?|eight\s+)planets|milky\s+way|our\s+galaxy|planets?\s+(?:revolv|orbit|go(?:es)?\s+(?:a)?round|mov|travel|circl)\w*|(?:revolv|orbit)\w*\s+(?:a)?round\s+the\s+sun|orbits?\s+of\s+(?:the\s+)?planets)\b/i }, // (v409: "how planets revolve around the sun" is the solar system, going round)
   { id: 'solar', title: 'Planets today, the Moon and eclipses', hint: 'Run time forward to watch the Moon’s phases and find the next eclipse.', is: /\b(?:phases?\s+of\s+the\s+moon|moon(?:'s)?\s+phases?|lunar\s+phases?|(?:solar|lunar)\s+eclipses?|eclipses?)\b/i },
   { id: 'ptable', title: 'The periodic table', hint: 'Tap any element for its facts. Colours show each family.', is: /\bperiodic\s+table\b/i },
   { id: 'tectonics', title: 'Tectonic plates and earthquake waves', hint: 'Pick a boundary and watch the plates move, then send an earthquake through the Earth.', is: /\b(?:tectonic\s+plates?|plate\s+tectonics|plate\s+boundar(?:y|ies)|(?:earthquake|seismic)\s+waves?|p\s+and\s+s\s+waves?)\b/i },
@@ -8468,7 +8491,42 @@ async function chatLabNamed(text) {
   return best ? (CHAT_LABS.find((c) => c.id === best.id) || { id: best.id, title: best.name, three: !!best.three, hint: 'Try it: drag, tap and change the settings under More to try.' }) : null;
 }
 // labs/labs.js is loaded once, for Learn and for the chat alike
-const labsLoad = () => (labsMod ? Promise.resolve(labsMod) : import('./labs/labs.js?v=408').then((m) => (labsMod = m)));
+const labsLoad = () => (labsMod ? Promise.resolve(labsMod) : import('./labs/labs.js?v=409').then((m) => (labsMod = m)));
+// (v409) Read my PDF opens right here, over the page you are on (it used to jump to Learn): the same reader, in a sheet
+async function openPdfHere() {
+  if (isOffline()) { islandShow('oops', 'Reading a file needs internet', 3200); return; }
+  try {
+    const [kit, mod] = await Promise.all([import('./labs/kit.js'), labsLoad()]);
+    kit.setPremium(PREMIUM);
+    const lab = (mod.LABS || []).find((l) => l.id === 'pdf');
+    if (!lab) { openLabs('pdf'); return; }
+    labsCss();
+    document.querySelector('.pdf-here')?.remove();
+    const w = document.createElement('div');
+    w.className = 'plus-sheet pdf-here'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true'); w.setAttribute('aria-labelledby', 'pdf-here-h');
+    w.innerHTML = '<div class="plus-card pdf-here-card"><div class="pdf-here-top"><h3 id="pdf-here-h">Read my PDF</h3><button type="button" class="pdf-here-x" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="lab-stage pdf-here-stage"></div><div class="lab-controls pdf-here-panel"></div></div>';
+    let run = {};
+    const back = document.activeElement;
+    const onKey = (e) => { if (e.key === 'Escape' && !e.target.closest('input, textarea, select')) { e.stopPropagation(); close(); } };
+    const close = () => { try { run.destroy && run.destroy(); } catch (e) { /* gone */ } w.remove(); document.removeEventListener('keydown', onKey, true); try { back && back.focus && back.focus(); } catch (e) { /* gone */ } };
+    document.addEventListener('keydown', onKey, true);
+    w.addEventListener('click', (e) => { if (e.target === w || e.target.closest('.pdf-here-x')) close(); });
+    document.body.appendChild(w);
+    const api = {
+      check() {}, finish: async () => null, doneToday: () => null, best: () => null,
+      ask: (q) => (canChat() ? askShown(q) : Promise.reject(Object.assign(new Error('Cassie can’t answer right now. Try again in a moment.'), { friendly: true }))),
+      canAsk: () => canChat(),
+      addCards: (list, deck) => (window.CassieCards ? window.CassieCards.add(list, deck, 'labs') : 0),
+      openCards: window.CassieCards ? (deck) => { close(); window.CassieCards.open(deck); } : null,
+      decks: () => boardDecks().decks(),
+      readFile: async (file) => (await readDocument(file)).text,
+      say: (t) => (window.CassieVoice ? window.CassieVoice.speak(cleanForSpeech(t), { gender: voiceGender() }) : null),
+    };
+    run = lab.mount({ stage: w.querySelector('.pdf-here-stage'), panel: w.querySelector('.pdf-here-panel'), api }) || {};
+    w.querySelector('.pdf-here-x').focus({ preventScroll: true });
+    track('feature', 'pdf-here');
+  } catch (e) { openLabs('pdf'); }
+}
 async function labFromLearn(container, id, named = null) {
   const pick = CHAT_LABS.find((l) => l.id === id) || (named && named.title ? { id, title: String(named.title).slice(0, 80), three: !!named.three, hint: 'Try it: drag, tap and change the settings under More to try.' } : null);
   if (!pick || isOffline()) return false;
@@ -10348,7 +10406,7 @@ async function openExplore(cell, ret, system = null) {
   try {
     if (!exploreMod) {
       islandShow('reading', 'Opening the 3D cell…');
-      exploreMod = await import('./explore/cell3d.js?v=408');
+      exploreMod = await import('./explore/cell3d.js?v=409');
       islandRest();
     }
     if (!exploreMod.supported()) {

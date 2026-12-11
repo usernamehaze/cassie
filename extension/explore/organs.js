@@ -70,6 +70,8 @@ const KIND = (layer) => ({ cardiovascular: 'cardiovascular', visceral: 'visceral
 export async function organs(base, parts, { size = 5 } = {}) {
   const d = await loadIndex(base);
   const want = parts.map((p) => { const s = new Set(); (p.of || []).forEach((id) => partsOf(d, id).forEach((i) => s.add(i))); return { p, s }; });
+  // (v409) a "rest" part is everything it names that no other part has, so a muscle named on its own is drawn once
+  want.filter((w) => w.p.rest).forEach((w) => want.forEach((o) => { if (!o.p.rest) o.s.forEach((i) => w.s.delete(i)); }));
   const all = new Set(); want.forEach((w) => w.s.forEach((i) => all.add(i)));
   const girl = parts.some((p) => (p.of || []).some((id) => FEMALE_IDS.has(id))), bladder = girl ? partsOf(d, 'urinary_bladder') : new Set();
   bladder.forEach((i) => all.add(i)); // (her organs are placed from the bladder, so its file is read too)

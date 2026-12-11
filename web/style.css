@@ -4889,23 +4889,42 @@ html.lgm .lgp-scrolls.lgp-b::before, html.lgm .lgp-scrolls.lgp-a::after { displa
 .bubble-user, .bubble-assistant { position: relative; }
 .bubble-del {
   position: absolute; top: 50%; right: 100%; transform: translateY(-50%); z-index: 2;
-  display: inline-flex; align-items: center; justify-content: center; gap: 4px;
-  min-width: 48px; min-height: 48px; padding: 0 12px; margin: 0;
-  border: 0; background: transparent; color: var(--muted); cursor: pointer;
-  opacity: 0; pointer-events: none; transition: opacity .15s ease;
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 48px; min-height: 48px; padding: 0; margin: 0;
+  border: 0; background: transparent; color: var(--muted); cursor: pointer; border-radius: 999px;
+  opacity: .7; transition: opacity .15s ease, color .15s ease;
 }
-.bubble-del::before {
-  content: ''; position: absolute; inset: 6px; border-radius: 999px;
-  background: var(--surface); border: 1px solid var(--border); z-index: -1;
-}
-.bubble-del svg { width: 16px; height: 16px; fill: currentColor; }
+.bubble-del svg { width: 18px; height: 18px; fill: currentColor; }
 .bubble-assistant > .bubble-del { right: auto; left: 100%; top: 0; transform: none; } /* (beside the bubble, on the side away from the edge) */
-.bubble:hover > .bubble-del, .bubble:focus-within > .bubble-del, .bubble.picked > .bubble-del { opacity: 1; pointer-events: auto; }
-@media (hover: hover) { .bubble:hover > .bubble-del { pointer-events: auto; } .bubble-del:hover { color: var(--danger); } } /* (with a mouse: only on the message the pointer is on, so it never takes a click meant for something beside it) */
-.bubble-del:focus-visible { opacity: 1; pointer-events: auto; outline: 2px solid var(--text); outline-offset: -4px; border-radius: 999px; }
+.bubble:hover > .bubble-del, .bubble-del[aria-expanded="true"] { opacity: 1; color: var(--text); }
+.bubble-del:focus-visible { opacity: 1; outline: 2px solid var(--text); outline-offset: -4px; }
+/* (v409) its menu: Copy, and Remove for an hour after it was said */
+.bubble-menu {
+  position: absolute; z-index: 6; top: calc(50% + 24px); right: calc(100% - 8px); min-width: 160px;
+  display: flex; flex-direction: column; padding: 4px; border-radius: 16px;
+  background: var(--surface); border: 1px solid var(--border); box-shadow: var(--lift-shadow);
+}
+.bubble-assistant > .bubble-menu { left: auto; right: -48px; top: 48px; }
+.bubble-menu button { min-height: 48px; padding: 0 16px; border: 0; border-radius: 12px; background: transparent; color: var(--text); font: inherit; font-size: .95rem; text-align: left; cursor: pointer; }
+.bubble-menu button:focus-visible { outline: 2px solid var(--text); outline-offset: -2px; }
+@media (hover: hover) { .bubble-menu button:hover { background: var(--border); } }
+.bubble-menu .bm-danger { color: var(--danger); }
 @media (prefers-reduced-motion: reduce) { .bubble-del { transition: none; } }
-@media print { .bubble-del { display: none; } }
-.bubble.no-del > .bubble-del { display: none; } /* (said over an hour ago) */
+@media print { .bubble-del, .bubble-menu { display: none; } }
 .msg-undo { align-self: center; display: flex; align-items: center; gap: 8px; padding: 0 4px 0 16px; border-radius: 999px; background: var(--surface); border: 1px solid var(--border); color: var(--muted); font-size: .85rem; }
 .msg-undo button { min-height: 48px; padding: 0 16px; border: 0; background: transparent; color: var(--text); font-weight: 700; cursor: pointer; border-radius: 999px; }
 @media (hover: hover) { .msg-undo button:hover { text-decoration: underline; } }
+/* (v409) every dropdown's list follows the theme: the browser draws it on its own, so its rows get the page's colours */
+select option, select optgroup { background-color: var(--surface); color: var(--text); }
+/* (v409) Read my PDF over the page you are on: the reader in a wide sheet that scrolls, with a close button */
+.pdf-here-card { width: min(880px, calc(100vw - 32px)); max-width: none; max-height: calc(100dvh - 48px); overflow: auto; text-align: left; padding: 16px 24px 24px; }
+.pdf-here-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; position: sticky; top: -16px; z-index: 2; margin: -16px -24px 8px; padding: 8px 8px 8px 24px; background: var(--surface); border-bottom: 1px solid var(--border); }
+.pdf-here-top h3 { margin: 0; font-size: 1.05rem; }
+.pdf-here-x { min-width: 48px; min-height: 48px; border: 0; border-radius: 999px; background: transparent; color: var(--text); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+.pdf-here-x svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.pdf-here-x:focus-visible { outline: 2px solid var(--text); outline-offset: -4px; }
+@media (hover: hover) { .pdf-here-x:hover { background: var(--border); } }
+.pdf-here .lab-stage.pdf-here-stage { position: relative; min-height: 0; height: auto !important; flex: none; overflow: visible; background: transparent; border: 0; box-shadow: none; container-type: normal; contain: none; }
+.pdf-here .pdf-here-stage > .tl-sheet { position: static; inset: auto; height: auto; overflow: visible; } /* (in Learn it fills a fixed stage; here the sheet scrolls instead) */
+.pdf-here-panel { margin-top: 16px; }
+@media (max-width: 560px) { .pdf-here-card { padding: 16px; } .pdf-here-top { margin: -16px -16px 8px; padding-left: 16px; } }
