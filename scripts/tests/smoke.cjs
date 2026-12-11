@@ -1701,7 +1701,7 @@ test('v367 (390x844): on a phone the board\'s tools and ask box tuck under a Too
   await ctx.close();
 });
 
-test('v366 (390x844): a study tool with nothing made yet is a short page with Start below, so its boxes show; Read my PDF is a study tool in Learn that opens a file and explains it right there (Learn stays open, no chat); the board on a phone is the whole screen even after it was moved on a computer; a real photo shows whole and opens full screen to zoom', async (b) => {
+test('v366 (390x844): a study tool with nothing made yet is a short page with Start below, so its boxes show; Read my PDF opens over the page you are on and explains a file right there (no chat); the board on a phone is the whole screen even after it was moved on a computer; a real photo shows whole and opens full screen to zoom', async (b) => {
   const { ctx, page, errors } = await open(b, { device: 'iPhone 13', server: false, lite: 'off', state: { groqKey: 'gsk_test', theme: 'dark', level: 'college' },
     fakeGroq: (body) => { const all = JSON.stringify(body.messages || []); if (/DOCUMENT/.test(all)) return { text: 'It is about **photosynthesis**.\n- Plants make sugar from light\n- They give off oxygen' }; return { text: 'ok' }; } });
   const SH = process.env.SHOTS;
@@ -1712,13 +1712,14 @@ test('v366 (390x844): a study tool with nothing made yet is a short page with St
   await page.click('.tl-empty-go'); await page.waitForTimeout(700);
   expect(await page.evaluate(() => document.activeElement && document.activeElement.matches('.lab-controls textarea')), 'Start below goes to the first box');
   if (SH) await page.screenshot({ path: SH + '/v366-empty-tool.png' });
-  // 2. Read my PDF in Learn: the file is read and explained there, Learn stays open
-  await page.evaluate(() => { document.querySelector('.labs-x') && document.querySelector('.labs-x').click(); goLesson('pdf'); }); await page.waitForSelector('.lab-view[data-lab="pdf"] .tl-file input', { state: 'attached' });
-  await page.setInputFiles('.lab-view[data-lab="pdf"] .tl-file input', { name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('Photosynthesis is how plants make food. They use light, water and carbon dioxide to make sugar and oxygen. '.repeat(4)) });
-  await page.waitForSelector('.tl-pdf-page li', { timeout: 15000 });
-  const pdf = await page.evaluate(() => ({ labs: !document.querySelector('.lab-view').hidden, text: document.querySelector('.tl-pdf-page').textContent, chat: document.querySelectorAll('#chat-log .message').length }));
-  expect(pdf.labs && /photosynthesis/.test(pdf.text) && /oxygen/.test(pdf.text) && !pdf.chat, 'the file is explained in Learn, not the chat: ' + JSON.stringify(pdf));
+  // 2. Read my PDF (v409): it opens over the page you are on and explains the file right there, no chat
+  await page.evaluate(() => { document.querySelector('.labs-x') && document.querySelector('.labs-x').click(); goLesson('pdf'); }); await page.waitForSelector('.pdf-here .tl-file input', { state: 'attached' });
+  await page.setInputFiles('.pdf-here .tl-file input', { name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('Photosynthesis is how plants make food. They use light, water and carbon dioxide to make sugar and oxygen. '.repeat(4)) });
+  await page.waitForSelector('.pdf-here .tl-pdf-page li', { timeout: 15000 });
+  const pdf = await page.evaluate(() => ({ here: !!document.querySelector('.pdf-here'), text: document.querySelector('.pdf-here .tl-pdf-page').textContent, chat: document.querySelectorAll('#chat-log .message').length }));
+  expect(pdf.here && /photosynthesis/.test(pdf.text) && /oxygen/.test(pdf.text) && !pdf.chat, 'the file is explained on the page you are on, not the chat: ' + JSON.stringify(pdf));
   if (SH) await page.screenshot({ path: SH + '/v366-pdf.png' });
+  await page.evaluate(() => document.querySelector('.pdf-here-x').click());
   // 3. the board on a phone: the whole screen, even with a spot saved from moving it on a computer
   await page.evaluate(() => { document.querySelector('.labs-x') && document.querySelector('.labs-x').click(); localStorage.setItem('cassie.box.board', JSON.stringify({ x: 30, y: 170, w: 300, h: 500 })); openSketch(); });
   await page.waitForSelector('.csk-panel'); await page.waitForTimeout(600);
