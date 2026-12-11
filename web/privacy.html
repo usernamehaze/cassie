@@ -34,7 +34,7 @@
 </head>
 <body>
   <h1>Cassie: Privacy Policy</h1>
-  <p class="updated">Last updated: 5 December 2026</p>
+  <p class="updated">Last updated: 11 December 2026</p>
 
   <p>Cassie is a free study helper. She works as a web app, a phone app and a Chrome extension. This page tells you, in plain words, what Cassie keeps, what she sends to other companies, and how to delete your things.</p>
 
@@ -70,6 +70,7 @@
     <li><strong>OpenRouter</strong>: a backup when the AIs above are busy. It passes your question (and a photo, if you sent one) to another AI company's model, which writes the answer or the drawing.</li>
     <li><strong>ElevenLabs</strong>: reads Cassie's answers out loud in her studio voice. It only gets Cassie's answer, never your files. The sound file is kept in Cloudflare's cache for up to 30 days, so the same sentence is not made twice.</li>
     <li><strong>Pollinations</strong>: makes pictures from a short written description. It never gets your photos.</li>
+    <li><strong>Free Dictionary API</strong> (dictionaryapi.dev): when you highlight a single word with the Chrome extension, only that word is sent, to show what it means.</li>
     <li><strong>OpenAlex</strong>: finds real research papers for the topic you give when you use Research.</li>
     <li><strong>Wikipedia</strong> and the <strong>World Bank</strong>: give facts about the country or place you look up in the World atlas.</li>
     <li><strong>Wikipedia</strong>, <strong>Wikidata</strong>, <strong>Wikimedia Commons</strong> and <strong>Openverse</strong>: when you ask for a picture of a person or a character, Cassie sends the name you typed (never anything else) to find a real picture of them.</li>
@@ -119,6 +120,7 @@
   <p>The extension asks Chrome to let it work on every website, so you can highlight and ask on any page you study. It only uses that when you do something:</p>
   <ul>
     <li><strong>Highlight text and ask:</strong> the words you highlighted are sent to the AI to answer you.</li>
+    <li><strong>Highlight one word:</strong> only that word is sent to the Free Dictionary API (dictionaryapi.dev), a free public dictionary, to show its meaning. Nothing else goes with it: not your name, your account or the page you are on. If the dictionary does not know the word, it goes to the AI instead.</li>
     <li><strong>Snip:</strong> the part of the screen you draw around is sent as a picture to the AI.</li>
     <li><strong>Teach me and Ask Cassie:</strong> the page's words and a picture of what you see are sent to the AI for that answer.</li>
     <li><strong>Ask about this file:</strong> when the tab shows a PDF, Google Doc, Google Slides or Office file and you ask about it, the extension downloads that file with your own sign in, reads it on your device, and sends only its words to the AI.</li>
