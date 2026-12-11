@@ -136,7 +136,7 @@
   // the other board exams, by their official areas: the PRC's subjects for each licensure exam, and the Civil Service
   // Commission's parts for the Career Service Exam. Each area is a few sessions (short names, no commas, like the LET's).
   const BOARD = {
-    cpale: { name: 'CPALE', full: 'CPA Licensure Examination', note: 'Six subjects from the Board of Accountancy, each its own exam paper. Pass them all to become a CPA.',
+    cpale: { name: 'CPALE', full: 'CPA Licensure Examination', note: 'Six subjects from the Board of Accountancy, each its own 3 hour paper: 70 items each, except Regulatory Framework for Business Transactions with 100. Pass them all to become a CPA.',
       parts: [
         ['far', 'Financial Accounting and Reporting', ['FAR: the conceptual framework and PFRS', 'FAR: cash and receivables', 'FAR: inventories', 'FAR: property plant and equipment', 'FAR: intangibles and investment property',
           'FAR: financial assets and associates', 'FAR: liabilities provisions and bonds', 'FAR: leases', 'FAR: income taxes and employee benefits', 'FAR: shareholders equity',
@@ -162,13 +162,13 @@
         ['clerical', 'Clerical ability', ['Clerical: filing and alphabetizing', 'Clerical: spelling and checking', 'Clerical: clerical operations and forms'], 'subprofessional'],
         ['geninfo', 'General information', ['General info: the 1987 Constitution', 'General info: RA 6713 the code of conduct', 'General info: peace and human rights', 'General info: caring for the environment']],
       ] },
-    cle: { name: 'Criminology', full: 'Criminologist Licensure Examination', note: 'Six areas from the Board of Criminology.',
+    cle: { name: 'Criminology', full: 'Criminologist Licensure Examination', note: 'Six subjects from the Board of Criminology, by its revised tables used from the August 2025 exam: Criminal Law and Jurisprudence 20%, Law Enforcement Administration 15%, Crime Detection and Investigation 20%, Forensic Science 15%, Criminology 20% and Correctional Administration 10%. Passing is a 75% average with no subject below 60%.',
       parts: [
-        ['jur', 'Criminal Jurisprudence Procedure and Evidence', ['Criminal law: the Revised Penal Code book one', 'Criminal law: the Revised Penal Code book two', 'Criminal procedure', 'Evidence', 'Special penal laws']],
+        ['jur', 'Criminal Law and Jurisprudence', ['Criminal law: the Revised Penal Code book one', 'Criminal law: the Revised Penal Code book two', 'Criminal procedure', 'Evidence', 'Special penal laws']],
         ['lea', 'Law Enforcement Administration', ['LEA: police organization and administration', 'LEA: police patrol and operations', 'LEA: industrial security management', 'LEA: police planning and intelligence']],
         ['cdi', 'Crime Detection and Investigation', ['CDI: fundamentals of criminal investigation', 'CDI: traffic management and accident investigation', 'CDI: special crime investigation', 'CDI: drug education and vice control', 'CDI: fire technology and arson investigation']],
-        ['crim', 'Criminalistics', ['Criminalistics: fingerprints and identification', 'Criminalistics: forensic photography', 'Criminalistics: forensic ballistics', 'Criminalistics: questioned documents', 'Criminalistics: polygraphy', 'Criminalistics: legal medicine and chemistry']],
-        ['soc', 'Sociology of Crimes and Ethics', ['Sociology of crimes: theories of crime causation', 'Sociology of crimes: juvenile delinquency', 'Sociology of crimes: behavior and crisis', 'Sociology of crimes: police ethics and values']],
+        ['crim', 'Forensic Science', ['Forensic science: fingerprints and identification', 'Forensic science: forensic photography', 'Forensic science: forensic ballistics', 'Forensic science: questioned documents', 'Forensic science: polygraphy', 'Forensic science: legal medicine and chemistry']],
+        ['soc', 'Criminology', ['Criminology: theories of crime causation', 'Criminology: juvenile delinquency and justice', 'Criminology: victimology and human behavior in crisis', 'Criminology: professional conduct and ethics']],
         ['ca', 'Correctional Administration', ['Corrections: institutional corrections', 'Corrections: probation and community-based', 'Corrections: parole and pardon']],
       ] },
     nle: { name: 'Nursing', full: 'Nurse Licensure Examination (NLE)', note: 'Five Nursing Practice papers of 100 items from the Board of Nursing, by its enhanced tables used from the November 2025 exam. In each, 80% is the paper’s own care and 20% is health education, research, laws and ethics, teamwork and records worked into the situations.',
@@ -185,11 +185,11 @@
         ['np5', 'Nursing Practice V: Mental Health and High Acuity Care', ['NP5: mental health in the Philippines', 'NP5: the bases of behavior and stress', 'NP5: therapeutic models', 'NP5: psychopathology and the nursing process',
           'NP5: therapeutic communication and records', 'NP5: life-threatening and multi-organ problems', 'NP5: high acuity and emergency care']],
       ] },
-    cele: { name: 'Civil Engineering', full: 'Civil Engineer Licensure Examination', note: 'Three subjects from the Board of Civil Engineering.',
+    cele: { name: 'Civil Engineering', full: 'Civil Engineer Licensure Examination', note: 'Three subjects from the Board of Civil Engineering, in the order used from the March 2026 exam: Structural Analysis and Design 35% on day one, then Applied Mathematics, Surveying, Transportation and Construction 35% and Hydraulics and Geotechnical Engineering 30% on day two.',
       parts: [
-        ['math', 'Mathematics Surveying and Transportation Engineering', ['CE: algebra and trigonometry', 'CE: analytic geometry and calculus', 'CE: differential equations and probability', 'CE: engineering economy', 'CE: surveying', 'CE: transportation and highway engineering']],
+        ['struct', 'Principles of Structural Analysis and Design', ['CE: engineering mechanics', 'CE: strength of materials', 'CE: theory of structures', 'CE: reinforced concrete design', 'CE: steel and timber design']],
+        ['math', 'Applied Mathematics Surveying Transportation and Construction', ['CE: algebra and trigonometry', 'CE: analytic geometry and calculus', 'CE: differential equations and probability', 'CE: engineering economy', 'CE: surveying', 'CE: transportation and highway engineering', 'CE: construction methods and management']],
         ['hgeo', 'Hydraulics and Geotechnical Engineering', ['CE: fluid properties and hydrostatics', 'CE: fluid flow and pipes', 'CE: open channels and hydrology', 'CE: soil properties and classification', 'CE: soil strength consolidation and foundations']],
-        ['struct', 'Structural Design and Construction', ['CE: engineering mechanics', 'CE: strength of materials', 'CE: theory of structures', 'CE: reinforced concrete design', 'CE: steel and timber design', 'CE: construction methods and management']],
       ] },
     pmle: { name: 'Psychometrician', full: 'Psychometrician Licensure Examination', note: 'Four subjects from the Professional Regulatory Board of Psychology.',
       parts: [
