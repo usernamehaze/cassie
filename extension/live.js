@@ -1793,7 +1793,7 @@ ${EXAMPLES_PART}  Use the student's language (English, Filipino or Taglish). No 
       const d3 = wants3d(q) || real3d;
       let book = bk && bk.isOnly && bk.isOnly(q) ? bk.fromBookOrKit(q, d3, await import(chrome.runtime.getURL('livedraw.js')).catch(() => null)) : bk && bk.fromBook(q, d3); // (v336: "only ...": the kit's whole object first)
       if (!book) { const ld = await import(chrome.runtime.getURL('livedraw.js')).catch(() => null); if (ld && ld.dsSpec) book = ld.dsSpec(q); } // (v369: a linked list, stack, queue, array or tree, with its values)
-      if (!book && bk && bk.fromKit) book = bk.fromKit(q, wants3d(q), await import(chrome.runtime.getURL('livedraw.js')).catch(() => null)); // (v330: one animal, appliance, food or vehicle, from the kits)
+      if (!book && bk && bk.fromKit && !(bk.assembling && bk.assembling(q))) book = bk.fromKit(q, wants3d(q), await import(chrome.runtime.getURL('livedraw.js')).catch(() => null)); // (v330: one animal, appliance, food or vehicle, from the kits)
       // (v410) A STANDING RULE, as in the app: asked in 3D, her own drawing kit is looked in first (even when more is asked);
       // only when it has nothing does an AI build the 3D
       if (!book && bk && wants3d(q) && can3d()) { const lb = bk.fromBookOrKit ? bk.fromBookOrKit(q, true, await import(chrome.runtime.getURL('livedraw.js')).catch(() => null), true) : null; book = lb && lb.mode === '3d' && bk.kitFits(q, lb) ? lb : bk.assembling(q) ? null : bk.real3d(q); } // (v410: kit first, for the thing itself)
