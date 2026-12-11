@@ -5882,7 +5882,7 @@ test('privacy.html names every outside service the code calls (a new one fails u
   };
   const SERVICES = [ // [which addresses, the name privacy.html must use]
     [/^api\.groq\.com$/, 'Groq'], [/^generativelanguage\.googleapis\.com$/, 'Google Gemini'], [/^api\.anthropic\.com$/, 'Anthropic'], [/^openrouter\.ai$/, 'OpenRouter'],
-    [/^api\.elevenlabs\.io$/, 'ElevenLabs'], [/^image\.pollinations\.ai$/, 'Pollinations'], [/^api\.openalex\.org$/, 'OpenAlex'],
+    [/^api\.elevenlabs\.io$/, 'ElevenLabs'], [/^image\.pollinations\.ai$/, 'Pollinations'], [/^api\.openalex\.org$/, 'OpenAlex'], [/^api\.dictionaryapi\.dev$/, 'Free Dictionary API'],
     [/\.wikipedia\.org$/, 'Wikipedia'], [/\.wikidata\.org$/, 'Wikidata'], [/^api\.worldbank\.org$/, 'World Bank'], [/^huggingface\.co$/, 'Hugging Face'],
     [/^(accounts|www)\.google(apis)?\.com$|^docs\.google\.com$/, 'Google'], [/^appleid\.apple\.com$/, 'Apple'], [/^api\.paymongo\.com$/, 'PayMongo'],
     [/\.workers\.dev$/, 'Cloudflare'], // Cassie's own server runs on Cloudflare

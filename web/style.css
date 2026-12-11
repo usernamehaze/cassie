@@ -1792,7 +1792,7 @@ html.native .sidebar { padding-bottom: calc(88px + var(--safe-bottom)); }
 /* (v400) three axes: a line from the middle to each side's letter; the sides facing away are smaller and quieter */
 .x3d-gz-lines { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 .x3d-gz-lines line { stroke: var(--on-dark); stroke-width: 1.5; stroke-linecap: round; }
-.x3d .x3d-gizmo button, .x3d-gizmo button { position: absolute; left: 50%; top: 50%; width: 24px; height: 24px; min-width: 0; min-height: 0; margin: -12px 0 0 -12px; padding: 0; border-radius: 50%; border: 1px solid rgba(var(--hi-rgb), .3); background: var(--dark-1, #16161a); color: var(--on-dark); font: inherit; font-size: .66rem; font-weight: 800; line-height: 22px; cursor: pointer; transition: opacity .15s; }
+.x3d .x3d-gizmo button, .x3d-gizmo button { position: absolute; left: 50%; top: 50%; width: 24px; height: 24px; min-width: 0; min-height: 0; margin: -12px 0 0 -12px; padding: 0; border-radius: 50%; border: 1px solid rgba(var(--hi-rgb), .3); background: var(--dark-1); color: var(--on-dark); font: inherit; font-size: .66rem; font-weight: 800; line-height: 22px; cursor: pointer; transition: opacity .15s; }
 .x3d-gizmo button[data-face="A"], .x3d-gizmo button[data-face="S"], .x3d-gizmo button[data-face="R"] { background: var(--on-dark); color: var(--dark-1); border-color: transparent; }
 .x3d-gizmo button.back { font-size: .58rem; }
 @media (max-width: 560px) { .x3d-gizmo { right: 14px; top: calc(var(--x3d-top, 108px) + 66px); bottom: auto; transform: scale(.85); transform-origin: top right; } }
@@ -1808,7 +1808,7 @@ html.native .sidebar { padding-bottom: calc(88px + var(--safe-bottom)); }
   .x3d-sheet:has(.x3d-sheet-min:not([hidden])) .x3d-sheet-head, .x3d-body-mode .x3d-sheet .x3d-sheet-head { padding-right: 120px; }
   .x3d-spread { height: var(--tap, 48px); }
   .x3d-gizmo { --gz-r: 46px; width: 136px; height: 136px; }
-  .x3d-gizmo button { width: 30px; height: 30px; min-width: 0; min-height: 0; margin: -15px 0 0 -15px; font-size: .74rem; line-height: 28px; }
+  .x3d-gizmo button { width: 32px; height: 32px; min-width: 0; min-height: 0; margin: -16px 0 0 -16px; font-size: .74rem; line-height: 30px; }
   .x3d-gizmo button::after { content: ""; position: absolute; left: -7px; top: -7px; right: -7px; bottom: -7px; border-radius: 50%; }
   .x3d-gizmo button.far { pointer-events: none; }
 }
