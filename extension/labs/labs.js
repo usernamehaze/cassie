@@ -33,6 +33,7 @@ import { PUZZLES } from './puzzles.js';
 import { space3dLab } from './space3d.js';
 import { atlasLab } from './atlas.js';
 import { TOOLS } from './tools.js';
+import { TOOLS2 } from './tools2.js';
 import { MUSEUM } from './museum.js?v=407';
 import { GAMES } from './games.js';
 import { GAMES2 } from './games2.js';
@@ -62,7 +63,7 @@ const EXPLORE = [
   { id: 'cells3d', name: 'Cells 3D: animal & plant', subject: 'biology', levels: ['hs', 'college'], blurb: 'A cell cut open in 3D: pick Animal or Plant, tap an organelle to see what it does.', explore: 'cells',
     icon: '<ellipse cx="24" cy="24" rx="17" ry="14"/><circle cx="22" cy="23" r="6"/><circle cx="22" cy="23" r="2"/><path d="M33 17c2 1 3 3 2 5M12 30c2 2 5 3 7 2"/>' },
 ];
-export const LABS = [...BIOLOGY, ...ANIMAL_LABS, ptableLab, ...CHEMISTRY, ...CHEMISTRY2, ...LIFECHEM, ...EARTHMATH, space3dLab, ...SPACE, atlasLab, ...PHYSICS, ...PHYSICS2, ...PHYSICS3, ...MATH, ...STUDYMATH, ...MATH2, ...COMPUTING, ...PUZZLES, ...GAMES, ...GAMES2, ...TOOLS, ...MUSEUM, ...KIDS];
+export const LABS = [...BIOLOGY, ...ANIMAL_LABS, ptableLab, ...CHEMISTRY, ...CHEMISTRY2, ...LIFECHEM, ...EARTHMATH, space3dLab, ...SPACE, atlasLab, ...PHYSICS, ...PHYSICS2, ...PHYSICS3, ...MATH, ...STUDYMATH, ...MATH2, ...COMPUTING, ...PUZZLES, ...GAMES, ...GAMES2, ...TOOLS, ...TOOLS2, ...MUSEUM, ...KIDS];
 // three shelves: Learn (simulations), Games (daily puzzles + games), Study tools
 const shelfOf = (l) => (l.subject === 'puzzles' || l.subject === 'games' ? 'games' : l.subject === 'tools' ? 'tools' : 'learn');
 const SIMS = LABS.filter((l) => shelfOf(l) === 'learn' && l.subject !== 'kids'); // (Today's Lab and For you: the little ones' labs open from Lessons)
@@ -98,7 +99,7 @@ function createView() {
   let cssReady = Promise.resolve();
   if (!document.querySelector('link[data-labs-css]')) {
     const css = document.createElement('link');
-    css.rel = 'stylesheet'; css.href = new URL('./labs.css?v=22', import.meta.url).href; css.dataset.labsCss = '1';
+    css.rel = 'stylesheet'; css.href = new URL('./labs.css?v=23', import.meta.url).href; css.dataset.labsCss = '1';
     cssReady = new Promise((ok) => { css.onload = ok; css.onerror = ok; setTimeout(ok, 5000); });
     document.head.appendChild(css);
   }
@@ -352,7 +353,7 @@ function createView() {
   const still = () => document.documentElement.classList.contains('lite') || matchMedia('(prefers-reduced-motion: reduce)').matches;
   // the folders below the Levels: Visual Labs by subject, Study Tools by what they are for
   const SUBJECT_FOLDERS = [['biology', 'Biology'], ['chemistry', 'Chemistry'], ['physics', 'Physics'], ['space', 'Earth and Space'], ['math', 'Math'], ['computing', 'Computing'], ['geography', 'Geography'], ['history', 'History'], ['kids', 'Little ones']];
-  const TOOL_FOLDERS = [['notes', 'Notes and reading', ['cornell', 'pdf']], ['cards', 'Flashcards and words', ['cardmatrix', 'vocab']], ['writing', 'Writing and research', ['essay', 'thesis']], ['time', 'Timelines', ['timeline']]];
+  const TOOL_FOLDERS = [['notes', 'Notes and reading', ['cornell', 'pdf']], ['cards', 'Flashcards and words', ['cardmatrix', 'vocab']], ['writing', 'Writing and research', ['essay', 'thesis']], ['time', 'Timelines', ['timeline', 'causemap', 'paralleltime', 'gapdetect', 'tracer']], ['think', 'Maps and reasoning', ['conceptmap', 'venn', 'feynman', 'proofsteps']]];
   const toolLabs = () => LABS.filter((l) => shelfOf(l) === 'tools');
   function groupLabs(key) {
     const [kind, k] = key.split(':');

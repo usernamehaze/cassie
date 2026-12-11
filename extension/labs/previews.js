@@ -257,10 +257,51 @@ P.vocab = (g, w, h, t, c) => {
   for (let j = -1; j <= 1; j++) { const i = (i0 + j + words.length) % words.length, x = w / 2 + (j - ease(f)) * w * 0.42, sc = 1 - Math.abs(j - ease(f)) * 0.22;
     g.save(); g.translate(x, h / 2); g.scale(sc, sc); g.beginPath(); g.rect(-w * 0.18, -h * 0.26, w * 0.36, h * 0.52); fill(g, c.paper); stroke(g, j === 0 ? c.accent : c.line, 2); text(g, words[i], 0, 0, h * 0.13, c.ink); g.restore(); }
 };
-P.timeline = (g, w, h, t, c) => {
-  const p = (t * 0.25) % 1.2, y = h / 2, x0 = w * 0.08, x1 = x0 + Math.min(1, p) * w * 0.84;
-  line(g, x0, y, x1, y, c.ink, 3);
-  [0.1, 0.3, 0.52, 0.75, 0.95].forEach((q, i) => { if (q > p) return; const x = x0 + q * w * 0.84, up = i % 2 ? 1 : -1; line(g, x, y, x, y + up * h * 0.2, c.mid, 1.5); dot(g, x, y, h * 0.04, c.accent); g.beginPath(); g.rect(x - w * 0.07, y + up * h * 0.2 - (up < 0 ? h * 0.12 : 0), w * 0.14, h * 0.12); fill(g, c.page); stroke(g, c.line, 1.2); });
+P.timeline = (g, w, h, t, c) => { // (v410) a node line, o-o-o, whole in every frame; the bright node walks along it
+  const y = h / 2, xs = [0.16, 0.38, 0.62, 0.84].map((q) => q * w), on = Math.floor(t * 0.9) % xs.length, r = Math.min(w, h) * 0.075;
+  line(g, xs[0], y, xs[xs.length - 1], y, c.ink, 3);
+  xs.forEach((x, i) => { g.beginPath(); g.arc(x, y, r, 0, TAU); fill(g, i === on ? c.accent : c.paper); stroke(g, c.ink, 2.5); line(g, x, y + (i % 2 ? r : -r), x, y + (i % 2 ? 1 : -1) * h * 0.24, c.mid, 1.5); g.beginPath(); g.rect(x - w * 0.07, y + (i % 2 ? h * 0.24 : -h * 0.24 - h * 0.1), w * 0.14, h * 0.1); fill(g, i === on ? c.accent : c.line); });
+};
+P.causemap = (g, w, h, t, c) => {
+  const n = 4, on = Math.floor(t * 0.9) % n, bw = w * 0.17, bh = h * 0.2;
+  for (let i = 0; i < n; i++) { const x = w * 0.06 + i * w * 0.235, y = h * (i % 2 ? 0.58 : 0.24); g.beginPath(); g.rect(x, y, bw, bh); fill(g, i <= on ? c.accent : c.paper); stroke(g, c.ink, 1.8);
+    if (i < n - 1) { const x2 = x + bw, y2 = y + bh / 2, x3 = x + w * 0.235, y3 = h * (i % 2 ? 0.24 : 0.58) + bh / 2; line(g, x2, y2, x3, y3, i < on ? c.ink : c.line, 2); } }
+};
+P.paralleltime = (g, w, h, t, c) => {
+  const on = Math.floor(t * 1.1) % 6;
+  [0.3, 0.7].forEach((q, k) => { const x = w * q; line(g, x, h * 0.1, x, h * 0.9, c.ink, 3); [0.2, 0.47, 0.74].forEach((yq, i) => { const j = i * 2 + k; dot(g, x, h * (yq + k * 0.12), Math.min(w, h) * 0.05, j === on ? c.accent : c.mid); }); });
+  line(g, w * 0.3, h * (0.2 + (on >> 1) * 0.27), w * 0.7, h * (0.32 + (on >> 1) * 0.27), c.line, 1.5);
+};
+P.gapdetect = (g, w, h, t, c) => {
+  for (let i = 0; i < 4; i++) { const y = h * (0.16 + i * 0.2); g.beginPath(); g.rect(w * 0.12, y, w * 0.5, h * 0.12); fill(g, i === 2 ? mixA(c.accent, 0.3) : c.paper); stroke(g, c.line, 1.4); }
+  const a = t * 1.2, cx = w * 0.62 + Math.cos(a) * w * 0.06, cy = h * 0.6 + Math.sin(a) * h * 0.06, r = Math.min(w, h) * 0.16;
+  g.beginPath(); g.arc(cx, cy, r, 0, TAU); stroke(g, c.ink, 3); line(g, cx + r * 0.7, cy + r * 0.7, cx + r * 1.5, cy + r * 1.5, c.ink, 4);
+};
+P.tracer = (g, w, h, t, c) => {
+  const vals = [5, 1, 4, 2, 8], step = Math.floor(t * 0.8) % 4, a = vals.slice();
+  for (let i = 0; i <= step; i++) if (a[i] > a[i + 1]) [a[i], a[i + 1]] = [a[i + 1], a[i]];
+  a.forEach((v, i) => { const bw = w * 0.12, x = w * 0.14 + i * w * 0.15, bh = h * 0.12 * v; g.beginPath(); g.rect(x, h * 0.88 - bh, bw, bh); fill(g, i === step || i === step + 1 ? c.accent : c.line); });
+};
+P.conceptmap = (g, w, h, t, c) => {
+  const cx = w / 2, cy = h / 2, R = Math.min(w, h) * 0.36, on = Math.floor(t * 0.9) % 5;
+  for (let i = 0; i < 5; i++) { const ang = i / 5 * TAU - Math.PI / 2, x = cx + Math.cos(ang) * R * 1.25, y = cy + Math.sin(ang) * R; line(g, cx, cy, x, y, i <= on ? c.ink : c.line, 2); dot(g, x, y, Math.min(w, h) * 0.07, i === on ? c.accent : c.mid); }
+  dot(g, cx, cy, Math.min(w, h) * 0.11, c.ink);
+};
+P.venn = (g, w, h, t, c) => {
+  const r = Math.min(w, h) * 0.32, cy = h / 2, k = (Math.sin(t * 1.4) + 1) / 2;
+  g.beginPath(); g.arc(w * 0.4, cy, r, 0, TAU); fill(g, mixA(c.accent, 0.25)); stroke(g, c.ink, 2);
+  g.beginPath(); g.arc(w * 0.6, cy, r, 0, TAU); fill(g, mixA(c.mid, 0.18)); stroke(g, c.ink, 2);
+  dot(g, w * (0.3 + k * 0.2), cy - r * 0.2, Math.min(w, h) * 0.05, c.accent);
+};
+P.feynman = (g, w, h, t, c) => {
+  const lines = 4, show = Math.floor(t * 1.2) % (lines + 2);
+  g.beginPath(); g.rect(w * 0.16, h * 0.16, w * 0.68, h * 0.62); fill(g, c.paper); stroke(g, c.ink, 1.8);
+  for (let i = 0; i < Math.min(show, lines); i++) line(g, w * 0.24, h * (0.3 + i * 0.12), w * (0.76 - (i % 2) * 0.16), h * (0.3 + i * 0.12), c.mid, 2.5);
+  line(g, w * 0.4, h * 0.78, w * 0.34, h * 0.9, c.ink, 1.8);
+};
+P.proofsteps = (g, w, h, t, c) => {
+  const on = Math.floor(t * 0.9) % 4;
+  for (let i = 0; i < 4; i++) { const y = h * (0.14 + i * 0.2); line(g, w * 0.1, y + h * 0.06, w * 0.46, y + h * 0.06, c.ink, 2.5); g.beginPath(); g.rect(w * 0.56, y, w * 0.32, h * 0.12); fill(g, i <= on ? c.accent : c.paper); stroke(g, c.line, 1.4); }
 };
 P.essay = (g, w, h, t, c) => {
   const n = 7, hl = Math.floor((t * 1.2) % n);

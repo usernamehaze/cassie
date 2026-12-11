@@ -175,7 +175,7 @@ async function openFolderOf(page, id) {
   const g = await page.evaluate(async (x) => {
     const m = await import('./labs/labs.js'), l = m.LABS.find((y) => y.id === x);
     if (!l) return x === 'body3d' || x === 'cells3d' ? ['sims:all', 'biology'] : '';
-    if (l.subject === 'tools') return ['tools:home', { cornell: 'tools:notes', cardmatrix: 'tools:cards', vocab: 'tools:cards', essay: 'tools:writing', thesis: 'tools:writing', timeline: 'tools:time' }[x] || ''];
+    if (l.subject === 'tools') return ['tools:home', { cornell: 'tools:notes', cardmatrix: 'tools:cards', vocab: 'tools:cards', essay: 'tools:writing', thesis: 'tools:writing', timeline: 'tools:time', causemap: 'tools:time', paralleltime: 'tools:time', gapdetect: 'tools:time', tracer: 'tools:time', conceptmap: 'tools:think', venn: 'tools:think', feynman: 'tools:think', proofsteps: 'tools:think', pdf: 'tools:notes' }[x] || ''];
     return l.subject === 'puzzles' || l.subject === 'games' ? '' : ['sims:all', l.subject];
   }, id);
   if (!g) return '';

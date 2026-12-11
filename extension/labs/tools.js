@@ -50,7 +50,7 @@ async function busy(btn, text, fn) { // (v247: the app's spinner and "-ing…" l
 /* Press a chip and drag it onto a target — or tap the chip, then tap the target (easier on
    a phone), or tap the target first, then the chip. Calls drop(chip, target) every way. */
 function dragDrop(root, { chip, target, drop }) {
-  let start = null, ghost = null, picked = null, over = null;
+  let start = null, ghost = null, picked = null, over = null, skipTap = false;
   const clear = () => { if (ghost) ghost.remove(); ghost = null; if (over) over.classList.remove('tl-over'); over = null; if (start) start.c.classList.remove('tl-dragging'); start = null; };
   const targetAt = (x, y) => { const t = document.elementFromPoint(x, y); return t && t.closest(target) && root.contains(t) ? t.closest(target) : null; };
   const pick = (c) => { if (picked) picked.classList.remove('tl-picked'); picked = c && c !== picked ? c : null; if (picked) picked.classList.add('tl-picked'); };
@@ -86,9 +86,13 @@ function dragDrop(root, { chip, target, drop }) {
     if (picked && !picked.matches(chip) && root.contains(picked)) { const t = picked; pick(null); drop(s.c, t); return; }
     // a tap: pick it up, then tap where it goes (which can be another chip, e.g. in a list)
     if (picked && picked !== s.c && s.c.matches(target)) { const c = picked; pick(null); drop(c, s.c); return; }
+    // (v410) a chip already sitting in a place (a Venn box): tapping it drops the picked chip into that place
+    const home = s.c.parentElement && s.c.parentElement.closest(target);
+    if (picked && picked !== s.c && picked.matches(chip) && home && root.contains(home)) { const c = picked; pick(null); skipTap = true; drop(c, home); return; }
     pick(s.c);
   };
   const tap = (e) => {
+    if (skipTap) { skipTap = false; return; }
     const t = e.target.closest(target);
     const place = t && root.contains(t) && !t.closest(chip) && !t.classList.contains('tl-done') ? t : null;
     // nothing picked up yet, or a place picked: tapping a place picks it (then tap the chip that goes there)
@@ -381,7 +385,7 @@ const timelineLab = {
   id: 'timeline', name: 'Timeline Builder', subject: 'tools', levels: ['hs', 'college'], wide: true,
   blurb: 'Drag events, dates or process steps into the right order, history, a story’s plot, the SDLC, mitosis, then check it or let Cassie grade it.',
   words: 'timeline chronology order sequence history dates events plot sdlc process steps mitosis rizal',
-  icon: '<path d="M6 24h36"/><circle cx="12" cy="24" r="3"/><circle cx="24" cy="24" r="3"/><circle cx="36" cy="24" r="3"/><path d="M12 21v-9M24 27v9M36 21v-9"/><rect x="7" y="7" width="10" height="5" rx="1"/><rect x="19" y="36" width="10" height="5" rx="1"/><rect x="31" y="7" width="10" height="5" rx="1"/>',
+  icon: '<circle cx="8" cy="24" r="4.5"/><circle cx="24" cy="24" r="4.5"/><circle cx="40" cy="24" r="4.5"/><path d="M12.5 24h7M28.5 24h7"/>',
   about: 'The events are dealt out in a random order. Drag one by its body (or tap it, then tap where it goes, or use the arrows) to put them in order, earliest first. “Check” marks each one right or wrong and tells you how many are in place. Ready-made sets have their dates; for your own steps, paste them in the right order and the tool shuffles them for you.',
   mount({ stage, panel, api }) {
     const sets = Object.fromEntries(Object.entries(TIMELINES).map(([k, v]) => [k, { ...v }]));
@@ -1146,3 +1150,4 @@ const pdfLab = {
 };
 
 export const TOOLS = [vocabLab, timelineLab, essayLab, matrixLab, cornellLab, thesisLab, pdfLab];
+export { TIMELINES, sheet, say, dragDrop, sourcePanel, busy };
