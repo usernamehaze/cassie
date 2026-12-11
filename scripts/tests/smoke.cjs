@@ -18734,6 +18734,13 @@ test('extension: a Gemini key alone answers (and streams), and covers for a busy
     const isCassie = (w) => /\/background\.js$/.test(w.url());
     let sw = ctx.serviceWorkers().find(isCassie);
     if (!sw) sw = await ctx.waitForEvent('serviceworker', { predicate: isCassie, timeout: 20000 });
+    // the worker can be found before its script has finished running: wait for it
+    for (let i = 0; i < 50; i++) {
+      const ready = await sw.evaluate(() => typeof answerText === 'function').catch(() => false);
+      if (ready) break;
+      await new Promise((res) => setTimeout(res, 200));
+      sw = ctx.serviceWorkers().find(isCassie) || sw;
+    }
     const out = await sw.evaluate(async () => {
       const realFetch = fetch;
       const sse = (texts) => new Response(texts.map((t) => `data: ${JSON.stringify({ candidates: [{ content: { parts: [{ text: t }] } }] })}\n\n`).join(''), { headers: { 'content-type': 'text/event-stream' } });
