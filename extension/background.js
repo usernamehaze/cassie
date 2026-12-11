@@ -176,33 +176,61 @@ async function speakClip(text) {
 let lastServer = { source: '', plan: '' }; // (who answered the last question on Cassie's server, and the student's plan)
 // draw: 1 a drawing, 2 her own look at it or redo of it (never the student's daily share). The server draws with her best
 // brain (Claude), then Gemini, then Groq (v311)
-async function viaServer(messages, maxTokens = 2048, most = 4000, draw = 0) {
+async function viaServer(messages, maxTokens = 2048, most = 4000, draw = 0, onDelta = null, tries = 0) {
+  // (v3.157) a text answer streams word by word when the server can (so a highlight starts answering at once)
+  const stream = typeof onDelta === 'function' && !draw;
   let res;
   try {
     res = await fetch(CASSIE_SERVER + '/chat', {
       method: 'POST', headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ uid: await cassieUid(), model: 'openai/gpt-oss-120b', messages, max_tokens: Math.min(most, maxTokens), temperature: 0.5, brain: 'claude', ...(draw ? { draw } : {}) }),
+      body: JSON.stringify({ uid: await cassieUid(), model: 'openai/gpt-oss-120b', messages, max_tokens: Math.min(most, maxTokens), temperature: 0.5, brain: 'claude', ...(draw ? { draw } : {}), ...(stream ? { stream: true } : {}) }),
       signal: AbortSignal.timeout(draw === 1 ? 55000 : draw === 2 ? 35000 : 90000), // (v312: a drawing never hangs her card for minutes)
     });
   } catch (e) { throw new Error(e && e.name === 'TimeoutError' ? 'Cassie is taking too long to draw this one. Ask again in a moment.' : 'Couldn’t connect to Cassie. Check your internet connection.'); }
   if (!res.ok) {
-    let d = ''; try { d = (await res.json()).error?.message || ''; } catch (e) { /* not JSON */ }
+    let d = ''; try { const j = await res.json(); d = typeof j.error === 'string' ? j.error : j.error?.message || ''; } catch (e) { /* not JSON */ }
+    // (v3.157) busy for a moment (not today's limit): wait a few seconds and ask once more, so the student never sees it
+    if ((res.status === 429 || res.status === 503) && !res.headers.get('x-cassie-daily') && tries < 1) {
+      await new Promise((r) => setTimeout(r, 3500));
+      return viaServer(messages, maxTokens, most, draw, onDelta, tries + 1);
+    }
     throw new Error(res.status === 403 ? 'SERVER_OFF' : (d || 'Cassie is very busy right now. Try again in a minute.'));
   }
   lastServer = { source: res.headers.get('x-cassie-source') || '', plan: res.headers.get('x-cassie-plan') || '' };
-  const reply = ((await res.json()).choices?.[0]?.message?.content || '').replace(/<think>[\s\S]*?<\/think>\s*/g, '').trim();
+  let reply = '';
+  if (stream && /event-stream/.test(res.headers.get('content-type') || '') && res.body) {
+    const reader = res.body.getReader(), decoder = new TextDecoder();
+    let buf = '';
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buf += decoder.decode(value, { stream: true });
+      const lines = buf.split('\n'); buf = lines.pop();
+      for (const line of lines) {
+        const t = line.trim();
+        if (!t.startsWith('data:')) continue;
+        const data = t.slice(5).trim();
+        if (!data || data === '[DONE]') continue;
+        try { const piece = JSON.parse(data).choices?.[0]?.delta?.content || ''; if (piece) { reply += piece; onDelta(piece); } } catch (e) { /* a partial line */ }
+      }
+    }
+    reply = reply.trim();
+  } else {
+    reply = ((await res.json()).choices?.[0]?.message?.content || '').replace(/<think>[\s\S]*?<\/think>\s*/g, '').trim();
+    if (reply && stream) onDelta(reply);
+  }
   if (!reply) throw new Error('Cassie went blank on that one. Try again.');
   return reply;
 }
 // Text through the server, from a prompt or a [{role, content}] history.
-function serverText(input) {
+function serverText(input, onDelta = null) {
   const turns = Array.isArray(input) ? input.filter((m) => m && (m.role === 'user' || m.role === 'assistant')).slice(-20) : [{ role: 'user', content: String(input) }];
-  return viaServer([{ role: 'system', content: SYSTEM_PROMPT }, ...turns], 3000);
+  return viaServer([{ role: 'system', content: SYSTEM_PROMPT }, ...turns], 3000, 4000, 0, onDelta);
 }
 // Your keys first; the server when there are none or they fail.
 async function answerAny(input, keys, onDelta) {
   if (!keys.groqKey && !keys.geminiKey) {
-    try { return await serverText(input); } catch (e) { throw new Error(e.message === 'SERVER_OFF' ? 'no-key' : e.message); }
+    try { return await serverText(input, onDelta); } catch (e) { throw new Error(e.message === 'SERVER_OFF' ? 'no-key' : e.message); }
   }
   try { return await answerText(input, keys, onDelta); }
   catch (err) { try { return await serverText(input); } catch (e) { throw err; } }
@@ -449,6 +477,41 @@ function careOf(reply, msg) {
   return CassieCare.reply(CassieCare.langOf(lastUserWords(msg)), f.aiWords);
 }
 chrome.runtime.onMessage.addListener((msg) => { if (msg?.type === 'CASSIE_CARE') countCare(); return false; });
+// (v3.157) one highlighted word: a free dictionary (no AI, so it is instant). Only the word is sent. Remembered for the session.
+const defCache = new Map();
+async function defineWord(word) {
+  const w = String(word || '').trim().toLowerCase().replace(/’/g, "'");
+  if (!/^[a-z][a-z'-]{1,29}$/.test(w)) return null;
+  if (defCache.has(w)) return defCache.get(w);
+  let out = null, sure = false;
+  try {
+    const r = await fetch('https://api.dictionaryapi.dev/api/v2/entries/en/' + encodeURIComponent(w), { signal: AbortSignal.timeout(4000), credentials: 'omit' });
+    sure = r.ok || r.status === 404; // (a word it hasn't got is remembered; a network hiccup is not)
+    if (r.ok) {
+      const list = await r.json(), first = Array.isArray(list) ? list[0] : null;
+      if (first) {
+        const byPos = new Map();
+        for (const e of list) for (const m of e.meanings || []) {
+          const pos = String(m.partOfSpeech || '').trim() || 'meaning';
+          const have = byPos.get(pos) || [];
+          for (const d of m.definitions || []) if (have.length < 2 && d.definition) have.push({ d: String(d.definition).slice(0, 300), ex: d.example ? String(d.example).slice(0, 200) : '' });
+          byPos.set(pos, have);
+        }
+        const meanings = [...byPos].filter(([, defs]) => defs.length).slice(0, 3).map(([pos, defs]) => ({ pos, defs }));
+        const phonetic = first.phonetic || (first.phonetics || []).map((p) => p.text).find(Boolean) || '';
+        if (meanings.length) out = { word: first.word || w, phonetic, meanings };
+      }
+    }
+  } catch (e) { out = null; }
+  if (defCache.size > 300) defCache.clear();
+  if (sure) defCache.set(w, out);
+  return out;
+}
+chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+  if (msg?.type !== 'CASSIE_DEFINE') return false;
+  defineWord(msg.word).then(sendResponse, () => sendResponse(null));
+  return true;
+});
 // A lesson that couldn't be made after two tries: only the reason code goes to Cassie's server
 // ("teach_cut_off", "teach_not_json", "teach_no_steps"), never the page's words or its picture
 self.teachFail = async (code) => {

@@ -1395,15 +1395,21 @@ test('v333 "only show me the heart" is the book heart; when every AI fails, she 
       <p>MathJax 3: <mjx-container class="MathJax" jax="CHTML"><mjx-math aria-hidden="true"><mjx-mi></mjx-mi></mjx-math><mjx-assistive-mml><math><msub><mi>v</mi><mn>0</mn></msub></math></mjx-assistive-mml></mjx-container></p>
       <p>Wikipedia: <span class="mwe-math-element"><span class="mwe-math-mathml-inline" style="display:none"><math><semantics><mi>E</mi><annotation encoding="application/x-tex">E=mc^{2}</annotation></semantics></math></span><img alt="{\\displaystyle E=mc^{2}}"></span></p>
       <p>A picture: <img alt="F = ma"> and H<sub>2</sub>O at 25 °C, π ≈ 3.14</p>
+      <p>Gemini: <span class="math-inline" data-math="x^{x^{x}} = 2"><svg width="60" height="20"></svg></span></p>
       <p>${'Long highlight. '.repeat(200)}END</p></div>`;
     const selectionText = new Function(fn + '; return selectionText;')();
     const r = document.createRange(); r.selectNodeContents(document.getElementById('m')); const g = getSelection(); g.removeAllRanges(); g.addRange(r);
     return selectionText(g);
   }, fn);
-  for (const want of ['x^2', '(1)/(2)', '\\sqrt{b^2-4ac}', 'v_(0)', 'E=mc^{2}', 'F = ma', 'H_(2)O', '25 °C', 'π ≈ 3.14', 'END']) expect(read.includes(want), `the highlight reader keeps "${want}": ` + read.slice(0, 400));
+  for (const want of ['x^2', '(1)/(2)', '\\sqrt{b^2-4ac}', 'v_(0)', 'E=mc^{2}', 'F = ma', 'H_(2)O', '25 °C', 'π ≈ 3.14', 'x^{x^{x}} = 2', 'END']) expect(read.includes(want), `the highlight reader keeps "${want}": ` + read.slice(0, 400));
   expect(!/drawn/.test(read) && (read.match(/E=mc\^\{2\}/g) || []).length === 1, 'no equation read twice, and no drawn copy: ' + read.slice(0, 400));
   const ext = fs.readFileSync(fileAt('extension/content.js'), 'utf8');
   expect(!/slice\(0, 1500\)/.test(ext) && /boxText\.slice\(0, 6000\)/.test(ext), 'a long highlight or snip is read in full (6000 letters, not 1500)');
+  // v3.157: an equation the page also gives as text is read as text (not a slow picture); one word goes to the dictionary;
+  // with no keys a highlight answer streams from the server, and a busy moment is asked again once
+  const bgx = fs.readFileSync(fileAt('extension/background.js'), 'utf8');
+  expect(/!readable\(el\)/.test(ext) && /isOneWord\(text\) && !selectionHasPicture\(range\)/.test(ext) && /showDefinition\(text\.trim\(\), rect\)/.test(ext), 'readable equations stay text, and one word opens the dictionary');
+  expect(/api\.dictionaryapi\.dev/.test(bgx) && /type !== 'CASSIE_DEFINE'/.test(bgx) && /stream \? \{ stream: true \}/.test(bgx) && /serverText\(input, onDelta\)/.test(bgx) && /tries < 1/.test(bgx), 'the dictionary, streaming from the server, and one retry when busy');
   expect(!errors.length, 'page errors: ' + errors.join(' | '));
   await ctx.close();
 });

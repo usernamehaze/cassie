@@ -141,6 +141,14 @@
       cursor: pointer;
     }
     .choice-btn:hover { background: #000000; }
+    /* (v3.157) one highlighted word: the dictionary, straight away */
+    .def-word { font-size: 16px; font-weight: 700; margin: 0; }
+    .def-say { font-size: 12px; opacity: .75; margin: 0 0 8px; }
+    .def-pos { font-size: 11px; font-weight: 700; font-style: italic; margin: 8px 0 2px; opacity: .8; }
+    .def-list { margin: 0 0 4px; padding-left: 18px; }
+    .def-list li { margin: 2px 0; }
+    .def-ex { display: block; font-style: italic; opacity: .75; }
+    .def-src { font-size: 10px; opacity: .6; margin: 8px 0; }
     /* Side dock: a slim tab on the right edge, out of the way of the page's own
        buttons (send buttons usually live bottom-right). Hover / tap opens it. */
     .dock { position: fixed; right: 0; top: 50%; z-index: 2147483646; display: flex; align-items: center; transform: translateY(-50%); }
@@ -800,6 +808,8 @@
       box.querySelectorAll('script[type^="math/tex"]').forEach((k) => k.replaceWith(document.createTextNode(' ' + k.textContent + ' ')));
       // a picture of an equation or a word (its alt text says what it is)
       box.querySelectorAll('img[alt]').forEach((k) => { const t = (k.getAttribute('alt') || '').trim(); if (t) k.replaceWith(document.createTextNode(' ' + t + ' ')); });
+      // an equation that keeps its TeX in data-math (Gemini, Google's answers and many sites)
+      box.querySelectorAll('[data-math]').forEach((k) => { const t = (k.getAttribute('data-math') || '').trim(); if (t) k.replaceWith(document.createTextNode(' ' + t + ' ')); });
       // KaTeX: use the original TeX annotation, dropping the duplicated render.
       box.querySelectorAll('.katex').forEach((k) => {
         const tex = k.querySelector('annotation[encoding="application/x-tex"]');
@@ -1916,6 +1926,8 @@
     pendingRect = rect;
     pendingPic = pic; // (a picture highlight: read when an option is picked)
     manualOpen = false; // this HUD tracks a selection
+    // (v3.157) one word: the dictionary says what it means at once (no AI, no waiting); Cassie only if it isn't there
+    if (!pic && isOneWord(text)) { showDefinition(text.trim(), rect); return; }
     setEmotion('curious');
     body.classList.remove('muted');
     body.innerHTML = `
@@ -1927,6 +1939,37 @@
       ${dockHidden() ? '<button type="button" class="dock-back">Show side buttons</button>' : ''}
     `;
     positionPopover(rect);
+  }
+
+  const isOneWord = (t) => /^[A-Za-z][A-Za-z'’-]{1,29}$/.test(String(t || '').trim());
+  let defGen = 0;
+  function showDefinition(word, rect) {
+    const my = ++defGen;
+    setEmotion('curious');
+    setContent('Looking it up…', { muted: true });
+    positionPopover(rect);
+    let answered = false;
+    const fallback = () => { if (my === defGen && !answered && pendingText.trim() === word && /Looking it up/.test(body.textContent || '')) { answered = true; runExplainOrAnswer(`What does "${word}" mean? Give its meaning in plain words and one short example sentence.`, rect, 'explain-short'); } };
+    try {
+      chrome.runtime.sendMessage({ type: 'CASSIE_DEFINE', word }, (d) => {
+        void chrome.runtime.lastError;
+        if (my !== defGen || answered) return;
+        if (!d || !d.meanings || !d.meanings.length) { fallback(); return; }
+        answered = true;
+        body.classList.remove('muted');
+        const parts = d.meanings.map((m) => `<p class="def-pos">${escapeHtml(m.pos)}</p><ol class="def-list">${m.defs.map((x) => `<li>${escapeHtml(x.d)}${x.ex ? `<span class="def-ex">“${escapeHtml(x.ex)}”</span>` : ''}</li>`).join('')}</ol>`).join('');
+        body.innerHTML = `<p class="def-word">${escapeHtml(d.word || word)}</p>${d.phonetic ? `<p class="def-say">${escapeHtml(d.phonetic)}</p>` : ''}${parts}
+          <p class="def-src">From the dictionary</p>
+          <div class="choice-row">
+            <button type="button" class="choice-btn" data-mode="explain">Explain more</button>
+            <button type="button" class="choice-btn" data-mode="draw">Draw</button>
+          </div>`;
+        setEmotion('happy');
+        positionPopover(rect);
+        try { chrome.runtime.sendMessage({ type: 'CASSIE_LOG', log: { kind: 'highlight', q: 'Define: ' + word }, reply: d.meanings.map((m) => m.pos + ': ' + m.defs.map((x) => x.d).join(' ')).join('\n') }); } catch (e) { /* history is a nice extra */ }
+      });
+    } catch (e) { fallback(); return; }
+    setTimeout(fallback, 4500); // (no answer in time: Cassie explains it instead)
   }
 
   body.addEventListener('click', (e) => {
@@ -2224,7 +2267,7 @@ If the picture has nothing you can read, say what it shows and ask ONE specific 
     const text = selectionText(sel);
     // a picture in the highlight (a screenshot of code, a styled or drawn question), or almost no text: the same pop-up,
     // and Cassie reads a picture of the highlight when an option is picked
-    const pic = pictureBox(range, text);
+    const pic = isOneWord(text) && !selectionHasPicture(range) ? null : pictureBox(range, text); // (a plain word is a word: the dictionary)
     if (!pic && (!text || text.length < 2)) return;
     const key = pic ? `pic:${pic.left},${pic.top},${pic.width}:${text || ''}` : text;
     if (key === lastAutoText) return;
@@ -2239,9 +2282,12 @@ If the picture has nothing you can read, say what it shows and ask ONE specific 
     if (!root) return false;
     const box = range.getBoundingClientRect(), PIC = 'img, canvas, svg, video[poster]';
     const touches = (el) => { const r = el.getBoundingClientRect(); return r.width >= 24 && r.height >= 16 && r.left < box.right + 2 && r.right > box.left - 2 && r.top < box.bottom + 2 && r.bottom > box.top - 2; };
+    // (v3.157) an equation the page also gives as text (its alt text, TeX or MathML) is read as text: quick, and exact
+    const MATH = 'mjx-container, .MathJax, .MathJax_SVG, .MathJax_Display, .katex, .mwe-math-element, [data-math], math, [role="math"], .math-inline, .math-block';
+    const readable = (el) => (el.tagName === 'IMG' && (el.getAttribute('alt') || '').trim().length > 0) || !!el.closest(MATH) || (el.tagName.toLowerCase() === 'svg' && !!(el.getAttribute('aria-label') || '').trim());
     const up = root.closest(PIC);
-    if (up && touches(up)) return true;
-    for (const el of root.querySelectorAll(PIC)) if (range.intersectsNode(el) && touches(el)) return true;
+    if (up && touches(up) && !readable(up)) return true;
+    for (const el of root.querySelectorAll(PIC)) if (range.intersectsNode(el) && touches(el) && !readable(el)) return true;
     let n = 0;
     for (const el of [root, ...root.querySelectorAll('*')]) {
       if (++n > 400) break;
