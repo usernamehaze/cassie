@@ -4885,7 +4885,7 @@ html.lgm .lgp-scrolls.lgp-b::before, html.lgm .lgp-scrolls.lgp-a::after { displa
 .ld-lab-off { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2, 8px); }
 .ld-lab-off p { margin: 0; }
 
-/* (v408) remove one message: a bin on the bubble's corner (hover, keyboard focus, or a tap on a phone), asking once */
+/* (v408) remove one message: a bin beside the bubble (hover, keyboard focus, or a tap on a phone) for an hour after it was said, then Undo for a few seconds */
 .bubble-user, .bubble-assistant { position: relative; }
 .bubble-del {
   position: absolute; top: 50%; right: 100%; transform: translateY(-50%); z-index: 2;
@@ -4900,11 +4900,12 @@ html.lgm .lgp-scrolls.lgp-b::before, html.lgm .lgp-scrolls.lgp-a::after { displa
 }
 .bubble-del svg { width: 16px; height: 16px; fill: currentColor; }
 .bubble-assistant > .bubble-del { right: auto; left: 100%; top: 0; transform: none; } /* (beside the bubble, on the side away from the edge) */
-@media (max-width: 600px) { .bubble-assistant > .bubble-del.sure { left: auto; right: 0; top: -16px; } } /* (the wider Remove sits on the bubble's corner, inside the screen) */
-.bubble-del.sure { color: var(--danger); font-size: .8rem; font-weight: 700; }
-.bubble-del.sure::after { content: 'Remove'; }
-.bubble:hover > .bubble-del, .bubble:focus-within > .bubble-del, .bubble.picked > .bubble-del, .bubble-del.sure { opacity: 1; pointer-events: auto; }
-@media (hover: hover) { .bubble-del { pointer-events: auto; } .bubble-del:hover { color: var(--text); } .bubble-del.sure:hover { color: var(--danger); } } /* (with a mouse it shows as the pointer reaches it) */
+.bubble:hover > .bubble-del, .bubble:focus-within > .bubble-del, .bubble.picked > .bubble-del { opacity: 1; pointer-events: auto; }
+@media (hover: hover) { .bubble-del { pointer-events: auto; } .bubble-del:hover { color: var(--danger); } } /* (with a mouse it shows as the pointer reaches it) */
 .bubble-del:focus-visible { opacity: 1; pointer-events: auto; outline: 2px solid var(--text); outline-offset: -4px; border-radius: 999px; }
 @media (prefers-reduced-motion: reduce) { .bubble-del { transition: none; } }
 @media print { .bubble-del { display: none; } }
+.bubble.no-del > .bubble-del { display: none; } /* (said over an hour ago) */
+.msg-undo { align-self: center; display: flex; align-items: center; gap: 8px; padding: 0 4px 0 16px; border-radius: 999px; background: var(--surface); border: 1px solid var(--border); color: var(--muted); font-size: .85rem; }
+.msg-undo button { min-height: 44px; padding: 0 16px; border: 0; background: transparent; color: var(--text); font-weight: 700; cursor: pointer; border-radius: 999px; }
+@media (hover: hover) { .msg-undo button:hover { text-decoration: underline; } }

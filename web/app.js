@@ -6,7 +6,12 @@ const STORE_KEY = 'cassie.v2'; // v2: switched from Anthropic to Google Gemini
 function loadState() {
   try {
     const raw = localStorage.getItem(STORE_KEY);
-    if (raw) return JSON.parse(raw);
+    if (raw) {
+      const s = JSON.parse(raw);
+      // (v408) a message kept from before messages had times is too old to remove (new ones get their time when saved)
+      try { (s.chats || []).forEach((c) => (c.messages || []).forEach((m) => { if (m && m.sentAt == null) m.sentAt = 0; })); } catch (e) { /* odd shape */ }
+      return s;
+    }
   } catch (e) { /* ignore corrupt state */ }
   return {
     groqKey: '',            // Groq — used for all text (chat, highlight, page-ask)
@@ -76,6 +81,7 @@ function freeRoom() {
 var saveWarned = false;
 function save() {
   const { messages, ...rest } = state; // `messages` is a runtime alias to the current chat
+  if (Array.isArray(messages)) for (const m of messages) if (m && m.sentAt == null) m.sentAt = Date.now(); // (v408: when it was said, so a message can be removed for an hour)
   let ok = false;
   for (let i = 0; i < 40 && !ok; i++) {
     try { localStorage.setItem(STORE_KEY, JSON.stringify(rest)); ok = true; }
@@ -2361,7 +2367,9 @@ function renderMessage(role, text) {
   return bubble;
 }
 /* (v408) remove one message from a chat: the small bin on a bubble (shown on hover, or when the bubble is tapped on a
-   phone) asks once ("Remove") and then takes that message out of the chat and out of what Cassie remembers of it */
+   phone) takes that message out of the chat and out of what Cassie remembers of it, with Undo for a few seconds after.
+   Only for an hour after it was said: older messages keep no bin */
+const REMOVE_FOR_MS = 60 * 60 * 1000;
 const BIN_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6l1 2h4v2H4V5h4l1-2zm-3 6h12l-1 12H7L6 9zm4 2v8h2v-8h-2zm4 0v8h2v-8h-2z"/></svg>';
 function bubbleMessage(bubble) {
   if (bubble._msg && state.messages.includes(bubble._msg)) return bubble._msg;
@@ -2371,34 +2379,46 @@ function bubbleMessage(bubble) {
   if (mine.length !== msgs.length) return null; // (can't tell which one it is: leave it)
   return msgs[mine.indexOf(bubble)] || null;
 }
+// still within the hour? (a bubble whose message isn't saved yet was just said.) An old one loses its bin.
+function binFresh(bubble) {
+  const m = bubbleMessage(bubble), fresh = !m || m.sentAt == null || (m.sentAt > 0 && Date.now() - m.sentAt < REMOVE_FOR_MS);
+  bubble.classList.toggle('no-del', !fresh);
+  if (!fresh) bubble.classList.remove('picked');
+  return fresh;
+}
+setInterval(() => { try { chatLog.querySelectorAll(':scope > .bubble:not(.no-del) > .bubble-del').forEach((b) => binFresh(b.parentElement)); } catch (e) { /* not ready */ } }, 60000);
 function addBubbleRemove(bubble) {
   if (bubble.querySelector(':scope > .bubble-del')) return;
   const btn = document.createElement('button');
   btn.type = 'button'; btn.className = 'bubble-del';
   btn.setAttribute('aria-label', 'Remove this message');
-  btn.innerHTML = BIN_ICON; // (its "Remove" word is drawn by the stylesheet, so the bubble's own text stays just the message)
-  let timer = null;
+  btn.innerHTML = BIN_ICON;
   btn.addEventListener('click', (e) => {
     e.stopPropagation();
-    if (!btn.classList.contains('sure')) {
-      btn.classList.add('sure'); btn.setAttribute('aria-label', 'Tap again to remove this message');
-      clearTimeout(timer); timer = setTimeout(() => { btn.classList.remove('sure'); btn.setAttribute('aria-label', 'Remove this message'); }, 3500);
-      return;
-    }
-    clearTimeout(timer);
-    const m = bubbleMessage(bubble);
-    if (m) { state.messages.splice(state.messages.indexOf(m), 1); touchChat(); save(); }
+    if (!binFresh(bubble)) return;
+    const m = bubbleMessage(bubble), at = m ? state.messages.indexOf(m) : -1;
+    if (m) { state.messages.splice(at, 1); touchChat(); save(); }
     const last = !bubble.nextElementSibling || !bubble.nextElementSibling.classList.contains('bubble');
     if (last) clearFollowups();
-    bubble.remove();
-    if (!state.messages.length) renderHome();
+    // Undo, for a few seconds, where the message was
+    const undo = document.createElement('div'); undo.className = 'msg-undo'; undo.setAttribute('role', 'status');
+    undo.innerHTML = '<span>Message removed.</span><button type="button">Undo</button>';
+    bubble.replaceWith(undo);
+    const gone = setTimeout(() => { undo.remove(); if (!state.messages.length) renderHome(); }, 6000);
+    undo.querySelector('button').addEventListener('click', () => {
+      clearTimeout(gone);
+      if (m && !state.messages.includes(m)) { state.messages.splice(Math.min(at, state.messages.length), 0, m); touchChat(); save(); }
+      bubble.classList.remove('picked'); undo.replaceWith(bubble);
+    });
     track('feature', 'remove-message');
   });
   bubble.appendChild(btn);
   if (bubble._binTap) return; bubble._binTap = true;
+  bubble.addEventListener('pointerenter', () => binFresh(bubble));
   // on a phone there is no hover: tapping the bubble (not a button or link in it) shows its bin
   bubble.addEventListener('click', (e) => {
     if (!matchMedia('(hover: none)').matches || e.target.closest('button, a, input, textarea, select, summary, label, canvas, .ld-stage')) return;
+    if (!binFresh(bubble)) return;
     chatLog.querySelectorAll('.bubble.picked').forEach((n) => { if (n !== bubble) n.classList.remove('picked'); });
     bubble.classList.toggle('picked');
   });
@@ -5448,8 +5468,9 @@ function renderHistory() {
     return;
   }
   state.messages.forEach((m) => {
+    if (m.sentAt == null) m.sentAt = 0; // (said before messages had times: too old to remove)
     const b = m.care && window.CassieCare ? renderCare(m.care.lang, m.care.aiWords) : renderMessage(m.role, m.display || m.content);
-    if (b) b._msg = m;
+    if (b) { b._msg = m; if (b.querySelector(':scope > .bubble-del')) binFresh(b); }
     if (m.image && b) addImageToBubble(b, m.image, { download: true });
     if (m.imageId && b && !m.image) picLoad(m.imageId).then((src) => { if (src && b.isConnected) addImageToBubble(b, src, { download: true }); }).catch(() => {}); // (v340: a picture she made, kept on this device)
     if (m.webPics && b) addWebPictures(b, m.webPics); // (v340: pictures from the web, with where each is from)
