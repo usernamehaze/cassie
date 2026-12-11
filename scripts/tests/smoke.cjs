@@ -15830,7 +15830,7 @@ test('Accuracy: the labs’ numbers match the textbook (launch range, gravity, l
   expect(calc.kmno4 === '2,16,2,2,8,5' && calc.photo === '6,6,1,6', 'equations balance: ' + calc.kmno4 + ' / ' + calc.photo);
   expect(calc.solar[0] === '2026-02-17' && calc.solar[1] === '2026-08-12' && calc.lunar === '2026-03-03', 'the 2026 eclipses: ' + JSON.stringify(calc));
   near(calc.year, 365.256, 0.01, 'Earth’s year in days');
-  expect(calc.moons.Jupiter === 101 && calc.moons.Saturn === 285 && calc.moons.Uranus === 29 && calc.moons.Neptune === 16, 'moon counts as of 2026: ' + JSON.stringify(calc.moons));
+  expect(calc.moons.Jupiter === 115 && calc.moons.Saturn === 293 && calc.moons.Uranus === 29 && calc.moons.Neptune === 16, 'moon counts as of 2026: ' + JSON.stringify(calc.moons));
   await lab('rocket');
   const r = await state();
   near(numIn(r, /Δv ([\d.]+) km\/s/), (311 * 9.80665 * Math.log(12 / 2)) / 1000, 0.006, 'rocket Δv = Isp × g₀ × ln(full ÷ empty)');
@@ -15994,7 +15994,7 @@ test.slow('Labs 3D and atlas: fly to Jupiter and out to Andromeda, launch a 3D r
   await page.waitForSelector('.lab3d-label:not([hidden])', { timeout: 30000 });
   await page.locator('.lab3d-label:not([hidden]):text-is("Jupiter")').click({ force: true });
   await page.waitForSelector('.space-card h3:text-is("Jupiter")');
-  expect(/Distance from Earth now/.test(await page.locator('.space-card').innerText()) && /101 known \(as of 2026\)/.test(await page.locator('.space-card').innerText()), 'Jupiter’s card has live distances and its moons (the 2026 count)');
+  expect(/Distance from Earth now/.test(await page.locator('.space-card').innerText()) && /115 known \(as of 2026\)/.test(await page.locator('.space-card').innerText()), 'Jupiter’s card has live distances and its moons (the 2026 count)');
   await page.waitForTimeout(1200); await shot('space-jupiter');
   for (let i = 0; i < 40 && tex.size < 15; i++) await page.waitForTimeout(250);
   expect(['earth-day.webp', 'earth-night.webp', 'earth-clouds.webp', 'jupiter.webp', 'saturn-ring.png', 'stars.bin', 'mercury-bump.webp'].every((f) => tex.has(f)), 'the planets’ real maps and the star sky load: ' + [...tex].join(', '));

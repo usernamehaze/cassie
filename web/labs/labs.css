@@ -257,8 +257,8 @@ html.lite .labs-shelf { background: var(--bg); }
 .puz-done { margin: 0 0 var(--sp-2, 8px); font-size: .82rem; color: #7fe0a8; }
 .puz-win { margin: var(--sp-3, 12px) 0; padding: var(--sp-3, 12px) var(--sp-3, 12px); border-radius: 12px; background: rgba(127, 224, 168, .12); color: #b9f2cf; font-weight: 600; font-size: .9rem; }
 .puz-sudoku, .puz-eq { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--sp-3, 12px); padding: var(--sp-3, 12px); }
-.sdk-grid { --n: 9; display: grid; grid-template-columns: repeat(var(--n), 1fr); width: min(94cqw, calc(100cqh - 130px), 560px); aspect-ratio: 1; border: 2px solid #f2f2f4; border-radius: 6px; overflow: hidden; }
-.sdk-c { border: 0; border-right: 1px solid rgba(255, 255, 255, .14); border-bottom: 1px solid rgba(255, 255, 255, .14); background: transparent; color: #7fb2ff; font-size: min(5.2cqw, 4cqh, 1.6rem); font-weight: 600; cursor: pointer; padding: 0; display: grid; place-items: center; min-width: 0; }
+.sdk-grid { --n: 9; display: grid; grid-template-columns: repeat(var(--n), 1fr); grid-template-rows: repeat(var(--n), 1fr); width: min(94cqw, calc(100cqh - 130px), 560px); aspect-ratio: 1; border: 2px solid #f2f2f4; border-radius: 6px; overflow: hidden; }
+.sdk-c { border: 0; border-right: 1px solid rgba(255, 255, 255, .14); border-bottom: 1px solid rgba(255, 255, 255, .14); background: transparent; color: #7fb2ff; font-size: min(5.2cqw, 4cqh, 1.6rem); font-weight: 600; cursor: pointer; padding: 0; display: grid; place-items: center; min-width: 0; min-height: 0; }
 .sdk-c.given { color: #f2f2f4; font-weight: 700; }
 .sdk-c.br { border-right: 2px solid #f2f2f4; }
 .sdk-c.bb { border-bottom: 2px solid #f2f2f4; }
@@ -440,7 +440,7 @@ html.lite .labs-shelf { background: var(--bg); }
 .tl-ev::before { content: ""; position: absolute; left: -25px; width: 10px; height: 10px; border-radius: 50%; background: #f2f2f4; }
 .tl-num { flex: 0 0 auto; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: .75rem; font-weight: 700; background: rgba(255, 255, 255, .12); }
 .tl-evtext { flex: 1; font-size: .88rem; line-height: 1.35; } .tl-evtext small { display: block; color: #ffb4b4; font-size: .74rem; } .tl-evtext b { color: #ffcf5a; }
-.tl-arrows { display: flex; flex-direction: column; gap: 2px; } .tl-arrows button { border: 0; background: rgba(255, 255, 255, .1); border-radius: 6px; width: 28px; height: 20px; font-size: .62rem; cursor: pointer; } .tl-arrows button:disabled { opacity: .25; }
+.tl-arrows { display: flex; flex-direction: column; gap: 2px; } .tl-arrows button { border: 0; background: rgba(255, 255, 255, .1); border-radius: 6px; width: 36px; height: 28px; font-size: .7rem; cursor: pointer; } .tl-arrows button:disabled { opacity: .25; }
 .tl-ev.tl-ok { border-color: rgba(127, 224, 168, .7); background: rgba(127, 224, 168, .12); } .tl-ev.tl-bad { border-color: rgba(255, 122, 122, .7); background: rgba(255, 122, 122, .1); }
 .tl-end { padding: var(--sp-2, 8px); border-radius: 10px; border: 1px dashed rgba(255, 255, 255, .2); color: rgba(255, 255, 255, .45); font-size: .78rem; text-align: center; }
 /* essay */
@@ -1483,3 +1483,8 @@ html.lite .lf-ai * { animation: none !important; }
   .vn-board { grid-template-columns: 1fr; } .vn-is-venn .vn-zone:first-child, .vn-is-venn .vn-zone:last-child { border-radius: 16px; } .vn-zone { min-height: 96px; }
   .cm-node { font-size: .72rem; padding: var(--sp-1, 4px) var(--sp-2, 8px); }
 }
+
+
+/* (v411) the Paste your own toggle is 44px to tap; the equation keys keep their full width on a phone */
+.tl-paste summary { min-height: 44px; display: flex; align-items: center; }
+.eq-keys button { flex: 0 0 auto; }

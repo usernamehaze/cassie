@@ -731,7 +731,7 @@ export async function render(host, rawSpec, opts = {}) {
   let mv = null; const mvHost = spec.mode === '3d' && isMachine({ ...spec, book: rawSpec.book || spec.book }) ? el('div', 'ld-mv') : null; // (v351: Machine view for machines only, not living things, organs, body systems or food)
   const machineOn = async () => {
     if (mv) return mv;
-    let m = null; try { m = await import('./isoview.js?v=410'); } catch (e) { return null; }
+    let m = null; try { m = await import('./isoview.js?v=411'); } catch (e) { return null; }
     mv = m.machine(mvHost, spec, { dark: !lightPage() });
     if (mv) {
       const row = el('div', 'ld-mv-acts');
@@ -4070,7 +4070,7 @@ async function draw3d(stage, spec, { animate, setSay, hint, turn = false, zoom =
   // (v343) a body system: its organs cut from the Labs' 3D body (explore/organs.js), each part's own organs, in their real places
   let atlas = null;
   if (spec.atlas) {
-    try { const om = await import('./explore/organs.js?v=410'); atlas = await om.organs(new URL('./explore/', import.meta.url).href, spec.parts.filter((p) => p.of).map((p) => ({ id: p.id, of: p.of, color: p.color, skin: p.outline, faint: p.faint, rest: !!p.rest }))); } catch (e) { atlas = null; }
+    try { const om = await import('./explore/organs.js?v=411'); atlas = await om.organs(new URL('./explore/', import.meta.url).href, spec.parts.filter((p) => p.of).map((p) => ({ id: p.id, of: p.of, color: p.color, skin: p.outline, faint: p.faint, rest: !!p.rest }))); } catch (e) { atlas = null; }
     if (!atlas) { renderer.dispose(); canvas.remove(); return null; }
     (spec.flows || []).forEach((f) => { if (f.via && !f.pts) f.pts = f.via.map((w) => atlas.at(w)).filter(Boolean).map((v) => [v.x, v.y, v.z]); });
     spec.flows = (spec.flows || []).filter((f) => f.pts && f.pts.length >= 2);
@@ -4095,7 +4095,7 @@ async function draw3d(stage, spec, { animate, setSay, hint, turn = false, zoom =
       copy.traverse((m) => {
         if (!m.isMesh) return;
         const was = m.material, kind = m.userData && m.userData.tissue;
-        if (spec.tint && /^#[0-9a-f]{6}$/i.test(p.color || '') && was.color) { was.color = was.color.clone().lerp(new T.Color(p.color), 0.75); } // (v410: the brain's lobes in the book's own colours)
+        if (spec.tint && /^#[0-9a-f]{6}$/i.test(p.color || '') && was.color) { was.color = was.color.clone().lerp(new T.Color(p.color), 0.75); } // (v411: the brain's lobes in the book's own colours)
         // (v321) living tissue looks as it does in the Labs' 3D body: a wet shine, fine detail in the surface, no two patches
         // the same shade (explore/tissue.js); see-through parts (the cornea, the lens, the lungs) keep their own glass
         if (kind && T.tissueMaterial && !(was.transmission > 0) && was.opacity >= 1) {

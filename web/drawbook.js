@@ -455,7 +455,7 @@ const BOOK = [
       parts: [
         { id: 'body', label: 'Body', say: 'The outline of the body.', color: '#e2b095', of: ['regions'], outline: true },
         // (v409) each muscle by its real name, labelled on one side of the body as an atlas does; the rest stay unnamed
-        { id: 'rest', label: 'Other muscles', say: 'The other muscles of the body, about 600 in all.', color: '#b44a43', rest: true, of: ['cranial_part_of_muscular_system', 'cervical_part_of_muscular_system', 'thoracic_part_of_muscular_system', 'abdominal_part_of_muscular_system', 'dorsal_part_of_muscular_system', 'muscles_of_upper_limb', 'muscles_of_lower_limb', 'pelvic_part_of_muscular_system'] },
+        { id: 'rest', label: 'Other muscles', say: 'The other muscles of the body, more than 600 in all.', color: '#b44a43', rest: true, of: ['cranial_part_of_muscular_system', 'cervical_part_of_muscular_system', 'thoracic_part_of_muscular_system', 'abdominal_part_of_muscular_system', 'dorsal_part_of_muscular_system', 'muscles_of_upper_limb', 'muscles_of_lower_limb', 'pelvic_part_of_muscular_system'] },
         { id: 'frontalis', label: 'Frontalis', say: 'The forehead muscle: it raises the eyebrows and wrinkles the forehead.', color: '#cf5f55', of: ['frontalis_muscle_r'] },
         { id: 'temporalis', label: 'Temporalis', say: 'A fan-shaped muscle on the side of the head that closes the jaw.', color: '#c65850', of: ['temporalis_muscle_l'] },
         { id: 'oculi', label: 'Orbicularis oculi', say: 'The ring of muscle around the eye that closes the eyelids to blink and squint.', color: '#d66a5e', of: ['orbital_part_of_orbicularis_oculi_r', 'palpebral_part_of_orbicularis_oculi_r'] },
@@ -472,7 +472,7 @@ const BOOK = [
         { id: 'sartorius', label: 'Sartorius', say: 'The longest muscle in the body: a strap across the front of the thigh that lets you sit cross legged.', color: '#d66a5e', of: ['sartorius_muscle_l'] },
         { id: 'quadriceps', label: 'Quadriceps femoris', say: 'Four muscles on the front of the thigh (rectus femoris, vastus lateralis, vastus medialis, vastus intermedius): they straighten the knee.', color: '#cf5f55', of: ['rectus_femoris_muscle_r', 'vastus_lateralis_muscle_r', 'vastus_medialis_muscle_r'] },
         { id: 'adductor', label: 'Adductor longus', say: 'On the inner thigh: it pulls the leg in towards the other one.', color: '#c4524a', of: ['adductor_longus_l'] },
-        { id: 'tibialis', label: 'Tibialis anterior', say: 'Down the front of the shin: it lifts the foot and toes up.', color: '#d66a5e', of: ['tibialis_anterior_muscle_l'] },
+        { id: 'tibialis', label: 'Tibialis anterior', say: 'Down the front of the shin: it lifts the front of the foot, so your toes clear the ground as you walk, and turns the sole inward.', color: '#d66a5e', of: ['tibialis_anterior_muscle_l'] },
         { id: 'gastrocnemius', label: 'Gastrocnemius', say: 'The calf muscle: it lifts the heel so you can stand on your toes, walk and jump. Behind, the gluteus maximus and hamstrings move the hip and knee.', color: '#c65850', of: ['medial_head_of_gastrocnemius_r', 'lateral_head_of_gastrocnemius_r'] },
       ] },
   },

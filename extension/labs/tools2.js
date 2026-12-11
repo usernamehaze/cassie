@@ -423,7 +423,7 @@ const SORTS = {
   rocks: { name: 'The three kinds of rock', cols: ['Igneous', 'Sedimentary', 'Metamorphic'], items: [
     ['Granite', 0], ['Basalt', 0], ['Obsidian', 0], ['Sandstone', 1], ['Limestone', 1], ['Shale', 1], ['Marble', 2], ['Slate', 2], ['Quartzite', 2]] },
   nouns: { name: 'Common, proper and collective nouns', cols: ['Common', 'Proper', 'Collective'], items: [
-    ['city', 0], ['teacher', 0], ['river', 0], ['Manila', 1], ['Jose Rizal', 1], ['Pacific Ocean', 1], ['flock', 2], ['team', 2], ['herd', 2]] },
+    ['city', 0], ['teacher', 0], ['river', 0], ['Manila', 1], ['José Rizal', 1], ['Pacific Ocean', 1], ['flock', 2], ['team', 2], ['herd', 2]] },
 };
 const vennLab = {
   id: 'venn', name: 'Venn & Matrix Sorter', subject: 'tools', levels: ['elem', 'hs', 'college'], wide: true,

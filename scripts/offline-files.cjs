@@ -30,7 +30,7 @@ while (stack.length) { const f = stack.pop(); if (seen.has(f)) continue; seen.ad
   for (const m of src.matchAll(/^\s*import\s+(?:[^'"]*?from\s+)?['"](\.[^'"]+)['"]/gm)) stack.push(path.posix.normalize(path.posix.join(path.posix.dirname(f), m[1].split('?')[0]))); }
 const core = [...seen, 'labs/labs.css', 'explore/three.module.min.js', 'explore/OrbitControls.js', 'explore/RoundedBoxGeometry.js', 'explore/GLTFLoader.js', 'explore/meshopt_decoder.module.js', 'explore/tissue.js'].filter((f) => fs.existsSync(path.join(ROOT, f))).sort();
 const versioned = ['labs/labs.js', 'labs/museum.js', 'labs/level-lessons.js', 'labs/previews.js', 'livedraw.js', 'drawbook.js', 'explore/cell3d.js', 'cassie-3d.js'];
-const fixed = ['labs/labs.css?v=23'];
+const fixed = ['labs/labs.css?v=24'];
 const bytes = files.reduce((n, f) => n + fs.statSync(path.join(ROOT, f)).size, 0);
 fs.writeFileSync(path.join(ROOT, 'offline-files.json'), JSON.stringify({ files, versioned, fixed, bytes, core }, null, 0) + '\n');
 console.log(`${files.length} files, ${(bytes / 1048576).toFixed(1)} MB; core ${core.length} files, ${(core.reduce((n, f) => n + fs.statSync(path.join(ROOT, f)).size, 0) / 1048576).toFixed(1)} MB`);
