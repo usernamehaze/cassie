@@ -225,7 +225,10 @@
     const answer = words(d && d.answer, 1500) || (T ? T.answer(reply) : '');
     // a 3D model: one beat for each part she builds (the parts are made safe by the model builder itself)
     if (d && d.mode === '3d' && Array.isArray(d.parts)) {
-      const parts = d.parts.slice(0, 12).filter((x) => x && typeof x === 'object' && Array.isArray(x.shapes) && x.shapes.some((sh) => sh && typeof sh === 'object'));
+      // (v413) a body system is cut from the Labs body: its parts name organs (of) instead of shapes, as in the app,
+      // and it can have up to 24 (the 18 named muscles)
+      const atlas = d.atlas === true;
+      const parts = d.parts.slice(0, atlas ? 24 : 12).filter((x) => x && typeof x === 'object' && ((Array.isArray(x.shapes) && x.shapes.some((sh) => sh && typeof sh === 'object')) || (atlas && Array.isArray(x.of) && x.of.length)));
       if (parts.length) {
         const intro = words(d.intro, 300), sum = words(d.summary, 300), beats = [];
         if (intro) beats.push({ say: intro, parts: [] });

@@ -1028,7 +1028,7 @@ const words = (q) => String(q || '').toLowerCase().replace(/[^a-z0-9\s-]/g, ' ')
 
 // the book's drawing for a question, or null. want3d: the student asked for 3D (a 3D model when the book has one,
 // else its flat drawing); otherwise a flat drawing, or the model when the book only has the model.
-const NO_ATLAS = /^(chrome|moz|safari-web)-extension:/.test(import.meta.url); // (v343: the extension has no Labs body)
+const NO_ATLAS = false; // (v413: the extension carries the Labs body too (extension/explore/body), so its body systems are 3D as in the app; v343 had left it out)
 export function fromBook(question, want3d = false, loose = false, asked3d = true) { // (loose, v333: when every AI failed, the book's drawing of a subject the question names, even with more asked)
   const q = fixTypos(question);
   if (q.length > 160) return null;
