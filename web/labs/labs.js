@@ -34,11 +34,11 @@ import { space3dLab } from './space3d.js';
 import { atlasLab } from './atlas.js';
 import { TOOLS } from './tools.js';
 import { TOOLS2 } from './tools2.js';
-import { MUSEUM } from './museum.js?v=412';
+import { MUSEUM } from './museum.js?v=413';
 import { GAMES } from './games.js';
 import { GAMES2 } from './games2.js';
 import { KIDS } from './kids.js';
-import { LEVEL_LESSONS } from './level-lessons.js?v=412';
+import { LEVEL_LESSONS } from './level-lessons.js?v=413';
 
 // two shelves: things to learn with (simulations, 3D models, the atlas) and games (the daily puzzles)
 export const SUBJECTS = [['all', 'All'], ['3d', '3D'], ['biology', 'Biology'], ['chemistry', 'Chemistry'], ['physics', 'Physics'], ['space', 'Space'], ['math', 'Math'], ['computing', 'Computing'], ['geography', 'Geography'], ['history', 'History']];

@@ -1229,15 +1229,17 @@ function mascotEmote(name, hold) {
   const dur = hold || (name === 'emote-love' ? 2200 : 1600);
   mascotEmoteClearTimer = setTimeout(clearEmote, dur);
 }
+// (v413) while she is at work (drawing, reading, searching, talking), her idle blips leave her alone
+const botWorking = () => !!(bot2d && ['reading', 'searching', 'drawing', 'busy', 'highlighting', 'talking', 'thinking'].includes(bot2d.state));
 function scheduleEmote() {
   clearTimeout(mascotEmoteTimer);
   mascotEmoteTimer = setTimeout(() => {
     // before the 5-min idle sleep: mostly neutral, with an occasional happy blip
-    if (mascot && !mascotDragging && !mascotAsleep && Date.now() >= emotionHoldUntil
+    if (mascot && !mascotDragging && !mascotAsleep && Date.now() >= emotionHoldUntil && !botWorking()
         && !mascot.classList.contains('thinking') && !mascot.classList.contains('happy')) {
       set3D('encouraging');
       setTimeout(() => {
-        if (mascot && !mascotDragging && !mascotAsleep && Date.now() >= emotionHoldUntil
+        if (mascot && !mascotDragging && !mascotAsleep && Date.now() >= emotionHoldUntil && !botWorking()
             && !mascot.classList.contains('thinking') && !mascot.classList.contains('happy')) set3D('neutral');
       }, 1600);
     }
@@ -1250,7 +1252,7 @@ let anticTimer = null;
 let anticFirst = true;
 function anticBusy() {
   return !mascot || mascotDragging || mascotAsleep || document.hidden
-    || mascot.classList.contains('thinking') || Date.now() < emotionHoldUntil
+    || mascot.classList.contains('thinking') || Date.now() < emotionHoldUntil || botWorking()
     || document.documentElement.classList.contains('touring'); // (she stays put while the tour points at things)
 }
 function mascotWalk() {
@@ -8491,7 +8493,7 @@ async function chatLabNamed(text) {
   return best ? (CHAT_LABS.find((c) => c.id === best.id) || { id: best.id, title: best.name, three: !!best.three, hint: 'Try it: drag, tap and change the settings under More to try.' }) : null;
 }
 // labs/labs.js is loaded once, for Learn and for the chat alike
-const labsLoad = () => (labsMod ? Promise.resolve(labsMod) : import('./labs/labs.js?v=412').then((m) => (labsMod = m)));
+const labsLoad = () => (labsMod ? Promise.resolve(labsMod) : import('./labs/labs.js?v=413').then((m) => (labsMod = m)));
 // (v409) Read my PDF opens right here, over the page you are on (it used to jump to Learn): the same reader, in a sheet
 async function openPdfHere() {
   if (isOffline()) { islandShow('oops', 'Reading a file needs internet', 3200); return; }
@@ -10406,7 +10408,7 @@ async function openExplore(cell, ret, system = null) {
   try {
     if (!exploreMod) {
       islandShow('reading', 'Opening the 3D cell…');
-      exploreMod = await import('./explore/cell3d.js?v=412');
+      exploreMod = await import('./explore/cell3d.js?v=413');
       islandRest();
     }
     if (!exploreMod.supported()) {
